@@ -748,5 +748,11 @@
   "kind": "sales",
   "at": "2026-11-29 15:05",
   "ok": true
+ },
+ "12su1Ibog-ou1WcQJpjUb-aLp_iLy6hoW": {
+  "name": "daily_sales.csv.zip",
+  "kind": "sales",
+  "at": "2026-11-29 20:14",
+  "ok": true
  }
 }
