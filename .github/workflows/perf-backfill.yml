@@ -38,8 +38,11 @@ jobs:
         run: |
           git config user.name "prepay-dashboard-bot"
           git config user.email "prepay-dashboard-bot@users.noreply.github.com"
-          git add -A pipeline/state performance
+          git add -A pipeline/state
           git diff --cached --quiet && exit 0
-          git commit -m "Performance: Device sales rebuilt for the new region $(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M')"
-          git pull --rebase -q origin main
+          git commit -q -m "Performance: Device sales rebuilt for the new region $(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M')"
+          git pull --rebase -X theirs -q origin main
+          python pipeline/perf_page.py
+          git add -A performance
+          git diff --cached --quiet || git commit -q -m "Performance page rebuilt"
           git push origin main
