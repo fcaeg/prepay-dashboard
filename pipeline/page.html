@@ -1541,7 +1541,7 @@ window.PC = (() => {
   const isNet = () => M() !== 'qty';
   // Net (-49): Net Amount minus 49 baht per SIM (QTY), to match the HQ Self Refresh file, which leaves the 49-baht SIM card price out (checked 1-28 Nov 2026)
   const is49 = () => M() === 'net49';
-  const mlabel = () => (is49() ? 'Net (-49)' : isNet() ? 'Net Amount' : 'QTY');
+  const mlabel = () => (is49() ? 'Net Amount' : isNet() ? 'RRP' : 'QTY');   // 'net' = full price incl. the 49-baht SIM card (RRP); 'net49' = Net Amount (-49/SIM)
   const ADJ = new WeakMap();
   const adj49 = (a) => { if (!Array.isArray(a)) return a; let v = ADJ.get(a); if (!v) { v = a.map((r) => ({ ...r, net: (+r.net || 0) - 49 * (+r.units || 0) })); ADJ.set(a, v); } return v; };
   const mfmt = (v) => (isNet() ? '฿' + nf(Math.round(v)) : nf(v));
@@ -1690,7 +1690,16 @@ dash.draw('f_vmonth', (sel) => { const d = dash.data('sales_daily'); if (d.statu
   const tg = dash.data('targets'); const extra = tg.status === 'ok' ? [...new Set(tg.data.map((r) => String(r.month)))].filter((m) => m > lm) : [];
   const opts = [...extra.sort().reverse().map((m) => { const o = new Option(PC.mon(m) + ' (ยังไม่มียอดขาย)', m); o.disabled = true; return o; }), ...[...ms].filter((m) => m.slice(0, 4) === lm.slice(0, 4)).sort().reverse().map((m) => new Option(PC.mon(m) + (m === lm ? ' (ล่าสุด)' : ''), m))];
   sel.replaceChildren(...opts); const v = String(dash.params().vmonth || ''); sel.value = ms.has(v) ? v : lm; sel.onchange = () => dash.setParams({ vmonth: sel.value === lm ? '' : sel.value }); });
-dash.draw('metric_seg', (el) => { const m = PC.M(); el.replaceChildren(...[['net', 'Net Amount'], ['net49', 'Net (-49)'], ['qty', 'QTY']].map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.metric = k; b.textContent = l; b.setAttribute('aria-pressed', String(k === m)); b.onclick = () => dash.setParams({ metric: k }); return b; })); });
+/* RRP / Net Amount wording: 'net' mode = RRP (full price), 'net49' = Net Amount; static and table labels follow the selected mode */
+(() => { let busy = false, t = 0;
+  const run = () => { busy = true; try { const to49 = PC.is49(); const re = to49 ? /\bRRP\b/g : /Net Amount/g, rep = to49 ? 'Net Amount' : 'RRP';
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => { const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('[data-metric], .pc-ltext')) return NodeFilter.FILTER_REJECT; return re.test(n.nodeValue) ? (re.lastIndex = 0, NodeFilter.FILTER_ACCEPT) : NodeFilter.FILTER_SKIP; } });
+      const ns = []; while (w.nextNode()) ns.push(w.currentNode); for (const n of ns) n.nodeValue = n.nodeValue.replace(re, rep);
+      for (const el of document.querySelectorAll('[title*="Net Amount"],[aria-label*="Net Amount"],[data-tip*="Net Amount"],[title*="RRP"],[aria-label*="RRP"],[data-tip*="RRP"]')) for (const a of ['title', 'aria-label', 'data-tip']) { const v = el.getAttribute(a); if (v) el.setAttribute(a, v.replace(re, rep)); }
+    } catch (e) {} busy = false; };
+  new MutationObserver(() => { if (busy) return; clearTimeout(t); t = setTimeout(run, 60); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  setTimeout(run, 0); })();
+dash.draw('metric_seg', (el) => { const m = PC.M(); el.replaceChildren(...[['net', 'RRP'], ['net49', 'Net Amount'], ['qty', 'QTY']].map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.metric = k; b.textContent = l; b.setAttribute('aria-pressed', String(k === m)); b.onclick = () => dash.setParams({ metric: k }); return b; })); });
 dash.draw('ml_1', (el) => { el.textContent = PC.mlabel(); });
 dash.draw('ml_2', (el) => { el.textContent = PC.mlabel(); });
 dash.draw('ml_3', (el) => { el.textContent = PC.mlabel(); });

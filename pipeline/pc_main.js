@@ -456,9 +456,9 @@ for (const [name, dim, label, def, dir] of [['bd_zone', 'zone', 'Region', 'm', -
   dash.draw(name, (el) => PC.table(el, name, bdRows(dim), { key: ['area', 'stype', 'group', 'period', 'dim', 'key'], def: def === 'm' ? (PC.isNet() ? 'net' : 'qty') : def, dir, cols: bdCols(label) }));
 const momPill = (v) => (v == null ? ['mute', '–'] : [v >= 0 ? 'ok' : v > -0.1 ? 'warn' : 'bad', (v > 0 ? '+' : v < 0 ? '−' : '') + PC.pf(Math.abs(v))]);
 const momCols = (rows) => { const N = PC.isNet(); const r0 = rows && rows[0]; const lbl = r0 && r0.pm_to ? PC.day(r0.pm_to.slice(0, 8) + '01').replace(/^1 /, '1–' + (+r0.pm_to.slice(8)) + ' ') : 'เดือนก่อน';
-  return [{ f: N ? 'mtd_all_net' : 'mtd_all', label: (N ? 'Net Amount' : 'QTY') + ' เดือนนี้', num: true, fmt: PC.nf }, { f: N ? 'pm_net' : 'pm_units', label: 'เดือนก่อน (' + lbl + ')', num: true, fmt: PC.nf },
+  return [{ f: N ? 'mtd_all_net' : 'mtd_all', label: PC.mlabel() + ' เดือนนี้', num: true, fmt: PC.nf }, { f: N ? 'pm_net' : 'pm_units', label: 'เดือนก่อน (' + lbl + ')', num: true, fmt: PC.nf },
     { f: N ? 'mom_net' : 'mom_units', label: 'เทียบเดือนก่อน', num: true, pill: (d) => momPill(d[N ? 'mom_net' : 'mom_units']) }]; };
-const tgtCols = () => { const N = PC.isNet(); const pill = (k) => (d) => achPill({ ach: d[k] }); const m = N ? 'Net Amount' : 'QTY';
+const tgtCols = () => { const N = PC.isNet(); const pill = (k) => (d) => achPill({ ach: d[k] }); const m = PC.mlabel();
   return N ? [{ f: 'target_net', label: 'Target เดือนล่าสุด', num: true, fmt: PC.nf }, { f: 'mtd_net', label: m + ' เดือนล่าสุด', num: true, fmt: PC.nf }, { f: 'ach_net', label: '% Target', num: true, pill: pill('ach_net') },
       { f: 'ytd_target_net', label: 'Target สะสม', num: true, fmt: PC.nf }, { f: 'ytd_net', label: m + ' สะสม', num: true, fmt: PC.nf }, { f: 'ytd_ach_net', label: '% Target สะสม', num: true, pill: pill('ytd_ach_net') }]
     : [{ f: 'target', label: 'Target เดือนล่าสุด', num: true, fmt: PC.nf }, { f: 'mtd', label: m + ' เดือนล่าสุด', num: true, fmt: PC.nf }, { f: 'ach', label: '% Target', num: true, pill: pill('ach') },

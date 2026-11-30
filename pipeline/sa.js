@@ -242,7 +242,7 @@ dash.draw('tb_staff', (el) => { const I = stInfo(); const N = PC.isNet(); const 
     ...(hasT ? [{ f: 'tg', label: 'Target ' + (N ? 'Net' : 'QTY') + ' ' + I.cs, num: true, fmt: (v) => (v == null ? '–' : N ? PC.nf(v) : d3.format(',.1f')(v)) }] : []),
     { f: 'units', label: 'QTY', num: true, fmt: PC.nf, bar: !N }, { f: 'net', label: 'Net Amount (บาท)', num: true, fmt: PC.nf, bar: N },
     ...(hasT ? [{ f: 'ach', label: '% Target', num: true, pill: (d) => (d.ach == null ? ['mute', '–'] : [d.ach >= 1 ? 'ok' : d.ach >= 0.9 ? 'warn' : 'bad', PC.pf(d.ach)]) }] : []), { f: 'share', label: '% สัดส่วน', num: true, fmt: PC.pf },
-    ...(I && I.pf ? [{ f: 'prev', label: (N ? 'Net Amount' : 'QTY') + ' ' + I.ps, num: true, fmt: PC.nf }, { f: 'growth', label: 'vs ' + I.ps, num: true, pill: (d) => (d.growth == null ? ['mute', 'ใหม่'] : [d.growth >= 0 ? 'ok' : d.growth > -0.1 ? 'warn' : 'bad', (d.growth > 0 ? '+' : d.growth < 0 ? '−' : '') + PC.pf(Math.abs(d.growth))]) }] : []),
+    ...(I && I.pf ? [{ f: 'prev', label: PC.mlabel() + ' ' + I.ps, num: true, fmt: PC.nf }, { f: 'growth', label: 'vs ' + I.ps, num: true, pill: (d) => (d.growth == null ? ['mute', 'ใหม่'] : [d.growth >= 0 ? 'ok' : d.growth > -0.1 ? 'warn' : 'bad', (d.growth > 0 ? '+' : d.growth < 0 ? '−' : '') + PC.pf(Math.abs(d.growth))]) }] : []),
     { f: 'asp', label: 'ราคาเฉลี่ย/ชิ้น', num: true, fmt: PC.nf }, { f: 'matcodes', label: 'จำนวน Matcode', num: true, fmt: PC.nf }, { f: 'days', label: 'วันที่มียอด', num: true, fmt: PC.nf } ] }); });
 const TENG = [[30, '≤ 1 เดือน'], [90, '1–3 เดือน'], [180, '3–6 เดือน'], [365, '6–12 เดือน'], [1095, '1–3 ปี'], [Infinity, '3 ปีขึ้นไป']];
 const TEN = (d) => (d == null ? 'ไม่ทราบ' : TENG.find(([x]) => d <= x)[1]);
@@ -369,8 +369,8 @@ const shAgg = () => { const r = PC.rows('enriched'), I = shInfo(), shops = PC.ro
     .filter((a) => a.units !== 0 || a.net !== 0 || a.target || a.stock); };
 const shPill = (v) => (v == null ? ['mute', '–'] : [v >= 1 ? 'ok' : v >= 0.9 ? 'warn' : 'bad', PC.pf(v)]);
 const shGrow = (d) => (d.growth == null ? ['mute', d.pv ? '–' : 'ใหม่'] : [d.growth >= 0 ? 'ok' : d.growth > -0.1 ? 'warn' : 'bad', (d.growth > 0 ? '+' : d.growth < 0 ? '−' : '') + PC.pf(Math.abs(d.growth))]);
-const shCols = (I, N) => [{ f: 'target', label: 'Target ' + ((I && I.cs) || ''), num: true, fmt: PC.nf }, { f: 'c', label: (N ? 'Net Amount' : 'QTY') + ' ' + ((I && I.cs) || ''), num: true, fmt: (v) => PC.nf(Math.round(v)), bar: true }, { f: 'ach', label: '% Target', num: true, pill: (d) => shPill(d.ach) },
-  ...(I && I.pf ? [{ f: 'pv', label: (N ? 'Net Amount' : 'QTY') + ' ' + I.ps, num: true, fmt: (v) => PC.nf(Math.round(v)) }, { f: 'growth', label: 'vs ' + I.ps, num: true, pill: shGrow }] : [])];
+const shCols = (I, N) => [{ f: 'target', label: 'Target ' + ((I && I.cs) || ''), num: true, fmt: PC.nf }, { f: 'c', label: PC.mlabel() + ' ' + ((I && I.cs) || ''), num: true, fmt: (v) => PC.nf(Math.round(v)), bar: true }, { f: 'ach', label: '% Target', num: true, pill: (d) => shPill(d.ach) },
+  ...(I && I.pf ? [{ f: 'pv', label: PC.mlabel() + ' ' + I.ps, num: true, fmt: (v) => PC.nf(Math.round(v)) }, { f: 'growth', label: 'vs ' + I.ps, num: true, pill: shGrow }] : [])];
 dash.draw('tb_region', (el) => { const r = shAgg(), I = shInfo(), N = PC.isNet(); let rows = null;
   if (r) { const m = new Map(); for (const x of r) { const a = m.get(x.area) || { area: x.area, zone: x.zone, shops: 0, sold: 0, units: 0, net: 0, c: 0, pv: 0, t: 0 }; a.shops++; if (x.units > 0) a.sold++; a.units += x.units; a.net += x.net; a.c += x.c; a.pv += x.pv; a.t += x.target || 0; m.set(x.area, a); }
     rows = [...m.values()].map((a) => ({ ...a, target: a.t ? Math.round(a.t) : null, ach: a.t ? a.c / a.t : null, growth: I && I.pf && a.pv > 0 ? a.c / a.pv - 1 : null })); }
@@ -439,7 +439,7 @@ const RKX = (() => {
     const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d'); g.scale(S, S); g.textBaseline = 'alphabetic';
     g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
     // header
-    let y = P + 34; g.fillStyle = C.fg; g.font = F(700, 34); g.fillText('Prepay Dashboard · Ranking Area · ' + (N ? 'Net Amount' : 'QTY'), P, y);
+    let y = P + 34; g.fillStyle = C.fg; g.font = F(700, 34); g.fillText('Prepay Dashboard · Ranking Area · ' + PC.mlabel(), P, y);
     const p = PC.P(); const ws = (PC.rows('watch_serials') || [])[0]; const sa = ws && ws.sales_asof ? String(ws.sales_asof) : ''; const upd = r0 ? (sa && sa.slice(0, 10) === r0.today ? 'อัปเดตถึง ' + PC.day(sa.slice(0, 10)) + ' ' + sa.slice(11, 16) + ' น. (บิลล่าสุด)' : 'ข้อมูลถึง ' + PC.day(r0.today)) + ' · วันที่ ' + r0.elapsed + '/' + r0.days : '';
     const meta = [upd, d ? 'Daily: ' + PC.day(d) : '', p.area !== 'ALL' ? 'Filter: ' + p.area : '', p.stype !== 'ALL' ? 'ประเภทสาขา: ' + p.stype : ''].filter(Boolean).join('  ·  ');
     g.font = F(400, 20); g.fillStyle = C.mu; g.textAlign = 'right'; g.fillText(meta, W - P, y); g.textAlign = 'left';
@@ -478,7 +478,7 @@ const RKX = (() => {
         const by = top + 22; g.fillStyle = C.grid; rr(g, bx, by, bwid, 16, 8); g.fill(); const a = Math.max(0, r[f.ach] || 0); const fw = Math.max(0, Math.min(1, a / mx)) * bwid; if (fw > 0) { g.fillStyle = col(r[f.ach]); rr(g, bx, by, Math.max(fw, 16), 16, 8); g.fill(); }
         g.fillStyle = C.fg; g.fillRect(bx + bwid / mx - 1, by - 4, 2.5, 24);
         g.font = F(700, 19); g.fillStyle = col(r[f.ach]); g.textAlign = 'right'; g.fillText(r[f.ach] == null ? '–' : PC.pf(r[f.ach]), x + lw, top + 37); g.textAlign = 'left'; }); };
-    const ml = N ? 'Net Amount' : 'QTY';
+    const ml = PC.mlabel();
     list(P, 'Daily Ranking · ' + ml + ' ' + (d ? PC.day(d) : '') + ' เทียบ Target ต่อวัน', rd, 'drank', f.d, f.tpd, 'Target ต่อวัน', d ? [d, d] : null);
     list(P + lw + GAP, 'Ranking ยอดสะสม · ' + ml + ' เดือนนี้เทียบ Target ถึงวันนี้', rk, 'rank', f.act, f.ttd, 'Target ถึงวันนี้', r0 ? [r0.today.slice(0, 8) + '01', r0.today] : null);
     g.font = F(400, 15); g.fillStyle = C.mu; g.fillText('สี: เขียว ≥ 100% · ส้ม 90–99% · แดง < 90%  ·  Target ต่อวัน (Rollover) = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ วันที่เหลือรวมวันนั้น (Area ที่ถึง Target เดือนแล้วใช้ Target เดือน ÷ จำนวนวัน)  ·  ส่งออกจาก Prepay Dashboard ' + new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), P, H - P + 6);
@@ -505,7 +505,7 @@ const RKLINE = () => {
   const ws = (PC.rows('watch_serials') || [])[0]; const sa = ws && ws.sales_asof ? String(ws.sales_asof) : '';
   const tm = sa && sa.slice(0, 10) === d ? ' (ข้อมูลถึง ' + sa.slice(11, 16) + ' น.)' : '';
   const L = [];
-  L.push('📊 Prepay Dashboard · สรุปยอด ' + (N ? 'Net Amount' : 'QTY'));
+  L.push('📊 Prepay Dashboard · สรุปยอด ' + PC.mlabel());
   L.push('📅 ' + (d ? PC.day(d) : '') + tm);
   const flt = [p.area !== 'ALL' ? '📍 ' + p.area : '', p.stype !== 'ALL' ? '🏪 ' + p.stype : ''].filter(Boolean).join(' · '); if (flt) L.push(flt);
   // today
@@ -1030,7 +1030,7 @@ dash.draw('sh_ns_sum', (el) => { const r = shNS(), I = nsInfo(); if (!r || !I) {
 dash.draw('tb_sh_ns', (el) => { const I = nsInfo(), N = PC.isNet(); const cd = el.closest('.pc-card'); if (cd && window.NSX_READY) NSX(cd);
   PC.table(el, 'tb_sh_ns', shNS(), { key: ['shop'], def: 'gap', limit: 2000, cols: [{ f: 'shop', label: 'รหัส' }, { f: 'name', label: 'สาขา', wrap: true }, { f: 'type', label: 'ประเภทสาขา' }, { f: 'area', label: 'Area' },
     { f: 'last', label: 'ขายล่าสุด', fmt: (v) => (v ? PC.day(v) : 'ไม่เคยขายปีนี้') }, { f: 'gap', label: 'ไม่มียอดมาแล้ว (วัน)', num: true, fmt: PC.nf },
-    ...(I && I.pf ? [{ f: 'pv', label: (N ? 'Net Amount' : 'QTY') + ' ' + I.ps, num: true, fmt: (v) => PC.nf(Math.round(v)) }] : []), { f: 'target', label: 'Target ' + ((I && I.cs) || ''), num: true, fmt: PC.nf },
+    ...(I && I.pf ? [{ f: 'pv', label: PC.mlabel() + ' ' + I.ps, num: true, fmt: (v) => PC.nf(Math.round(v)) }] : []), { f: 'target', label: 'Target ' + ((I && I.cs) || ''), num: true, fmt: PC.nf },
     { f: 'stock', label: 'Stock', num: true, pill: (d) => [d.stock ? 'mute' : 'bad', PC.nf(d.stock)] }, { f: 'staff', label: 'พนักงานขาย (Manpower)', num: true, fmt: PC.nf }] }); });
 if (!window.PC_SHNS_BOUND) { window.PC_SHNS_BOUND = true;
   document.addEventListener('click', (e) => { if (!(e.target.closest && e.target.closest('#shns-csv'))) return; const r = shNS(), I = nsInfo(); if (!r || !I) return; const N = PC.isNet();
