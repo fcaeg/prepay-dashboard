@@ -1,4 +1,4 @@
-"""Shop Performance Dashboard (Upper North) - pipeline part. Page: /prepay-dashboard/performance/
+"""Shop Performance Dashboard (region = REGION below; Lower North since 30 Nov 2026) - pipeline part. Page: /prepay-dashboard/performance/
 
 Called from update.py (an error here never stops the Prepay update):
   merge_target(xlsx)     'Retail WW Target of <Mon> <yy>' -> state/perf_targets.csv
@@ -31,7 +31,7 @@ T_N = {'Postpay': ('POST_NEW', 0), 'True Online': ('TOL_NEW', 0), 'Device': ('DE
 # Indy Target sheet: column positions (header row 2)
 I_Q = {'Postpay': 16, 'True Online': 20, 'Device': 24, 'GIA': 25, 'True Visions': 18}
 I_N = {'Postpay': 31, 'True Online': 40, 'Device': 45, 'GIA': 46, 'True Visions': 36}
-REGION = 'Upper North'; EXCLUDE_TYPES = {"Lotus's"}
+REGION = 'Lower North'; EXCLUDE_TYPES = {"Lotus's"}  # Nami, 30 Nov 2026: switched from Upper North to Lower North (Lotus's-company shops still excluded)
 
 def _p(n): return os.path.join(ST, n)
 def _load(n, **kw): return pd.read_csv(_p(n), dtype=str, keep_default_na=False, na_values=[''], **kw) if os.path.exists(_p(n)) else None

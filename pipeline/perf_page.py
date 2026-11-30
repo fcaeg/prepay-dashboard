@@ -9,7 +9,7 @@ def main():
     if not os.path.exists(fp): print('perf page: no data'); return
     data = open(fp, encoding='utf-8').read().replace('</', '<\\/')
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
-    html = open(os.path.join(HERE, 'perf_page.html'), encoding='utf-8').read().replace('__DATA__', data, 1) \
+    html = open(os.path.join(HERE, 'perf_page.html'), encoding='utf-8').read().replace('__AREA__', perf.REGION).replace('__DATA__', data, 1) \
         .replace('__BUILT__', f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.', 1)
     os.makedirs(os.path.join(ROOT, 'performance'), exist_ok=True); out = os.path.join(ROOT, 'performance', 'index.html')
     open(out, 'w', encoding='utf-8').write(html); print(out, os.path.getsize(out))

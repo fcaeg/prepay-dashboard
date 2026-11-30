@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Upper North Shop Performance</title>
+<title>__AREA__ Shop Performance</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +119,7 @@ main{overflow-x:clip}
 <body>
 <header>
   <div class="hwrap">
-    <div class="brand">Upper North · Shop Performance<small id="period"></small></div>
+    <div class="brand">__AREA__ · Shop Performance<small id="period"></small></div>
     <div class="spacer"></div>
     <label>สาขา&nbsp;<select id="branch"></select></label>
   </div>
@@ -247,7 +247,7 @@ const HINT = {
   ['GIA','TSM daily_sales ตาม SALE_CODE (เดือนที่ไม่มี TSM ใช้ All Product แผ่น GIA)','ACC'],
   ['TVS','สูตรเดียวกับ Sale (รวมแพ็กเกจพ่วง) ตาม SALE_ID','QTY: TVS · Net: TVS_NEW'],
   ['Prepay','TSM daily_sales (SIM,PRE) ตาม SALE_CODE','Individual Target ไฟล์เดียวกับ Prepay Dashboard (PRE units / PRE net)']]},
-service:{title:'Service & Retention · เทียบเกณฑ์ผ่าน', how:'แต่ละแกนเทียบเกณฑ์ผ่านของตัวเอง (Retention 88% · Service Level 85% · iCsat 92% · On Time 95%) · %Save = Save ÷ Req (จำนวนลูกค้าที่ขอยกเลิก/ย้ายออกแล้วรักษาไว้ได้) สะสมตั้งแต่ต้นเดือน · ภาพรวม Upper North = Save รวม ÷ Req รวมของทุกสาขา · กราฟวาดเป็นดัชนี ค่าจริง ÷ เกณฑ์ (เส้นประ = ผ่านเกณฑ์พอดี) แต่ตัวเลขใต้ชื่อแกนแสดงค่าจริง · ไฟล์ใหม่ของเดือนเดียวกันแทนที่ของเดิม · ไม่เทียบเดือนก่อน',
+service:{title:'Service & Retention · เทียบเกณฑ์ผ่าน', how:'แต่ละแกนเทียบเกณฑ์ผ่านของตัวเอง (Retention 88% · Service Level 85% · iCsat 92% · On Time 95%) · %Save = Save ÷ Req (จำนวนลูกค้าที่ขอยกเลิก/ย้ายออกแล้วรักษาไว้ได้) สะสมตั้งแต่ต้นเดือน · ภาพรวม __AREA__ = Save รวม ÷ Req รวมของทุกสาขา · กราฟวาดเป็นดัชนี ค่าจริง ÷ เกณฑ์ (เส้นประ = ผ่านเกณฑ์พอดี) แต่ตัวเลขใต้ชื่อแกนแสดงค่าจริง · ไฟล์ใหม่ของเดือนเดียวกันแทนที่ของเดิม · ไม่เทียบเดือนก่อน',
   cols:['แกน','วัดอะไร','เทียบกับ'], rows:[
   ['Ret. Postpay','%Save ของ True Mobile (Postpay) จาก Retention_Shops ... Postpay','เกณฑ์ผ่าน 88% · ดู UPC / BMA / ทั้งประเทศ ในหน้า Detail'],
   ['Ret. TOL','%Save ของ True Online','เกณฑ์ผ่าน 88%'],
@@ -272,7 +272,7 @@ service:{title:'Service & Retention · เทียบเกณฑ์ผ่า�
   ['แต่ละแบรนด์','ยอด GIA (Accessory + Gadget + IOT) จาก All Product Rawdata แผ่น GIA ตาม BRAND','Target GIA by Category (Sum of Target QTY / NET) รวมทุกหมวดของแบรนด์'],
   ['อื่นๆ','แบรนด์ที่เหลือทั้งหมด','Target รวมของแบรนด์เหล่านั้น'],
   ['วิเคราะห์รายแกน','สัดส่วนแบรนด์ในยอด GIA เทียบ UPC · สาขาที่ทำได้ดี / ต่ำ · หมวดย่อยที่มี Target สูงสุดของแบรนด์','ค่าเฉลี่ย UPC / Target']]},
- ebit:{title:'EBIT & Revenue · ต่อ ตร.ม. และต่อพนักงาน', how:'ดัชนี = ค่าของเรา ÷ ค่าเฉลี่ย UPC ของสาขาประเภทเดียวกัน × 100 (แกนต้นทุนกลับด้าน: ยิ่งต่ำยิ่งดี) · ภาพรวม Upper North ถ่วงตามประเภทและขนาดของแต่ละสาขา · ข้อมูลจาก Performance Report (Model WW) ซึ่งช้ากว่าเดือนปัจจุบันราว 3 เดือน · พื้นที่ = SQM All · สาขา DTAC (D) ใช้ 10 ตร.ม. และเทียบ UPC Non Matching (GM/คน เทียบ DTAC COCO) · ค่าเกิน 150 ตัดที่ 150 ในกราฟ<br><b>สูตรในไฟล์:</b> Revenue = ขายบริการ + Non Sale (Retention, Upsell, Renew, SQT, Bill/Kiosk) + ขายสินค้า · GM = (ขายสินค้า − ต้นทุนสินค้า) + ขายบริการ + Non Sale · EBITDA = GM − Front Cost (พนักงาน, การตลาด, อาคาร/ค่าเช่า, บริหาร) − ต้นทุนผันแปร (MDR, ดอกเบี้ย 0%, WH) · EBIT = EBITDA − ค่าเช่า Asset − ค่าเสื่อม',
+ ebit:{title:'EBIT & Revenue · ต่อ ตร.ม. และต่อพนักงาน', how:'ดัชนี = ค่าของเรา ÷ ค่าเฉลี่ย UPC ของสาขาประเภทเดียวกัน × 100 (แกนต้นทุนกลับด้าน: ยิ่งต่ำยิ่งดี) · ภาพรวม __AREA__ ถ่วงตามประเภทและขนาดของแต่ละสาขา · ข้อมูลจาก Performance Report (Model WW) ซึ่งช้ากว่าเดือนปัจจุบันราว 3 เดือน · พื้นที่ = SQM All · สาขา DTAC (D) ใช้ 10 ตร.ม. และเทียบ UPC Non Matching (GM/คน เทียบ DTAC COCO) · ค่าเกิน 150 ตัดที่ 150 ในกราฟ<br><b>สูตรในไฟล์:</b> Revenue = ขายบริการ + Non Sale (Retention, Upsell, Renew, SQT, Bill/Kiosk) + ขายสินค้า · GM = (ขายสินค้า − ต้นทุนสินค้า) + ขายบริการ + Non Sale · EBITDA = GM − Front Cost (พนักงาน, การตลาด, อาคาร/ค่าเช่า, บริหาร) − ต้นทุนผันแปร (MDR, ดอกเบี้ย 0%, WH) · EBIT = EBITDA − ค่าเช่า Asset − ค่าเสื่อม',
   cols:['แกน','วัดอะไร','เทียบกับ'], rows:[
   ['Revenue / ตร.ม.','รายได้รวมต่อพื้นที่ — พื้นที่สร้างยอดได้แค่ไหน','ค่าเฉลี่ย UPC ประเภทเดียวกัน (BMA ดูในตาราง Detail)'],
   ['GM / ตร.ม.','กำไรขั้นต้นต่อพื้นที่ — คุณภาพของรายได้','ค่าเฉลี่ย UPC ประเภทเดียวกัน'],
@@ -306,7 +306,7 @@ const lists = (good, bad) => `<div class="grid g2" style="gap:14px;margin-top:6p
 function analysisCard(pid, axes, body){
   const i = Math.min(state.axis[pid]||0, axes.length-1);
   const chips = axes.map((a,k)=>`<button onclick="setAxis('${pid}',${k})" style="font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid ${k===i?'var(--ink)':'var(--line)'};background:${k===i?'var(--ink)':'#fff'};color:${k===i?'#fff':'var(--ink)'};cursor:pointer">${a}</button>`).join(' ');
-  return `<div class="card" id="an-${pid}" style="margin-bottom:16px"><h3>🔎 วิเคราะห์รายแกน</h3><div class="sub">เลือกแกนเพื่อดูว่าอะไรทำได้ดีและอะไรต้อง Alert · ${state.branch==='ALL'?'ภาพรวม Upper North':nameOf(state.branch)}</div>
+  return `<div class="card" id="an-${pid}" style="margin-bottom:16px"><h3>🔎 วิเคราะห์รายแกน</h3><div class="sub">เลือกแกนเพื่อดูว่าอะไรทำได้ดีและอะไรต้อง Alert · ${state.branch==='ALL'?'ภาพรวม __AREA__':nameOf(state.branch)}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px">${chips}</div>${body(i)}</div>`;
 }
 /* shop ranking helper: rows [{name, v, txt}] -> good (>=hi) / bad (<lo) */
@@ -343,7 +343,7 @@ function dimAnalysis(product){
       if(x.mom!=null && x.o[0]>=5 && x.mom<70) bad.push(`<b>${x.v}</b> (${dimLbl[d]||d}) อัตราขายต่อวันลดลงเหลือ ${x.mom.toFixed(0)}% ของเดือนก่อน`);
     }
     html += `<details ${d===dims[0]?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">${dimLbl[d]||d}</summary>
-      <table style="margin-top:6px"><thead><tr><th>${dimLbl[d]||d}</th><th>${scope==='UN'?'Upper North':'สาขา'}</th><th>สัดส่วน</th><th>สัดส่วน UPC</th><th>ต่างกัน</th>${scope==='UN'?'<th>ต่อสาขา vs UPC</th>':''}${product==='True Visions'?'':'<th>ต่อหน่วย</th><th>ต่อหน่วย UPC</th>'}<th>อัตราต่อวัน vs เดือนก่อน</th></tr></thead><tbody>
+      <table style="margin-top:6px"><thead><tr><th>${dimLbl[d]||d}</th><th>${scope==='UN'?'__AREA__':'สาขา'}</th><th>สัดส่วน</th><th>สัดส่วน UPC</th><th>ต่างกัน</th>${scope==='UN'?'<th>ต่อสาขา vs UPC</th>':''}${product==='True Visions'?'':'<th>ต่อหน่วย</th><th>ต่อหน่วย UPC</th>'}<th>อัตราต่อวัน vs เดือนก่อน</th></tr></thead><tbody>
       ${vals.map(x=>`<tr><td><b>${x.v}</b></td><td>${fK(x.o[0])}</td><td>${x.so.toFixed(1)}%</td><td>${x.su.toFixed(1)}%</td><td class="${x.so>=x.su?'up':'down'}">${(x.so-x.su>=0?'+':'')+(x.so-x.su).toFixed(1)} pp</td>${scope==='UN'?`<td>${isFinite(x.ps)?`<span class="pill p-${cls(x.ps)}">${x.ps.toFixed(0)}%</span>`:'–'}</td>`:''}${product==='True Visions'?'':`<td>${fK(x.apo)}</td><td>${fK(x.apu)}</td>`}<td>${x.mom==null?'–':`<span class="${x.mom>=100?'up':'down'}">${x.mom.toFixed(0)}%</span>`}</td></tr>`).join('')}</tbody></table></details>`;
   }
   const uniq = a => [...new Set(a)];
@@ -413,7 +413,7 @@ function ebitAnalysis(){
     good.unshift(...hg.map(t=>'📈 '+t)); bad.unshift(...hb.map(t=>'📉 '+t));
     const t = PL.trend; if(t.length>=2){ const a=t[t.length-1], b=t[t.length-2]; const ea=a.ebit/a.rev*100, eb=b.ebit/b.rev*100;
       if(br==='ALL'&&i===2) (ea>=eb?good:bad).push(`EBIT% ภาพรวม ${ea.toFixed(1)}% ${ea>=eb?'ดีขึ้น':'ลดลง'}จาก ${eb.toFixed(1)}% เดือนก่อน`); }
-    const tbl=`<table style="margin-top:10px"><thead><tr><th>บรรทัด P&L (ต่อ ตร.ม. / เดือน)</th><th>${br==='ALL'?'Upper North':'สาขา'}</th><th>UPC</th><th>ดัชนี</th><th>เฉลี่ย 3 เดือนก่อน</th><th>vs 3 เดือน</th><th>${H&&H.ly?plLbl(H.ly):'ปีก่อน'}</th><th>vs ปีก่อน</th></tr></thead><tbody>${rowsAll.map(x=>{ const f=v=>v==null?'–':x.k==='tx'?v.toFixed(1):fK(v); const cur=hs.cur&&hs.cur.lines[x.k], a3=hs.l3&&hs.l3.lines[x.k], a1=hs.ly&&hs.ly.lines[x.k];
+    const tbl=`<table style="margin-top:10px"><thead><tr><th>บรรทัด P&L (ต่อ ตร.ม. / เดือน)</th><th>${br==='ALL'?'__AREA__':'สาขา'}</th><th>UPC</th><th>ดัชนี</th><th>เฉลี่ย 3 เดือนก่อน</th><th>vs 3 เดือน</th><th>${H&&H.ly?plLbl(H.ly):'ปีก่อน'}</th><th>vs ปีก่อน</th></tr></thead><tbody>${rowsAll.map(x=>{ const f=v=>v==null?'–':x.k==='tx'?v.toFixed(1):fK(v); const cur=hs.cur&&hs.cur.lines[x.k], a3=hs.l3&&hs.l3.lines[x.k], a1=hs.ly&&hs.ly.lines[x.k];
     const d=(b)=>{ if(cur==null||b==null||!b) return '–'; const raw=(cur-b)/Math.abs(b)*100, better=(x.s>0?raw:-raw)>=0; if(Math.abs(raw)<0.5) return '<span style="color:var(--muted)">0%</span>'; return `<span class="${better?'up':'down'}">${raw>=0?'▲':'▼'} ${Math.abs(raw).toFixed(0)}%</span>`; };
     return `<tr ${SEL[i].includes(x.k)?'style="background:#fafafa;font-weight:600"':''}><td>${x.lbl}${x.s<0?' <span style="font-size:11px;color:var(--muted)">(ต่ำ = ดี)</span>':''}</td><td>${f(x.own)}</td><td>${f(x.ben)}</td><td>${x.idx==null?'–':`<span class="pill p-${cls(x.idx)}">${x.idx.toFixed(0)}</span>`}</td><td>${f(a3)}</td><td>${d(a3)}</td><td>${f(a1)}</td><td>${d(a1)}</td></tr>`; }).join('')}</tbody></table>
       <div class="note">ค่าเฉลี่ย UPC ถ่วงตามประเภทและพื้นที่ของสาขาเรา · แถวตัวหนา = เกี่ยวกับแกนที่เลือก · ข้อมูล ${plLbl(PL.last)} · เฉลี่ย 3 เดือนก่อน = ${H?H.l3.map(plLbl).join(', '):'-'} · ▲▼ สีเขียว = ดีขึ้น (แถวต้นทุน: ลดลง = ดี) · ✅ / ⚠️ เมื่อเปลี่ยนตั้งแต่ 5% (รายสาขา 15%)</div>`;
@@ -467,7 +467,7 @@ function summary(){
     const ex = p.id==='ebit' ? `<div class="sub" style="margin-top:-6px">ข้อมูล ${plLbl(PL.last)} · ข้อมูลช้ากว่าเดือนปัจจุบัน</div>` : '';
     return `<div class="card mini" onclick="go('${p.id}')"><h3>${p.name}${infoBtn(p.id)}</h3><div class="sub">${p.basis}</div>${ex}${radar(p.items.map(i=>SHORT[i]||(p.id==='ebit'?i.replace(' / ตร.ม.','').replace('GM / พนักงาน','GM/คน'):i)),seriesFor(p.id,br),{w:300,h:300,small:true,pad:64})}${legendFor(p.id,true)}<div class="go">กดเพื่อดู Detail →</div></div>`;
   }).join('');
-  return `<div class="row"><h2 style="margin:0">${br==='ALL'?`Upper North (${D.shops.length} สาขา)`:nameOf(br)}</h2><div class="spacer"></div><span style="font-size:12px;color:var(--muted)">Sale / Staff / Brand / GIA:</span>${modeSeg()}</div>
+  return `<div class="row"><h2 style="margin:0">${br==='ALL'?`__AREA__ (${D.shops.length} สาขา)`:nameOf(br)}</h2><div class="spacer"></div><span style="font-size:12px;color:var(--muted)">Sale / Staff / Brand / GIA:</span>${modeSeg()}</div>
   <div class="grid g5 radars">${cards}</div>
   <div class="note">% = ยอดจริง ÷ Target ถึงวันนี้ (Target เดือน × ${(C.frac*100).toFixed(0)}% ของเดือน) · TSM (Device, GIA) ถึง ${D.sales_asof||'-'} · ${Object.entries(Object.assign(D.post_asof?{'Postpay':D.post_asof}:{}, D.raw_asof||{})).map(([k,v])=>`${SHORT[k]} ถึง ${v}`).join(' · ')}</div>`;
 }
@@ -485,7 +485,7 @@ function detailSale(){
   const hmRows=hm.map(r=>`<tr ${r.s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${r.s.shop}')">${r.s.name.replace('True Shop ','')}</td>${r.v.map(v=>`<td class="c" style="${hmColor(v)}">${v==null?'–':v.toFixed(0)}</td>`).join('')}<td class="c"><span class="pill p-${cls(r.avg)}">${fmtP(r.avg)}</span></td></tr>`).join('');
   return `<div class="row"><h2 style="margin:0">Sale${infoBtn('sale')}</h2><span style="color:var(--muted)">ยอดขายเทียบ Target สาขา</span><div class="spacer"></div>${modeSeg()}</div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h3>${br==='ALL'?'Upper North':nameOf(br)} · ${CUR}</h3><div class="sub">% Achievement เทียบ Target ถึงวันนี้</div>${radar(items,seriesFor('sale',br))}${legendFor('sale')}</div>
+    <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${CUR}</h3><div class="sub">% Achievement เทียบ Target ถึงวันนี้</div>${radar(items,seriesFor('sale',br))}${legendFor('sale')}</div>
     <div class="card"><h3>ตัวเลขเทียบ Target</h3><div class="sub">${mode==='n'?'Net Amount (บาท)':'จำนวน (QTY)'} · ถึง ${C.last_day||'-'}</div>
       <table><thead><tr><th>สินค้า</th><th>Actual</th><th>Target ถึงวันนี้</th><th>Target เดือน</th><th>%Ach</th><th>${PREV}</th><th>เปลี่ยนแปลง</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="note">Postpay / TOL / TVS = Self Refresh Rawdata (QTY เทียบ Target POST / TOL / TVS · Net Amount เทียบ Target POST_NEW / TOL_NEW / TVS_NEW · ไม่นับเบอร์ Suspend / Terminate) · TVS รวมแพ็กเกจพ่วง: Postpay 5G DEVICE TVS + TOL 3P/4P OTT (Net ของรายการพ่วง = จำนวน × รายได้ต่อราย ตาม Target TVS; ไม่นับ TVS NOW Redeem จาก Postpaid / TOL ซ้ำ) · Device = H/S (รวม Tablet) + iPad · GIA = Accessory + Gadget + IOT (กติกาเดียวกับ GIA Dashboard) · ไม่นับรายการ FOC · Target ถึงวันนี้คิดตามวันล่าสุดของข้อมูลแต่ละสินค้า</div></div>
@@ -510,7 +510,7 @@ function detailStaff(){
   const table = sp==='ALL' ? `<div class="scroll"><table class="hm"><thead><tr><th>พนักงาน</th>${items.map(i=>`<th style="text-align:center">${SHORT[i]}</th>`).join('')}<th style="text-align:center">เฉลี่ย*</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note">* เฉลี่ยเฉพาะสินค้าที่มีข้อมูลยอดขายแล้ว · กด "ดูเพิ่มเติม" ท้ายชื่อเพื่อเจาะการขายรายคน</div>` : staffProdTable(act.map(r=>r.id), sp);
   return `<div class="row"><h2 style="margin:0">Staff Productivity${infoBtn('staff')}</h2><span style="color:var(--muted)">ยอดพนักงานเทียบ Indy Target</span><div class="spacer"></div>${modeSeg()}</div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h3>${br==='ALL'?'Upper North':nameOf(br)} · ${CUR}</h3><div class="sub">รวมยอดพนักงานที่มี Indy Target ÷ Target ถึงวันนี้</div>${radar(items,seriesFor('staff',br))}${legendFor('staff')}</div>
+    <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${CUR}</h3><div class="sub">รวมยอดพนักงานที่มี Indy Target ÷ Target ถึงวันนี้</div>${radar(items,seriesFor('staff',br))}${legendFor('staff')}</div>
     <div class="card"><h3>สรุป</h3><div class="sub">มียอดขาย ${act.length} คน · ต่ำกว่า Target (เฉลี่ย) ${act.filter(r=>r.avg!=null&&r.avg<100).length} คน · ไม่พบยอดขาย ${none.length} คน</div>
       <div class="note">ยอดขายนับตามรหัสพนักงานขาย (SALE_CODE) ในไฟล์ขาย ซึ่งตรงกับ emp_id ใน Indy Target<br>Postpay / TOL / TVS รายคน: จากไฟล์ All Product Rawdata (SALE_ID) · ไม่นับเบอร์ Suspend / Terminate<br>ชี้ที่ช่องเพื่อดู Actual / Target</div></div>
   </div>
@@ -532,8 +532,8 @@ function detailLongevity(){
   const shRows=sh.map(({s,v,raw,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map((z,i)=>`<td class="c" style="${hmColor(z&&z.idx)}">${z?z.lab+`<div style="font-size:10px;font-weight:400">${i===2?fN(raw[i].num)+' / '+fN(raw[i].den)+' เครื่อง':i===4?fN(raw[i].num)+' ฿':i===3?fN(raw[i].num)+' / '+fN(raw[i].den)+' consent':fN(raw[i].num)+(i===1?' ฿':' เครื่อง')}</div>`:'–'}</td>`).join('')}<td class="c"><span class="pill p-${cls(av)}">${fmtP(av)}</span></td></tr>`).join('');
   return `<div class="row"><h2 style="margin:0">Sale Longevity${infoBtn('longevity')}</h2><span style="color:var(--muted)">ข้อมูลสะสม ${mLbl(LN.month)}</span></div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h3>${br==='ALL'?'Upper North':nameOf(br)} · ${mLbl(LN.month)}</h3><div class="sub">ตัวเลขใต้แกน: TMC / Ext. Warranty / Customer Hub = % เทียบ Target ถึงวันนี้ · Trade In / Down Sell = ค่าจริง</div>${radar(PILLARS[3].items,seriesFor('longevity',br))}${legendFor('longevity')}</div>
-    <div class="card"><h3>ตัวเลข</h3><div class="sub">${br==='ALL'?'รวมทุกสาขาใน Upper North':nameOf(br)}</div>
+    <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${mLbl(LN.month)}</h3><div class="sub">ตัวเลขใต้แกน: TMC / Ext. Warranty / Customer Hub = % เทียบ Target ถึงวันนี้ · Trade In / Down Sell = ค่าจริง</div>${radar(PILLARS[3].items,seriesFor('longevity',br))}${legendFor('longevity')}</div>
+    <div class="card"><h3>ตัวเลข</h3><div class="sub">${br==='ALL'?'รวมทุกสาขาใน __AREA__':nameOf(br)}</div>
       <table><thead><tr><th>ตัวชี้วัด</th><th>ยอดจริง</th><th>Target ถึงวันนี้ / ฐาน</th><th>ค่า</th><th>ดัชนี</th><th>UPC</th><th>BMA</th><th>ทั้งประเทศ</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="note">TMC: จำนวนเครื่อง · Customer Hub: จำนวน Consent · Ext. Warranty: บาท · Trade In: ยอด Trade-in / ฐาน = เครื่องที่ขาย · Down Sell: บาทที่ลดลง / ฐาน = RC เดิม · คอลัมน์ UPC / BMA / ทั้งประเทศ = % ทำได้ (TMC, Ext.) หรือค่าเฉลี่ยของกลุ่ม (Trade In, Down Sell)</div></div>
   </div>
@@ -556,12 +556,12 @@ function detailService(){
   const shRows=sh.map(({s,v,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map(z=>`<td class="c" style="${hmColor(z&&z.pct/z.pass*100)}" title="${z?z.tip:''}">${z?z.pct.toFixed(1)+'%<div style=\"font-size:10px;font-weight:400\">'+z.n+'</div>':'–'}</td>`).join('')}</tr>`).join('');
   return `<div class="row"><h2 style="margin:0">Service & Retention${infoBtn('service')}</h2><span style="color:var(--muted)">เทียบเกณฑ์ผ่าน · ข้อมูลสะสม ${mLbl(m)}</span></div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h3>${br==='ALL'?'Upper North':nameOf(br)} · ${mLbl(m)}</h3><div class="sub">ตัวเลข = ค่าจริง · รูปกราฟ = เทียบเกณฑ์ของแต่ละตัว (เส้นประ = ผ่านพอดี)</div>${radar(PILLARS[1].items,seriesFor('service',br))}${legendFor('service')}</div>
-    <div class="card"><h3>Retention</h3><div class="sub">${br==='ALL'?'รวมทุกสาขาใน Upper North':nameOf(br)}</div>
+    <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${mLbl(m)}</h3><div class="sub">ตัวเลข = ค่าจริง · รูปกราฟ = เทียบเกณฑ์ของแต่ละตัว (เส้นประ = ผ่านพอดี)</div>${radar(PILLARS[1].items,seriesFor('service',br))}${legendFor('service')}</div>
+    <div class="card"><h3>Retention</h3><div class="sub">${br==='ALL'?'รวมทุกสาขาใน __AREA__':nameOf(br)}</div>
       <table><thead><tr><th>สินค้า</th><th>Req</th><th>Save</th><th>Cancel</th><th>%Save</th><th>vs 88%</th><th>%Rev Save</th><th>UPC</th><th>BMA</th><th>ทั้งประเทศ</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="note">UPC / BMA / ทั้งประเทศ = %Save รวมของทุกสาขาในกลุ่ม (Save รวม ÷ Req รวม)</div>
       <h3 style="margin-top:18px">Service Level · iCsat · On Time</h3>
-      <table><thead><tr><th>ตัวชี้วัด</th><th>${br==='ALL'?'Upper North':'สาขา'}</th><th>เกณฑ์</th><th>vs เกณฑ์</th><th>ฐาน</th><th>UPC</th><th>BMA</th><th>ทั้งประเทศ</th></tr></thead><tbody>${svcRows}</tbody></table>
+      <table><thead><tr><th>ตัวชี้วัด</th><th>${br==='ALL'?'__AREA__':'สาขา'}</th><th>เกณฑ์</th><th>vs เกณฑ์</th><th>ฐาน</th><th>UPC</th><th>BMA</th><th>ทั้งประเทศ</th></tr></thead><tbody>${svcRows}</tbody></table>
       <div class="note">ฐาน: Service Level = จำนวน Transaction (ถ่วงน้ำหนัก) · iCsat = จำนวน Survey · On Time = งานที่ปิดแล้ว + ค้างเกินกำหนด</div></div>
   </div>
   ${serviceAnalysis()}
@@ -583,9 +583,9 @@ function detailEbit(){
   const tr=PL.trend.map(t=>`<tr><td>${mLbl(t.month)}</td><td>${fN(t.rev)}</td><td>${fN(t.gm)}</td><td style="${t.ebit<0?'color:var(--bad)':''}">${fN(t.ebit)}</td><td>${t.rev?(t.ebit/t.rev*100).toFixed(1)+'%':'–'}</td></tr>`).join('');
   return `<div class="row"><h2 style="margin:0">EBIT & Revenue${infoBtn('ebit')}</h2><span style="color:var(--muted)">ต่อ ตร.ม. และ GM ต่อพนักงาน · 100 = ค่าเฉลี่ย UPC ของสาขาประเภทเดียวกัน · ข้อมูล ${plLbl(PL.last)}</span></div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h3>${br==='ALL'?'Upper North':nameOf(br)} · ${plLbl(PL.last)}</h3><div class="sub">ดัชนีเทียบค่าเฉลี่ย UPC</div>${radar(PL.axes,seriesFor('ebit',br))}${legendFor('ebit')}</div>
-    <div class="card"><h3>ค่าจริง (บาท / เดือน)</h3><div class="sub">${br==='ALL'?'Upper North · ค่าเฉลี่ย UPC ถ่วงตามประเภทและขนาดสาขาของเรา':'เทียบค่าเฉลี่ย UPC ประเภท '+((sh0||{}).bench_type||(sh0||{}).type||'')}</div>
-      <table><thead><tr><th>แกน</th><th>${br==='ALL'?'Upper North':'สาขา'}</th><th>UPC</th><th>ดัชนี</th><th>${plLbl(PL.prev)}</th><th>เปลี่ยนแปลง</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${plLbl(PL.last)}</h3><div class="sub">ดัชนีเทียบค่าเฉลี่ย UPC</div>${radar(PL.axes,seriesFor('ebit',br))}${legendFor('ebit')}</div>
+    <div class="card"><h3>ค่าจริง (บาท / เดือน)</h3><div class="sub">${br==='ALL'?'__AREA__ · ค่าเฉลี่ย UPC ถ่วงตามประเภทและขนาดสาขาของเรา':'เทียบค่าเฉลี่ย UPC ประเภท '+((sh0||{}).bench_type||(sh0||{}).type||'')}</div>
+      <table><thead><tr><th>แกน</th><th>${br==='ALL'?'__AREA__':'สาขา'}</th><th>UPC</th><th>ดัชนี</th><th>${plLbl(PL.prev)}</th><th>เปลี่ยนแปลง</th></tr></thead><tbody>${rows}</tbody></table>
       <h3 style="margin-top:18px">ค่าเฉลี่ย UPC เทียบ BMA</h3>
       <table><thead><tr><th>ประเภท</th>${PL.axes.map(a=>`<th>${short(a)}</th>`).join('')}</tr></thead><tbody>${refRows}</tbody></table>
       <div class="note">ต่อ ตร.ม. ใช้พื้นที่ SQM All (รวม True Coffee เพราะ P&L รวมต้นทุนส่วนนี้) · DTAC COCO / HALL ไม่มีพื้นที่ในรายงาน — สาขา (D) ของเราใช้ 10 ตร.ม. และเทียบ UPC Non Matching (ส่วน GM/คน เทียบ DTAC COCO) · จำนวนพนักงาน = คอลัมน์ Man ในรายงาน (Sup + ITF + Sales + Service + Multi + Outsource)</div></div>
@@ -668,7 +668,7 @@ function bestSellers(prod, ax){
       ${SK&&idle.length?`<div class="note"><b>มี Stock แต่ยังไม่มียอดขายเดือนนี้:</b> ${idle.slice(0,12).map(([k,z])=>`${z.m} (${fmtN(z.main)} ชิ้น)`).join(' · ')}</div>`:''}`;
   }
   return `<details style="margin-top:10px" ${state.bsOpen?'open':''} ontoggle="state.bsOpen=this.open"><summary style="cursor:pointer;font-weight:600;display:inline-block;padding:6px 14px;border:1px solid var(--cur);color:var(--cur);border-radius:999px">${prod==='Device'?'📱 ดูรุ่นที่ขายดี':'🎧 ดูสินค้าที่ขายดี'} · ${ax}</summary>
-    <div class="sub" style="margin-top:6px">${br==='ALL'?'Upper North':nameOf(br)} · เรียงตาม ${mode==='q'?'QTY':'Net'} · All Product Rawdata ถึง ${AP_ASOF[prod]||'-'} · ${prod==='Device'?'Target รุ่น จากไฟล์ Target by Brand':'Target หมวดย่อยของแบรนด์ จากไฟล์ Target GIA by Category'} (Target ถึงวันนี้ = ${(M.frac*100).toFixed(0)}% ของเดือน)${SK?` · Stock ณ ${SK.asof} (ไฟล์ stock_balance_report ล่าสุด · พร้อมขาย = MAIN_STOCK ไม่รวมเครื่อง Demo · พอขาย = Stock ÷ ยอดขายเฉลี่ยต่อวันเดือนนี้)`:''}</div>${html}</details>`;
+    <div class="sub" style="margin-top:6px">${br==='ALL'?'__AREA__':nameOf(br)} · เรียงตาม ${mode==='q'?'QTY':'Net'} · All Product Rawdata ถึง ${AP_ASOF[prod]||'-'} · ${prod==='Device'?'Target รุ่น จากไฟล์ Target by Brand':'Target หมวดย่อยของแบรนด์ จากไฟล์ Target GIA by Category'} (Target ถึงวันนี้ = ${(M.frac*100).toFixed(0)}% ของเดือน)${SK?` · Stock ณ ${SK.asof} (ไฟล์ stock_balance_report ล่าสุด · พร้อมขาย = MAIN_STOCK ไม่รวมเครื่อง Demo · พอขาย = Stock ÷ ยอดขายเฉลี่ยต่อวันเดือนนี้)`:''}</div>${html}</details>`;
 }
 function detailMix(pid){
   const prod=MIXP[pid], X=MX[prod], br=state.branch, mode=state.mode, M=X.months[D.cur], Pm=D.prev&&X.months[D.prev], P_=PILLARS.find(p=>p.id===pid);
@@ -681,7 +681,7 @@ function detailMix(pid){
   const shRows=sh.map(({s,v,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map((z,i)=>{const r=M.shops[s.shop][X.axes[i]]; return `<td class="c" style="${hmColor(z)}">${fmtP(z)}<div style="font-size:10px;font-weight:400">${fmtN(r[k_])} / ${fmtN(r[k_+2]*M.frac)}</div></td>`;}).join('')}<td class="c"><span class="pill p-${cls(av)}">${fmtP(av)}</span></td></tr>`).join('');
   return `<div class="row"><h2 style="margin:0">${P_.name}${infoBtn(pid)}</h2><span style="color:var(--muted)">${CUR} ถึง ${M.asof?+M.asof.slice(8):'-'} ${TH[+D.cur.slice(5)-1]} (All Product Rawdata)</span><div class="spacer"></div>${modeSeg()}</div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h3>${br==='ALL'?'Upper North':nameOf(br)} · ${mode==='q'?'QTY':'Net Amount'}</h3><div class="sub">${P_.basis}</div>${radar(X.axes,seriesFor(pid,br))}${legendFor(pid)}</div>
+    <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${mode==='q'?'QTY':'Net Amount'}</h3><div class="sub">${P_.basis}</div>${radar(X.axes,seriesFor(pid,br))}${legendFor(pid)}</div>
     <div class="card"><h3>ตัวเลข</h3><div class="sub">${br==='ALL'?'รวม '+D.shops.length+' สาขา':nameOf(br)} · ${mode==='q'?(prod==='Device'?'เครื่อง':'ชิ้น'):'บาท'} · Mix = สัดส่วนในยอดรวม</div>
       <table><thead><tr><th>แบรนด์</th><th>ยอดจริง</th><th>Target ถึงวันนี้</th><th>Target เดือน</th><th>%</th><th>${PREV}</th><th>เปลี่ยน</th><th>Mix เรา</th><th>Mix UPC</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>
@@ -710,7 +710,7 @@ function noSaleCard(){
     return `<div><div style="font-size:12px;color:var(--muted)">${x.lbl}</div><div style="font-size:22px;font-weight:700;color:${z?'var(--bad)':'var(--good)'}">${z} <span style="font-size:13px;font-weight:500;color:var(--muted)">/ ${base.length} คน</span></div><div style="font-size:11.5px;color:var(--muted)">${pc.toFixed(0)}% ยังไม่มียอด</div></div>`; }).join('');
   const shopSum=[...new Set(rows.map(r=>r.e.shop))].map(s=>({s, k:rows.filter(r=>r.e.shop===s).length, tot:act.filter(r=>r.e.shop===s).length})).sort((a,b)=>b.k/b.tot-a.k/a.tot);
   const cell=z=> z==null? `<td class="c" style="color:#cbd5e1">–</td>` : z.ns? `<td class="c" style="background:var(--badbg);color:var(--bad)">No Sale</td>` : `<td class="c" style="color:var(--good)">${fmtN(z.q)}</td>`;
-  return `<div class="card" style="margin-bottom:16px"><h3>🚫 No Sale รายพนักงาน</h3><div class="sub">${state.branch==='ALL'?'Upper North':nameOf(state.branch)} · ${CUR} ถึง ${C.last_day?+C.last_day.slice(8):'-'} ${TH[+D.cur.slice(5)-1]} · นับเฉพาะคนที่มี Indy Target ของสินค้านั้น · ตัวเลขในช่อง = จำนวนที่ขายได้ (QTY)</div>
+  return `<div class="card" style="margin-bottom:16px"><h3>🚫 No Sale รายพนักงาน</h3><div class="sub">${state.branch==='ALL'?'__AREA__':nameOf(state.branch)} · ${CUR} ถึง ${C.last_day?+C.last_day.slice(8):'-'} ${TH[+D.cur.slice(5)-1]} · นับเฉพาะคนที่มี Indy Target ของสินค้านั้น · ตัวเลขในช่อง = จำนวนที่ขายได้ (QTY)</div>
    <div class="ns-tiles">${tiles}</div>
    ${shopSum.length&&state.branch==='ALL'?`<div class="note" style="margin:-4px 0 10px"><b>สาขาที่มีคน No Sale อย่างน้อย 1 สินค้า (สัดส่วนสูงสุด):</b> ${shopSum.slice(0,6).map(x=>`${nameOf(x.s)} ${x.k}/${x.tot} คน`).join(' · ')}</div>`:''}
    <div class="scroll"><table class="hm"><thead><tr><th>พนักงาน</th><th style="text-align:center">No Sale</th>${cols.map(x=>`<th style="text-align:center">${x.lbl}</th>`).join('')}</tr></thead><tbody>
@@ -723,7 +723,7 @@ function mongkolCard(){
   const rows=D.shops.map(s=>({s, z:MG.shops[s.shop]})).filter(x=>x.z).map(x=>({...x, v:mgPct(x.z)})).sort((a,b)=>(a.v??999)-(b.v??999));
   const A=MG.area, B=MG.bench;
   return `<div class="card" style="margin-bottom:16px"><h3>🔮 เบอร์มงคล (Indi → สาขา)</h3><div class="sub">ยอดรายพนักงานจากไฟล์ Mongkol Indi Staff รวมขึ้นเป็นยอดสาขา (Bottom Up) · Target: DTAC Hall & COCO 5 เบอร์/คน · True Shop 8 เบอร์/คน · ถึงวันที่ ${day} ${TH[+MG.month.slice(5)-1]} (Target ถึงวันนี้ = ${(MG.frac*100).toFixed(0)}% ของเดือน)</div>
-   <div class="grid g4" style="margin:8px 0 12px">${[['Upper North',A],['UPC',B.UPC],['BMA',B.BMA],['ทั้งประเทศ',B.All]].map(([n,z])=>`<div style="background:#f9fafb;border-radius:10px;padding:10px 12px"><div style="font-size:12px;color:var(--muted)">${n}</div><div style="font-size:20px;font-weight:700"><span class="pill p-${cls(mgPct(z))}">${fmtP(mgPct(z))}</span></div><div style="font-size:12px;color:var(--muted)">${fmtN(z.a)} / ${fmtN(z.t*MG.frac)} เบอร์ · ถึง Target ${z.hit}/${z.n} คน · ยังไม่มียอด ${z.zero} คน</div></div>`).join('')}</div>
+   <div class="grid g4" style="margin:8px 0 12px">${[['__AREA__',A],['UPC',B.UPC],['BMA',B.BMA],['ทั้งประเทศ',B.All]].map(([n,z])=>`<div style="background:#f9fafb;border-radius:10px;padding:10px 12px"><div style="font-size:12px;color:var(--muted)">${n}</div><div style="font-size:20px;font-weight:700"><span class="pill p-${cls(mgPct(z))}">${fmtP(mgPct(z))}</span></div><div style="font-size:12px;color:var(--muted)">${fmtN(z.a)} / ${fmtN(z.t*MG.frac)} เบอร์ · ถึง Target ${z.hit}/${z.n} คน · ยังไม่มียอด ${z.zero} คน</div></div>`).join('')}</div>
    <div class="scroll"><table><thead><tr><th>สาขา</th><th>พนักงาน</th><th>Target เดือน</th><th>Target ถึงวันนี้</th><th>ยอดจริง</th><th>%</th><th>ถึง Target</th><th>ยังไม่มียอด</th></tr></thead><tbody>
    ${rows.map(x=>`<tr ${x.s.shop===state.branch?'style="outline:2px solid var(--cur)"':''}><td style="text-align:left" onclick="pick('${x.s.shop}')">${x.s.name.replace('True Shop ','')}</td><td>${x.z.n}</td><td>${fmtN(x.z.t)}</td><td>${fmtN(x.z.t*MG.frac)}</td><td><b>${fmtN(x.z.a)}</b></td><td><span class="pill p-${cls(x.v)}">${fmtP(x.v)}</span></td><td>${x.z.hit}</td><td style="${x.z.zero?'color:var(--bad)':''}">${x.z.zero}</td></tr>`).join('')}</tbody></table></div>
    <div class="note">เรียงจากสาขาที่ % ต่ำสุด · ดูรายคนได้ที่หน้า Staff Productivity → เลือก Postpay · ใช้ไฟล์นี้เป็นตัวเลขหลักของเบอร์มงคล (นับครบกว่าแคมเปญเบอร์มงคลใน All Product Rawdata ซึ่งเก็บไว้ดูสัดส่วนประเภทเท่านั้น)</div></div>`;
@@ -752,13 +752,13 @@ function staffSection(id, p){
   const good=[], bad=[];
   if(v!=null) (v>=100?good:bad).push(`ทำได้ <b>${v.toFixed(0)}%</b> ของ Indy Target ถึงวันนี้ (${fmtN(a)} จาก ${fmtN(t)})`);
   if(p==='Postpay'&&MG){ const g=mgStaff(id), gv=mgPct(g), sz=MG.shops[e.shop];
-    if(g) (gv>=100?good:bad).push(`เบอร์มงคล <b>${fmtN(g.a)} เบอร์</b> จาก Target ${fmtN(g.t)} = ${gv.toFixed(0)}% ของ Target ถึงวันนี้ (สาขา ${fmtP(mgPct(sz))} · Upper North ${fmtP(mgPct(MG.area))})`); }
+    if(g) (gv>=100?good:bad).push(`เบอร์มงคล <b>${fmtN(g.a)} เบอร์</b> จาก Target ${fmtN(g.t)} = ${gv.toFixed(0)}% ของ Target ถึงวันนี้ (สาขา ${fmtP(mgPct(sz))} · __AREA__ ${fmtP(mgPct(MG.area))})`); }
   if(p==='Prepay') return `<h4 style="margin:16px 0 4px">Prepay</h4>${lists(good, bad)}<div class="note">รายละเอียดซิมเติมเงินรายรุ่นดูได้ที่ Prepay Dashboard</div>`;
   if(!n||!n.dims.ALL) return `<h4 style="margin:16px 0 4px">${p}</h4>${lists(good, [...bad, 'ไม่พบรายการขายในไฟล์ All Product Rawdata'])}`;
   const tot=n.dims.ALL.ALL[0], ref=un;
   const refT=ref&&ref.dims.ALL?ref.dims.ALL.ALL[0]:0;
   if((p==='Postpay'||p==='Device'||p==='GIA')&&tot&&refT){ const ap=n.dims.ALL.ALL[1]/tot, au=ref.dims.ALL.ALL[1]/refT;
-    if(au) (ap>=au?good:bad).push(`${p==='Postpay'?'ค่าบริการเฉลี่ย':'ราคาเฉลี่ย'} ${fmtN(ap)} ฿/${p==='Postpay'?'เบอร์':'ชิ้น'} ${ap>=au?'สูงกว่า':'ต่ำกว่า'} Upper North (${fmtN(au)} ฿)`); }
+    if(au) (ap>=au?good:bad).push(`${p==='Postpay'?'ค่าบริการเฉลี่ย':'ราคาเฉลี่ย'} ${fmtN(ap)} ฿/${p==='Postpay'?'เบอร์':'ชิ้น'} ${ap>=au?'สูงกว่า':'ต่ำกว่า'} __AREA__ (${fmtN(au)} ฿)`); }
   const skip=['ALL','สินค้า'];
   Object.keys(n.dims).filter(d=>!skip.includes(d)&&ref&&ref.dims[d]).forEach(d=>{
     Object.entries(n.dims[d]).forEach(([val,x])=>{ if(/NOT_CLASSIFIED|ว่าง|^OTHER$|^None$/i.test(val)) return;
@@ -784,7 +784,7 @@ function staffSection(id, p){
   const show = p==='Postpay'?['เบอร์มงคล','ACTIVITY_GROUP','CAMPAIGN_GROUP_LV1','NET_RC_TIER','GP_SKU']: p==='True Online'?['RC_TIER','FLAG_BUNDLE','TECHNOLOGY']: p==='True Visions'?['SUB_PRODUCT']: ['BRAND','SUB_CATEGORY','PRICE_TIER'];
   show.filter(d=>n.dims[d]).forEach(d=>{
     const rows=Object.entries(n.dims[d]).sort((x,y)=>y[1][0]-x[1][0]);
-    tbl+=`<details ${d==='เบอร์มงคล'?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">${dimLbl[d]||d}</summary><table style="margin-top:6px"><thead><tr><th>${dimLbl[d]||d}</th><th>จำนวน</th><th>Net ฿</th><th>สัดส่วน</th><th>ทีม Upper North</th></tr></thead><tbody>
+    tbl+=`<details ${d==='เบอร์มงคล'?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">${dimLbl[d]||d}</summary><table style="margin-top:6px"><thead><tr><th>${dimLbl[d]||d}</th><th>จำนวน</th><th>Net ฿</th><th>สัดส่วน</th><th>ทีม __AREA__</th></tr></thead><tbody>
       ${rows.map(([val,x])=>{const u=ref&&ref.dims[d]&&ref.dims[d][val]; const su=u&&refT?u[0]/refT*100:null; const so=x[0]/tot*100; return `<tr><td style="text-align:left"><b>${val}</b></td><td>${fmtN(x[0])}</td><td>${fmtN(x[1])}</td><td>${so.toFixed(0)}%</td><td>${su==null?'–':su.toFixed(0)+'%'}</td></tr>`;}).join('')}</tbody></table></details>`;
   });
   return `<h4 style="margin:16px 0 4px">${p} <span style="font-weight:400;color:var(--muted);font-size:12px">· ${fmtN(tot)} รายการ · ${fK(n.dims.ALL.ALL[1])} ฿ (All Product ถึง ${AP_ASOF[p]||'-'})</span></h4>${lists(good.slice(0,7), bad.slice(0,7))}${tbl}`;
@@ -792,10 +792,10 @@ function staffSection(id, p){
 function showStaff(id, p){
   const e=C.staff[id]; if(!e) return; const prods = p&&p!=='ALL' ? [p] : D.products;
   const el=document.createElement('div'); el.className='hint-bg';
-  el.innerHTML=`<div class="hint hint-wide" role="dialog"><button class="x" aria-label="ปิด">×</button><h3>${e.name}</h3><div class="sub">${e.role} · ${nameOf(e.shop)} · ${CUR} · เทียบกับทีม Upper North</div>
+  el.innerHTML=`<div class="hint hint-wide" role="dialog"><button class="x" aria-label="ปิด">×</button><h3>${e.name}</h3><div class="sub">${e.role} · ${nameOf(e.shop)} · ${CUR} · เทียบกับทีม __AREA__</div>
     ${p&&p!=='ALL'?`<div style="margin-top:6px"><button onclick="this.closest('.hint-bg').remove();showStaff('${id}','ALL')" style="font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer">ดูทุกสินค้า</button></div>`:''}
     ${prods.map(x=>staffSection(id,x)).join('')}
-    <div class="how">% เทียบ Indy Target ใช้ยอดเดียวกับหน้า Staff Productivity · รายละเอียดแยกประเภท / สินค้า / เบอร์มงคล มาจาก All Product Rawdata ตาม SALE_ID (ไม่นับ Suspend / Terminate) · "ทีม" = สัดส่วนของทั้ง Upper North</div></div>`;
+    <div class="how">% เทียบ Indy Target ใช้ยอดเดียวกับหน้า Staff Productivity · รายละเอียดแยกประเภท / สินค้า / เบอร์มงคล มาจาก All Product Rawdata ตาม SALE_ID (ไม่นับ Suspend / Terminate) · "ทีม" = สัดส่วนของทั้ง __AREA__</div></div>`;
   const close=()=>el.remove(); el.onclick=ev=>{ if(ev.target===el||ev.target.classList.contains('x')) close(); };
   document.addEventListener('keydown',function k(ev){ if(ev.key==='Escape'){close();document.removeEventListener('keydown',k);} });
   document.body.appendChild(el); wrapTables(el);
@@ -837,7 +837,7 @@ function pick(b){state.branch=b;document.getElementById('branch').value=b;render
 function setMode(m){state.mode=m;render();}
 document.getElementById('period').textContent=`${CUR} · ${D.shops.length} สาขา · อัปเดต __BUILT__`;
 const sel=document.getElementById('branch');
-sel.innerHTML='<option value="ALL">ทั้งหมด (Upper North)</option>'+D.shops.map(s=>`<option value="${s.shop}">${s.name.replace('True Shop ','')}</option>`).join('');
+sel.innerHTML='<option value="ALL">ทั้งหมด (__AREA__)</option>'+D.shops.map(s=>`<option value="${s.shop}">${s.name.replace('True Shop ','')}</option>`).join('');
 sel.onchange=e=>{state.branch=e.target.value;render();};
 window.addEventListener('hashchange',()=>{render();scrollTo(0,0);});
 render();
