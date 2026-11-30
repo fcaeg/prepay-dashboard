@@ -700,8 +700,8 @@ def set_stock(st, asof=None):
     k['loc'] = k['LOCATION_NAME'].astype(str).str.strip() if 'LOCATION_NAME' in k else 'MAIN_STOCK'
     k['code'] = k.PRODUCT_CODE.astype(str).str.strip(); k['shop'] = k.SHOP_CODE.astype(str).str.strip()
     out = k.groupby(['shop', 'code', 'name', 'prod', 'loc'], as_index=False).agg(qty=('qty', 'sum'), age=('age', 'max'))
+    out['asof'] = asof or _meta().get('stock_asof', '')  # kept in the file: update.merge_stock rewrites meta.json after this hook
     _save(out, 'perf_stock.csv')
-    m_ = _meta(); m_['perf_stock_asof'] = asof or m_.get('stock_asof', ''); json.dump(m_, open(_p('meta.json'), 'w'), indent=1)
     print(f'perf: stock {asof}: {len(out)} rows · ours Device {out[out["prod"] == "Device"].qty.sum():,.0f} · GIA {out[out["prod"] == "GIA"].qty.sum():,.0f} · locations', out.groupby('loc').qty.sum().to_dict())
 
 BRAND_TOK = {'SS': 'SAMSUNG', 'SAMSUNG': 'SAMSUNG', 'IPH': 'IPHONE', 'IPHONE': 'IPHONE', 'IPAD': 'IPAD', 'OPPO': 'OPPO', 'VIVO': 'VIVO', 'XIAOMI': 'XIAOMI', 'REDMI': 'XIAOMI', 'POCO': 'XIAOMI',
@@ -724,7 +724,7 @@ def _stock_build():
         demo = 'DEMO' in [x.strip().upper() for x in r.name.split(',')]
         a[0 if r.loc.upper() == 'MAIN_STOCK' and not demo else 1] += float(r.qty)
         if r.age == r.age: a[2] = max(a[2] or 0, float(r.age))
-    return {'asof': _meta().get('perf_stock_asof', ''), 'items': items, 'shops': shops_, 'locs': s.groupby('loc').qty.sum().to_dict()}
+    return {'asof': (str(s['asof'].iloc[0]) if 'asof' in s and len(s) else _meta().get('stock_asof', '')), 'items': items, 'shops': shops_, 'locs': s.groupby('loc').qty.sum().to_dict()}
 
 # ---------- Prepay (Nami, 14 Nov 2026): same data as the Prepay Dashboard ----------
 #   target: targets_all.csv (PRE units / PRE net per shop) · individual: ind_targets.csv (pu / pn) · actual: sim_<month>.csv.gz (SIM PRE lines, Payment +1 / CreditNote -1)
