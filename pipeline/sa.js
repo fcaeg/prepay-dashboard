@@ -20,7 +20,7 @@ const SA = (() => {
   const subList = () => { const r = base(), I = info(); if (!r) return []; const s = sim(); const N = PC.isNet(); const m = new Map(); for (const x of r) if (x.date >= I.from && x.date <= I.to && (s === 'ALL' || x.group === s)) m.set(x.simtype, (m.get(x.simtype) || 0) + (N ? x.net : x.units)); return [...m.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]); };
   const subSel = () => { if ((dash.params().salevel || 'zone') !== 'mat') return 'ALL'; const v = dash.params().sasub; return subList().includes(v) ? v : 'ALL'; };
   const memo = new Map();
-  const aggBy = (LVL) => { const I = info(), r = base(); if (!I || !r) return null; const s = sim(); const k = JSON.stringify([LVL, I, s, subSel(), PC.P(), PC.isNet(), (PC.rows('enriched') || []).length]); if (memo.has(k)) return memo.get(k); const sb = subSel(); if (memo.size > 40) memo.clear();
+  const aggBy = (LVL) => { const I = info(), r = base(); if (!I || !r) return null; const s = sim(); const k = JSON.stringify([LVL, I, s, subSel(), PC.P(), PC.M(), (PC.rows('enriched') || []).length]); if (memo.has(k)) return memo.get(k); const sb = subSel(); if (memo.size > 40) memo.clear();
     const staff = new Map((PC.rows('staff') || []).map((x) => [String(x.emp), x])), shops = new Map((PC.rows('shops') || []).map((x) => [String(x.shop), x]));
     const lvl = LVL === 'group' && s !== 'ALL' ? 'sub' : LVL; const mats = new Map((PC.rows('matcodes') || []).map((x) => [String(x.matcode), x]));
     const key = (x) => (lvl === 'zone' ? PCzone(x.area) || '-' : lvl === 'area' ? x.area : lvl === 'shop' ? String(x.shop) : lvl === 'emp' ? String(x.emp) : lvl === 'sub' ? x.simtype : lvl === 'mat' ? String(x.matcode) : x.group);
