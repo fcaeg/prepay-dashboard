@@ -495,6 +495,59 @@ const RKX = (() => {
     try { a.click(); } catch (e) {} }, 'image/png');
   return { draw, show, C, rr, fit };
 })();
+/* ---------- Ranking Area: LINE text summary (button "L") ---------- */
+const RKLINE = () => {
+  const f = rkF(), N = PC.isNet(), d = rDate(), p = PC.P(); const ar = PC.rows('area_rank'); const r0 = ar && ar[0];
+  const tot = rkTot('area_rank') || {}, dtot = rkTot('area_day') || {}; const rd = rdRows() || [], rk = rkRows() || [];
+  const B = (v) => '฿' + PC.nf(Math.round(v || 0)), U = (v) => PC.nf(Math.round((v || 0) * 10) / 10) + ' ซิม', M = (v) => (N ? B(v) : U(v));
+  const pf = (a) => (a == null ? '–' : PC.pf(a)), dot = (a) => (a == null ? '⚪' : a >= 1 ? '🟢' : a >= 0.9 ? '🟡' : '🔴');
+  const nm = (a) => a.replace(/^UPC - /, '');
+  const ws = (PC.rows('watch_serials') || [])[0]; const sa = ws && ws.sales_asof ? String(ws.sales_asof) : '';
+  const tm = sa && sa.slice(0, 10) === d ? ' (ข้อมูลถึง ' + sa.slice(11, 16) + ' น.)' : '';
+  const L = [];
+  L.push('📊 Prepay Dashboard · สรุปยอด ' + (N ? 'Net Amount' : 'QTY'));
+  L.push('📅 ' + (d ? PC.day(d) : '') + tm);
+  const flt = [p.area !== 'ALL' ? '📍 ' + p.area : '', p.stype !== 'ALL' ? '🏪 ' + p.stype : ''].filter(Boolean).join(' · '); if (flt) L.push(flt);
+  // today
+  const dAct = dtot[f.d] || 0, dT = dtot[f.tpd] || 0, dGap = dT - dAct;
+  L.push('', '━━━━━━━━━━━━', '☀️ ยอดวันนี้');
+  L.push('💰 ' + B(dtot.net) + '  |  📱 ' + U(dtot.units));
+  L.push('🎯 Target วันนี้ ' + M(dT));
+  L.push(dot(dtot[f.ach]) + ' Achievement วันนี้ ' + pf(dtot[f.ach]));
+  L.push(dGap > 0 ? '📉 Gap วันนี้: ขาดอีก ' + M(dGap) : '✅ ทะลุ Target วันนี้ +' + M(-dGap));
+  // MTD
+  const mAct = tot[f.act] || 0, mTtd = tot[f.ttd] || 0, mTgt = tot[f.tgt] || 0, gapTd = mTtd - mAct, gapM = mTgt - mAct, left = r0 ? r0.left : 0;
+  L.push('', '━━━━━━━━━━━━', '📆 ยอดสะสม MTD' + (r0 ? ' (1–' + (+r0.today.slice(8, 10)) + ' ' + PC.day(r0.today).replace(/^\d+\s*/, '') + ')' : ''));
+  L.push('💰 ' + B(tot.act_net) + '  |  📱 ' + U(tot.act_units));
+  L.push(mTtd === mTgt ? '🎯 Target เดือน ' + M(mTgt) : '🎯 Target ถึงวันนี้ ' + M(mTtd) + ' · Target เดือน ' + M(mTgt));
+  L.push(dot(tot[f.ach]) + ' Achievement MTD ' + pf(tot[f.ach]) + (tot[f.full] != null && mTtd !== mTgt ? ' (ของ Target เดือน ' + pf(tot[f.full]) + ')' : ''));
+  if (mTtd !== mTgt) L.push(gapTd > 0 ? '📉 Gap ถึงวันนี้: ขาดอีก ' + M(gapTd) : '✅ เกิน Target ถึงวันนี้ +' + M(-gapTd));
+  L.push(gapM > 0 ? '🔥 ต้องทำเพิ่มอีก ' + M(gapM) + ' ให้ถึง Target เดือน' + (left > 0 ? ' (≈ ' + M(gapM / left) + '/วัน · เหลือ ' + left + ' วัน)' : '') : '🎉 ถึง Target เดือนแล้ว +' + M(-gapM));
+  const medal = ['🥇', '🥈', '🥉'], num = ['1️⃣', '2️⃣', '3️⃣'];
+  const top = (rows, ak, vk, tk, icons) => rows.slice(0, 3).map((r, i) => icons[i] + ' ' + nm(r.area) + ' ' + pf(r[ak]) + ' (' + M(r[vk]) + ' / ' + M(r[tk]) + ')');
+  const dv = rd.filter((r) => r[f.ach] != null), mv = rk.filter((r) => r[f.ach] != null);
+  const lowD = [...dv].sort((a, b) => a[f.ach] - b[f.ach] || a[f.d] - b[f.d]), lowM = [...mv].sort((a, b) => a[f.ach] - b[f.ach]);
+  L.push('', '━━━━━━━━━━━━', '🏆 Top 3 Achievement วันนี้', ...top(dv, f.ach, f.d, f.tpd, medal));
+  L.push('', '🆘 3 อันดับ Achievement ต่ำสุดวันนี้', ...top(lowD, f.ach, f.d, f.tpd, num));
+  L.push('', '━━━━━━━━━━━━', '🏆 Top 3 Achievement MTD', ...top(mv, f.ach, f.act, f.ttd, medal));
+  L.push('', '🆘 3 อันดับ Achievement MTD ต่ำสุด', ...top(lowM, f.ach, f.act, f.ttd, num));
+  L.push('', '💪 สู้ๆ ทุกทีมค่ะ!', '🔗 https://fcaeg.github.io/prepay-dashboard/');
+  return L.join('\n');
+};
+if (!window.PC_RKLINE_BOUND) { window.PC_RKLINE_BOUND = true;
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#rk-line'); if (!b) return;
+    let txt = ''; try { txt = RKLINE(); } catch (err) { console.error(err); return; }
+    const m = document.createElement('div'); m.className = 'pc-xmodal'; const box = document.createElement('div'); box.className = 'pc-xbox'; const bt = document.createElement('div'); bt.className = 'pc-xbtns';
+    const ta = document.createElement('textarea'); ta.className = 'pc-ltext'; ta.value = txt; ta.setAttribute('aria-label', 'ข้อความสรุปสำหรับ LINE'); box.style.width = 'min(620px, 94vw)';
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'pri'; cp.textContent = '📋 คัดลอกข้อความ';
+    const copy = async () => { try { await navigator.clipboard.writeText(ta.value); } catch (er) { ta.select(); document.execCommand('copy'); } cp.textContent = '✓ คัดลอกแล้ว'; setTimeout(() => (cp.textContent = '📋 คัดลอกข้อความ'), 1800); };
+    cp.onclick = copy;
+    const ln = document.createElement('a'); ln.className = 'line'; ln.textContent = 'ส่งใน LINE'; ln.target = '_blank'; ln.rel = 'noopener'; ln.onclick = () => { ln.href = 'https://line.me/R/share?text=' + encodeURIComponent(ta.value); };
+    ln.href = 'https://line.me/R/share?text=' + encodeURIComponent(txt);
+    const cl = document.createElement('button'); cl.type = 'button'; cl.textContent = '✕ ปิด';
+    const hint = document.createElement('span'); hint.className = 'hint'; hint.textContent = 'แก้ข้อความได้ก่อนคัดลอก · ใช้ตามตัวกรอง Area / ประเภทสาขา / วันที่ / Net-QTY ที่เลือกอยู่';
+    bt.append(cp, ln, cl, hint); box.append(bt, ta); m.append(box); document.body.append(m);
+    const close = () => m.remove(); cl.onclick = close; m.onclick = (ev) => { if (ev.target === m) close(); }; }); }
 if (!window.PC_RKX_BOUND) { window.PC_RKX_BOUND = true;
   document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('#rk-export'); if (!b) return; b.disabled = true; const t = b.textContent; b.textContent = 'กำลังสร้างรูป…';
     try { const { cv, name } = await RKX.draw(); RKX.show(cv, name); } catch (err) { console.error(err); } finally { b.disabled = false; b.textContent = t; } }); }

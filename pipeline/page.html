@@ -104,6 +104,11 @@ body.pc-noscroll { overflow: hidden; }
 @media (max-width: 560px) { .pc-agrow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; } .pc-agrow .s { grid-column: 1 / -1; grid-row: 2; height: 12px; } }
 .pill.ag0 { color: var(--ag0); } .pill.ag1 { color: var(--ag1); } .pill.ag2 { color: var(--ag2); } .pill.ag3 { color: var(--ag3); } .pill.ag4 { color: var(--ag4); }
 .pc { --ag0: var(--color-ok); --ag1: #c9a227; --ag2: #e07b24; --ag3: var(--color-bad); --ag4: color-mix(in srgb, var(--color-bad) 65%, var(--color-fg)); }
+.pc-rkbtns { display: inline-flex; gap: 6px; align-items: center; }
+.pc-line { font: inherit; font-weight: 800; font-size: 15px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #06C755; color: #fff; cursor: pointer; line-height: 1; padding: 0; }
+.pc-line:hover { filter: brightness(.92); }
+.pc-ltext { width: 100%; box-sizing: border-box; height: min(60vh, 560px); font: 14px/1.5 inherit; font-family: inherit; padding: 10px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-panel); color: var(--color-fg); resize: vertical; white-space: pre; }
+.pc-xbtns .line { background: #06C755; border-color: #06C755; color: #fff; font-weight: 600; }
 .pc-rkbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pc-export { font: inherit; font-size: var(--cds-font-size-caption); font-weight: 600; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--color-ok); background: var(--color-ok); color: #fff; cursor: pointer; }
 .pc-csv { align-self: end; }
@@ -879,7 +884,7 @@ body.pc-noscroll { overflow: hidden; }
         <span class="pc-sub">ข้อมูลถึง <span data-draw="r_date" data-source="area_rank" data-field="today">—</span></span>
       </div>
     </div>
-    <div class="pc-rkbar"><p class="pc-note pc-infoline"><span class="pc-info" tabindex="0" role="note" aria-label="Target ต่อวัน แบบ Rollover = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น · Target ถึงวันนี้ = Target เดือน ÷ วันในเดือน × จำนวนวันที่ผ่านไป · สี: ■ ≥ 100% · ■ 90–99% · ■ &lt; 90% · เส้นตั้งในกราฟ = 100% ของ Target · ใช้ปุ่มด้านบนสลับ Net Amount / QTY" data-tip="Target ต่อวัน แบบ Rollover = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น · Target ถึงวันนี้ = Target เดือน ÷ วันในเดือน × จำนวนวันที่ผ่านไป · สี: ■ ≥ 100% · ■ 90–99% · ■ &lt; 90% · เส้นตั้งในกราฟ = 100% ของ Target · ใช้ปุ่มด้านบนสลับ Net Amount / QTY">i</span> คำอธิบาย</p><button class="pc-export" id="rk-export" type="button" title="ดาวน์โหลดรูป (แนวนอน) รวม Region · Daily Ranking · Ranking สะสม">⬇ Export รูป (Region + Daily + สะสม)</button></div>
+    <div class="pc-rkbar"><p class="pc-note pc-infoline"><span class="pc-info" tabindex="0" role="note" aria-label="Target ต่อวัน แบบ Rollover = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น · Target ถึงวันนี้ = Target เดือน ÷ วันในเดือน × จำนวนวันที่ผ่านไป · สี: ■ ≥ 100% · ■ 90–99% · ■ &lt; 90% · เส้นตั้งในกราฟ = 100% ของ Target · ใช้ปุ่มด้านบนสลับ Net Amount / QTY" data-tip="Target ต่อวัน แบบ Rollover = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น · Target ถึงวันนี้ = Target เดือน ÷ วันในเดือน × จำนวนวันที่ผ่านไป · สี: ■ ≥ 100% · ■ 90–99% · ■ &lt; 90% · เส้นตั้งในกราฟ = 100% ของ Target · ใช้ปุ่มด้านบนสลับ Net Amount / QTY">i</span> คำอธิบาย</p><span class="pc-rkbtns"><button class="pc-line" id="rk-line" type="button" title="สรุปข้อความสำหรับส่ง LINE (ยอดวันนี้ · MTD · Gap · Top/Bottom 3)" aria-label="สรุปข้อความสำหรับส่ง LINE">L</button><button class="pc-export" id="rk-export" type="button" title="ดาวน์โหลดรูป (แนวนอน) รวม Region · Daily Ranking · Ranking สะสม">⬇ Export รูป (Region + Daily + สะสม)</button></span></div>
 
     <article class="pc-card pc-canfull" id="card-rank-alert">
         <button class="pc-expand" type="button" aria-label="ขยายเต็มจอ" title="ขยายเต็มจอ (สำหรับ Capture หน้าจอ)"><span class="ex">⤢ ขยาย</span><span class="cl">✕ ปิด</span></button>
