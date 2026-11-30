@@ -1537,7 +1537,7 @@ window.PC = (() => {
   const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const day = (s) => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + TH[d.getUTCMonth()] + ' ' + (d.getUTCFullYear() + 543 - 2500); };
   const mon = (s) => TH[+s.slice(5, 7) - 1] + ' ' + (+s.slice(0, 4) + 543 - 2500);
-  const M = () => { const m = dash.params().metric; return m === 'qty' ? 'qty' : m === 'net49' ? 'net49' : 'net'; };
+  const M = () => { const m = dash.params().metric; return m === 'qty' ? 'qty' : m === 'net' ? 'net' : 'net49'; };   // default = Net Amount (-49)
   const isNet = () => M() !== 'qty';
   // Net (-49): Net Amount minus 49 baht per SIM (QTY), to match the HQ Self Refresh file, which leaves the 49-baht SIM card price out (checked 1-28 Nov 2026)
   const is49 = () => M() === 'net49';
@@ -1699,7 +1699,7 @@ dash.draw('f_vmonth', (sel) => { const d = dash.data('sales_daily'); if (d.statu
     } catch (e) {} busy = false; };
   new MutationObserver(() => { if (busy) return; clearTimeout(t); t = setTimeout(run, 60); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   setTimeout(run, 0); })();
-dash.draw('metric_seg', (el) => { const m = PC.M(); el.replaceChildren(...[['net', 'RRP'], ['net49', 'Net Amount'], ['qty', 'QTY']].map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.metric = k; b.textContent = l; b.setAttribute('aria-pressed', String(k === m)); b.onclick = () => dash.setParams({ metric: k }); return b; })); });
+dash.draw('metric_seg', (el) => { const m = PC.M(); el.replaceChildren(...[['net49', 'Net Amount'], ['qty', 'QTY'], ['net', 'RRP']].map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.metric = k; b.textContent = l; b.setAttribute('aria-pressed', String(k === m)); b.onclick = () => dash.setParams({ metric: k }); return b; })); });
 dash.draw('ml_1', (el) => { el.textContent = PC.mlabel(); });
 dash.draw('ml_2', (el) => { el.textContent = PC.mlabel(); });
 dash.draw('ml_3', (el) => { el.textContent = PC.mlabel(); });
