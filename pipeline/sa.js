@@ -535,7 +535,18 @@ const RKLINE = () => {
   return L.join('\n');
 };
 if (!window.PC_RKLINE_BOUND) { window.PC_RKLINE_BOUND = true;
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#rk-line'); if (!b) return;
+  const RKPASS = '944c0533242b363788a46eae05b982069f17724030ca780af603d478b4d461e9';   // SHA-256 of the access code
+  const sha = async (t) => { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join(''); };
+  const askPass = () => new Promise((res) => { const m = document.createElement('div'); m.className = 'pc-xmodal'; const box = document.createElement('form'); box.className = 'pc-xbox'; box.style.width = 'min(340px, 90vw)';
+    const t = document.createElement('b'); t.textContent = '🔒 กรอกรหัสเพื่อสร้างข้อความ LINE';
+    const inp = document.createElement('input'); inp.type = 'password'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.placeholder = 'รหัส'; inp.setAttribute('aria-label', 'รหัส'); inp.style.cssText = 'font:inherit;font-size:18px;padding:10px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-panel);color:var(--color-fg);letter-spacing:2px';
+    const er = document.createElement('span'); er.style.cssText = 'color:var(--color-bad);font-size:var(--cds-font-size-caption);min-height:1em';
+    const bt = document.createElement('div'); bt.className = 'pc-xbtns'; const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'pri'; ok.textContent = 'ยืนยัน'; const cl = document.createElement('button'); cl.type = 'button'; cl.textContent = 'ยกเลิก'; bt.append(ok, cl);
+    box.append(t, inp, er, bt); m.append(box); document.body.append(m); setTimeout(() => inp.focus(), 30);
+    const done = (v) => { m.remove(); res(v); }; cl.onclick = () => done(false); m.onclick = (ev) => { if (ev.target === m) done(false); };
+    box.onsubmit = async (ev) => { ev.preventDefault(); if ((await sha(inp.value.trim())) === RKPASS) done(true); else { er.textContent = 'รหัสไม่ถูกต้อง'; inp.value = ''; inp.focus(); } }; });
+  document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('#rk-line'); if (!b) return;
+    if (!(await askPass())) return;
     let txt = ''; try { txt = RKLINE(); } catch (err) { console.error(err); return; }
     const m = document.createElement('div'); m.className = 'pc-xmodal'; const box = document.createElement('div'); box.className = 'pc-xbox'; const bt = document.createElement('div'); bt.className = 'pc-xbtns';
     const ta = document.createElement('textarea'); ta.className = 'pc-ltext'; ta.value = txt; ta.setAttribute('aria-label', 'ข้อความสรุปสำหรับ LINE'); box.style.width = 'min(620px, 94vw)';
