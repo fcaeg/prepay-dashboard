@@ -1296,7 +1296,7 @@ dash.calc('area_rank', PCdef('area_rank', {
 
 dash.calc('area_day', PCdef('area_day', {
   title: 'ยอดรายวันต่อ Area เดือนปัจจุบัน',
-  description: 'ต่อ Area × ประเภทสาขา × วันที่ของเดือนปัจจุบัน (ALL = รวม): ยอด QTY / Net ของวันนั้น Target ต่อวัน แบบ Rollover ((Target เดือน − ยอดจริงก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น) และ % เทียบ Target ต่อวัน รวมวันที่ไม่มียอด (= 0)',
+  description: 'ต่อ Area × ประเภทสาขา × วันที่ของเดือนปัจจุบัน (ALL = รวม): ยอด QTY / Net ของวันนั้น Target ต่อวัน แบบ Rollover ((Target เดือน − ยอดจริงก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น; Area ที่ถึง Target เดือนแล้วใช้ Target เดือน ÷ จำนวนวัน, done_* = 1) และ % เทียบ Target ต่อวัน รวมวันที่ไม่มียอด (= 0)',
   inputs: ['area_rank', 'enriched'],
   fn: (area_rank, enriched) => {
     const PCzone = (a) => { a = String(a || ''); if (/^BMA\b/.test(a)) return 'BMA'; if (/^UPC\b/.test(a)) return /North/i.test(a) ? 'UPC I' : 'UPC II'; return null; }; const PCz = (a) => { const z = PCzone(a); return z ? [z] : []; }; const PCin = (a, sel) => sel === 'ALL' || a === sel || PCzone(a) === sel;
@@ -1307,7 +1307,10 @@ dash.calc('area_day', PCdef('area_day', {
     for (const r of enriched) if (r.month === m) for (const t of [r.stype, 'ALL']) for (const c of [r.area, ...PCz(r.area), 'ALL']) { const x = acc.get(t + '|' + c + '|' + r.date); if (x) { x.units += r.units; x.net += r.net; } }
     // Target ต่อวัน แบบ Rollover: แต่ละวัน = (Target เดือน − ยอดจริงสะสมก่อนวันนั้น) ÷ จำนวนวันที่เหลือรวมวันนั้น
     for (const a of area_rank) { let cu = 0, cn = 0; for (const d of dates) { const x = acc.get(a.stype + '|' + a.area + '|' + d), dl = a.days - +d.slice(8, 10) + 1;
-      x.tpd_units = Math.round(Math.max(0, a.target_units - cu) / dl * 10) / 10; x.tpd_net = Math.round(Math.max(0, a.target_net - cn) / dl); cu += x.units; cn += x.net; } }
+      // Area ที่ยอดสะสมถึง Target เดือนแล้ว: Rollover = 0 จึงใช้ Target เฉลี่ยต่อวัน (Target เดือน ÷ จำนวนวัน) แทน เพื่อให้ยังอยู่ใน Daily Ranking
+      x.done_units = a.target_units > 0 && cu >= a.target_units ? 1 : 0; x.done_net = a.target_net > 0 && cn >= a.target_net ? 1 : 0;
+      x.tpd_units = x.done_units ? Math.round(a.target_units / a.days * 10) / 10 : Math.round(Math.max(0, a.target_units - cu) / dl * 10) / 10;
+      x.tpd_net = x.done_net ? Math.round(a.target_net / a.days) : Math.round(Math.max(0, a.target_net - cn) / dl); cu += x.units; cn += x.net; } }
     const R = (x) => Math.round(x * 1000) / 1000;
     return [...acc.values()].map((x) => ({ ...x, net: Math.round(x.net), ach_units: x.tpd_units ? R(x.units / x.tpd_units) : null, ach_net: x.tpd_net ? R(x.net / x.tpd_net) : null }));
   },

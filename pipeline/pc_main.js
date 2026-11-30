@@ -1,6 +1,6 @@
 /* ---------- ranking ---------- */
 const rkCol = (a) => (a == null ? 'var(--cds-chart-muted)' : a >= 1 ? 'var(--color-ok)' : a >= 0.9 ? 'var(--color-warn)' : 'var(--color-bad)');
-const rkF = () => (PC.isNet() ? { ach: 'ach_net', act: 'act_net', ttd: 'ttd_net', tgt: 'target_net', tpd: 'tpd_net', need: 'need_net', gap: 'gap_net', avg: 'avg_net', full: 'full_net', d: 'net' } : { ach: 'ach_units', act: 'act_units', ttd: 'ttd_units', tgt: 'target_units', tpd: 'tpd_units', need: 'need_units', gap: 'gap_units', avg: 'avg_units', full: 'full_units', d: 'units' });
+const rkF = () => (PC.isNet() ? { ach: 'ach_net', act: 'act_net', ttd: 'ttd_net', tgt: 'target_net', tpd: 'tpd_net', need: 'need_net', gap: 'gap_net', avg: 'avg_net', full: 'full_net', d: 'net', done: 'done_net' } : { ach: 'ach_units', act: 'act_units', ttd: 'ttd_units', tgt: 'target_units', tpd: 'tpd_units', need: 'need_units', gap: 'gap_units', avg: 'avg_units', full: 'full_units', d: 'units', done: 'done_units' });
 const rDates = () => { const r = PC.rows('area_day'); return r ? [...new Set(r.map((x) => x.date))].sort() : []; };
 const rDate = () => { const ds = rDates(); const v = dash.params().rdate; return ds.includes(v) ? v : ds[ds.length - 1]; };
 const rkRows = () => { const all = PC.rows('area_rank'); if (!all) return null; const st = PC.P().stype, f = rkF();
@@ -32,7 +32,7 @@ const rankList = (el, r, achK, actK, tgtK, rankK, tgtLabel, extra, win) => {
   for (const d of r) { const row = document.createElement('div'); row.className = 'pc-rrow' + (sel !== 'ALL' && !window.PC_ZONES.includes(sel) ? (d.area === sel ? ' sel' : ' dim') : '');
     row.dataset.where = PC.where({ stype: d.stype, area: d.area, ...(extra ? extra(d) : {}) });
     const n = document.createElement('span'); n.className = 'n'; n.textContent = d[rankK];
-    const l = document.createElement('span'); l.className = 'l'; const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.area.replace(/^UPC - /, ''); const sb = document.createElement('span'); sb.className = 'sb'; sb.textContent = PC.mfmt(d[actK]) + ' / ' + PC.mfmt(d[tgtK]); l.append(nm, sb); if (win && window.RKSUB) { const s2 = document.createElement('span'); s2.className = 'sb'; s2.textContent = window.RKSUB(d.area, win).replace(/^ · /, ''); if (s2.textContent) l.append(s2); }
+    const l = document.createElement('span'); l.className = 'l'; const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = d.area.replace(/^UPC - /, ''); const sb = document.createElement('span'); sb.className = 'sb'; sb.textContent = PC.mfmt(d[actK]) + ' / ' + PC.mfmt(d[tgtK]) + (rankK === 'drank' && d[rkF().done] ? ' · ✓ ถึง Target เดือนแล้ว (ใช้ Target เฉลี่ย/วัน)' : ''); l.append(nm, sb); if (win && window.RKSUB) { const s2 = document.createElement('span'); s2.className = 'sb'; s2.textContent = window.RKSUB(d.area, win).replace(/^ · /, ''); if (s2.textContent) l.append(s2); }
     const t = document.createElement('span'); t.className = 't';
     const fl = document.createElement('span'); fl.className = 'f'; fl.style.width = Math.min(100, (Math.max(0, d[achK] || 0) / max) * 100) + '%'; fl.style.background = rkCol(d[achK]);
     const mk = document.createElement('span'); mk.className = 'm'; mk.style.left = (1 / max) * 100 + '%'; t.append(fl, mk);

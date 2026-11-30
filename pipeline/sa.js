@@ -474,14 +474,14 @@ const RKX = (() => {
       yy += 10; g.fillStyle = C.line; g.fillRect(x, yy, lw, 2); const mx = Math.max(1.2, d3.max(rows, (r) => r[f.ach] || 0) * 1.05);
       rows.forEach((r, i) => { const top = yy + i * ROW; if (i) { g.fillStyle = C.grid; g.fillRect(x, top, lw, 1); }
         g.font = F(600, 18); g.fillStyle = C.mu; g.textAlign = 'right'; g.fillText(String(r[rankK]), x + 26, top + 37); g.textAlign = 'left';
-        g.font = F(500, 19); g.fillStyle = C.fg; g.fillText(fit(g, r.area.replace(/^UPC - /, ''), bx - x - 56), x + 40, top + 22); g.font = F(400, 15); g.fillStyle = C.mu; g.fillText(PC.mfmt(r[actK]) + ' / ' + PC.mfmt(r[tgtK]), x + 40, top + 40); if (win && window.RKSUB) { g.font = F(400, 14); g.fillStyle = C.mu; g.fillText(fit(g, window.RKSUB(r.area, win).replace(/^ · /, ''), bx - x - 56), x + 40, top + 57); }
+        g.font = F(500, 19); g.fillStyle = C.fg; g.fillText(fit(g, r.area.replace(/^UPC - /, ''), bx - x - 56), x + 40, top + 22); g.font = F(400, 15); g.fillStyle = C.mu; g.fillText(fit(g, PC.mfmt(r[actK]) + ' / ' + PC.mfmt(r[tgtK]) + (rankK === 'drank' && r[f.done] ? ' · ✓ ถึง Target เดือนแล้ว (Target เฉลี่ย/วัน)' : ''), bx - x - 56), x + 40, top + 40); if (win && window.RKSUB) { g.font = F(400, 14); g.fillStyle = C.mu; g.fillText(fit(g, window.RKSUB(r.area, win).replace(/^ · /, ''), bx - x - 56), x + 40, top + 57); }
         const by = top + 22; g.fillStyle = C.grid; rr(g, bx, by, bwid, 16, 8); g.fill(); const a = Math.max(0, r[f.ach] || 0); const fw = Math.max(0, Math.min(1, a / mx)) * bwid; if (fw > 0) { g.fillStyle = col(r[f.ach]); rr(g, bx, by, Math.max(fw, 16), 16, 8); g.fill(); }
         g.fillStyle = C.fg; g.fillRect(bx + bwid / mx - 1, by - 4, 2.5, 24);
         g.font = F(700, 19); g.fillStyle = col(r[f.ach]); g.textAlign = 'right'; g.fillText(r[f.ach] == null ? '–' : PC.pf(r[f.ach]), x + lw, top + 37); g.textAlign = 'left'; }); };
     const ml = N ? 'Net Amount' : 'QTY';
     list(P, 'Daily Ranking · ' + ml + ' ' + (d ? PC.day(d) : '') + ' เทียบ Target ต่อวัน', rd, 'drank', f.d, f.tpd, 'Target ต่อวัน', d ? [d, d] : null);
     list(P + lw + GAP, 'Ranking ยอดสะสม · ' + ml + ' เดือนนี้เทียบ Target ถึงวันนี้', rk, 'rank', f.act, f.ttd, 'Target ถึงวันนี้', r0 ? [r0.today.slice(0, 8) + '01', r0.today] : null);
-    g.font = F(400, 15); g.fillStyle = C.mu; g.fillText('สี: เขียว ≥ 100% · ส้ม 90–99% · แดง < 90%  ·  Target ต่อวัน (Rollover) = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ วันที่เหลือรวมวันนั้น  ·  ส่งออกจาก Prepay Dashboard ' + new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), P, H - P + 6);
+    g.font = F(400, 15); g.fillStyle = C.mu; g.fillText('สี: เขียว ≥ 100% · ส้ม 90–99% · แดง < 90%  ·  Target ต่อวัน (Rollover) = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ วันที่เหลือรวมวันนั้น (Area ที่ถึง Target เดือนแล้วใช้ Target เดือน ÷ จำนวนวัน)  ·  ส่งออกจาก Prepay Dashboard ' + new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), P, H - P + 6);
     return { cv, name: 'Prepay_Ranking_' + (N ? 'Net' : 'QTY') + '_' + (d || 'latest') + (p.area !== 'ALL' ? '_' + p.area.replace(/[^\w]+/g, '') : '') + '.png' };
   };
   const show = (cv, name) => cv.toBlob((blob) => { const url = URL.createObjectURL(blob); const m = document.createElement('div'); m.className = 'pc-xmodal';
