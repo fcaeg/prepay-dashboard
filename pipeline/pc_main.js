@@ -54,7 +54,7 @@ dash.draw('c_rank_zone', (el) => { el.replaceChildren(); const all = PC.rows('ar
     const mo = dl.children[7]; if (mom != null) mo.style.color = mom >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
     const dv = dl.children[5]; if (y[f.ach] != null) dv.style.color = rkCol(y[f.ach]);
     c.append(top, big, dl); if (window.ZDAY) ZDAY(c, x.area); el.append(c); }); });
-const rfNote = (el, daily) => { const all = PC.rows('area_rank'); const r = all && all[0]; const d = rDate(); const st = PC.P(); const bits = ['Prepay Dashboard', PC.isNet() ? 'Net Amount' : 'QTY'];
+const rfNote = (el, daily) => { const all = PC.rows('area_rank'); const r = all && all[0]; const d = rDate(); const st = PC.P(); const bits = ['Prepay Dashboard', PC.mlabel()];
   if (daily && d) bits.push('วันที่ ' + PC.day(d)); else if (r) bits.push('ข้อมูลถึง ' + PC.day(r.today) + ' (' + r.elapsed + '/' + r.days + ' วัน)');
   if (st.area !== 'ALL') bits.push(st.area); el.textContent = bits.join(' · '); };
 dash.draw('rf_1', (el) => rfNote(el, false));
@@ -64,7 +64,7 @@ dash.draw('rf_4', (el) => rfNote(el, true));
 /* ---------- Alert Issue (Top 3): selected day vs average of the 7 days before, same time of day ---------- */
 const ALERT = (() => {
   let key = null, val = null;
-  const D = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+  const D = (id) => PC.all(id);
   const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   return () => {
     const en = D('enriched'), shops = D('shops'); if (!en || !shops) return null;
@@ -117,7 +117,7 @@ const ALERT = (() => {
 })();
 dash.draw('al_note', (el) => { const A = ALERT(); if (!A) { el.textContent = ''; return; } const r = [A.W[A.W.length - 1], A.W[0]];
   el.textContent = 'วันที่ ' + PC.day(A.d) + (A.cut ? ' ถึง ' + A.cut + ' น.' : '') + ' เทียบค่าเฉลี่ย ' + A.nd + ' วันก่อนหน้า (' + PC.day(r[0]) + ' – ' + PC.day(r[1]) + ')' + (A.cut ? ' ช่วงเวลาเดียวกัน' : '') +
-    ' · ' + (A.N ? 'Net Amount' : 'QTY') + (A.stockOk ? ' · Stock ณ ' + PC.day(A.sAsof.slice(0, 10)) + (A.sAsof.length > 10 ? ' ' + A.sAsof.slice(11, 16) + ' น.' : '') + ' หักยอดขายหลังจากนั้นแล้ว' + ((Date.parse(A.d) - Date.parse(A.sAsof.slice(0, 10))) / 864e5 >= 2 ? ' (ไฟล์ Stock เก่ากว่า 2 วัน สาขาอาจได้รับของเพิ่มแล้ว ควรเช็กกับสาขา)' : '') : ''); });
+    ' · ' + PC.mlabel() + (A.stockOk ? ' · Stock ณ ' + PC.day(A.sAsof.slice(0, 10)) + (A.sAsof.length > 10 ? ' ' + A.sAsof.slice(11, 16) + ' น.' : '') + ' หักยอดขายหลังจากนั้นแล้ว' + ((Date.parse(A.d) - Date.parse(A.sAsof.slice(0, 10))) / 864e5 >= 2 ? ' (ไฟล์ Stock เก่ากว่า 2 วัน สาขาอาจได้รับของเพิ่มแล้ว ควรเช็กกับสาขา)' : '') : ''); });
 dash.draw('c_rank_alert', (el) => { el.replaceChildren(); const A = ALERT(); if (!A) return; const N = A.N;
   const K = (v) => (Math.abs(v) >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('en-US') + 'K' : PC.nf(Math.round(v * 10) / 10)); const F = (v) => (N ? '฿' : '') + K(v) + (N ? '' : ' ชิ้น');
   const SF = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + F(Math.abs(v)), SP = (p) => (p == null ? '' : (p > 0 ? '+' : p < 0 ? '−' : '') + Math.round(Math.abs(p) * 100) + '%');

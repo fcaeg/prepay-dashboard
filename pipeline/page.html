@@ -1529,9 +1529,13 @@ window.PC = (() => {
   const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const day = (s) => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + TH[d.getUTCMonth()] + ' ' + (d.getUTCFullYear() + 543 - 2500); };
   const mon = (s) => TH[+s.slice(5, 7) - 1] + ' ' + (+s.slice(0, 4) + 543 - 2500);
-  const M = () => (dash.params().metric === 'qty' ? 'qty' : 'net');
-  const isNet = () => M() === 'net';
-  const mlabel = () => (isNet() ? 'Net Amount' : 'QTY');
+  const M = () => { const m = dash.params().metric; return m === 'qty' ? 'qty' : m === 'net49' ? 'net49' : 'net'; };
+  const isNet = () => M() !== 'qty';
+  // Net (-49): Net Amount minus 49 baht per SIM (QTY), to match the HQ Self Refresh file, which leaves the 49-baht SIM card price out (checked 1-28 Nov 2026)
+  const is49 = () => M() === 'net49';
+  const mlabel = () => (is49() ? 'Net (-49)' : isNet() ? 'Net Amount' : 'QTY');
+  const ADJ = new WeakMap();
+  const adj49 = (a) => { if (!Array.isArray(a)) return a; let v = ADJ.get(a); if (!v) { v = a.map((r) => ({ ...r, net: (+r.net || 0) - 49 * (+r.units || 0) })); ADJ.set(a, v); } return v; };
   const mfmt = (v) => (isNet() ? '฿' + nf(Math.round(v)) : nf(v));
   const axf = (v) => (isNet() ? (Math.abs(v) >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : Math.abs(v) >= 1e3 ? d3.format('.3~s')(v) : nf(v)) : nf(v));
   const P = () => { const p = dash.params(); return { zone: p.zone || 'ALL', area: (p.area && p.area !== 'ALL') ? p.area : (p.zone || 'ALL'), stype: p.stype || 'ALL', group: p.group || 'ALL', life: +(p.life || 365), shop: p.shop || 'ALL' }; };
@@ -1545,9 +1549,9 @@ window.PC = (() => {
   const lastMonth = () => { const d = dash.data('sales_daily'); if (d.status !== 'ok') return ''; let m = ''; for (const r of d.data) if (r.date > m) m = r.date; return m.slice(0, 7); };
   const vEnd = () => { const vm = String(dash.params().vmonth || ''); if (!/^\d{4}-\d{2}$/.test(vm)) return ''; const lm = lastMonth(); return lm && vm < lm ? vm + '-31' : ''; };
   const shopGet = (id, sh, ve) => {
-    const k = sh + '|' + ve + '|' + id; if (shopCache.has(k)) return shopCache.get(k);
+    const k = sh + '|' + ve + '|' + (is49() ? 'n49' : '') + '|' + id; if (shopCache.has(k)) return shopCache.get(k);
     let v = null;
-    if (id in SHOP_BASE || id in VBASE) { const d = dash.data(id); if (d.status !== 'ok') return null; v = d.data;
+    if (id in SHOP_BASE || id in VBASE) { const d = dash.data(id); if (d.status !== 'ok') return null; v = is49() && id in VBASE ? adj49(d.data) : d.data;
       if (ve && id in VBASE) v = v.filter((r) => String(r.date) <= ve);
       if (sh !== 'ALL' && id in SHOP_BASE) { const all = v; v = v.filter((r) => String(r[SHOP_BASE[id]]) === sh);
         if (id === 'sales_daily') { const maxD = all.reduce((a, r) => (r.date > a ? r.date : a), '');
@@ -1560,7 +1564,7 @@ window.PC = (() => {
   const rows = (id) => {
     const sh = String(dash.params().shop || 'ALL'); const ve = vEnd();
     const isCalc = window.PC_CALCS && window.PC_CALCS[id];
-    if ((ve && (isCalc || id in VBASE)) || (sh !== 'ALL' && isCalc && !SHOP_SKIP.has(id))) {
+    if (((ve || is49()) && (isCalc || id in VBASE)) || (sh !== 'ALL' && isCalc && !SHOP_SKIP.has(id))) {
       const d0 = dash.data('sales_daily'); const tok = d0.status === 'ok' ? d0.data : null;
       if (tok !== shopToken) { shopCache = new Map(); shopToken = tok; }
       const v = shopGet(id, SHOP_SKIP.has(id) ? 'ALL' : sh, ve); if (v) return v;
@@ -1637,7 +1641,9 @@ window.PC = (() => {
       tb.append(tr); }
     el.append(thead, tb);
   };
-  return { nf, pf, day, mon, P, M, isNet, mlabel, mfmt, axf, rows, pick, val, vbar, hbar, table, queries, failed, where };
+  // all shops, whole file (as dash.data), but with Net (-49) applied when that mode is on
+  const all = (id) => { if (is49() && ((window.PC_CALCS && window.PC_CALCS[id]) || id in VBASE)) { const v = shopGet(id, 'ALL', ''); if (v) return v; } const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+  return { nf, pf, day, mon, P, M, isNet, is49, all, mlabel, mfmt, axf, rows, pick, val, vbar, hbar, table, queries, failed, where };
 })();
 </script>
 
@@ -1676,7 +1682,7 @@ dash.draw('f_vmonth', (sel) => { const d = dash.data('sales_daily'); if (d.statu
   const tg = dash.data('targets'); const extra = tg.status === 'ok' ? [...new Set(tg.data.map((r) => String(r.month)))].filter((m) => m > lm) : [];
   const opts = [...extra.sort().reverse().map((m) => { const o = new Option(PC.mon(m) + ' (ยังไม่มียอดขาย)', m); o.disabled = true; return o; }), ...[...ms].filter((m) => m.slice(0, 4) === lm.slice(0, 4)).sort().reverse().map((m) => new Option(PC.mon(m) + (m === lm ? ' (ล่าสุด)' : ''), m))];
   sel.replaceChildren(...opts); const v = String(dash.params().vmonth || ''); sel.value = ms.has(v) ? v : lm; sel.onchange = () => dash.setParams({ vmonth: sel.value === lm ? '' : sel.value }); });
-dash.draw('metric_seg', (el) => { const m = PC.M(); el.replaceChildren(...[['net', 'Net Amount'], ['qty', 'QTY']].map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.metric = k; b.textContent = l; b.setAttribute('aria-pressed', String(k === m)); b.onclick = () => dash.setParams({ metric: k }); return b; })); });
+dash.draw('metric_seg', (el) => { const m = PC.M(); el.replaceChildren(...[['net', 'Net Amount'], ['net49', 'Net (-49)'], ['qty', 'QTY']].map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.metric = k; b.textContent = l; b.setAttribute('aria-pressed', String(k === m)); b.onclick = () => dash.setParams({ metric: k }); return b; })); });
 dash.draw('ml_1', (el) => { el.textContent = PC.mlabel(); });
 dash.draw('ml_2', (el) => { el.textContent = PC.mlabel(); });
 dash.draw('ml_3', (el) => { el.textContent = PC.mlabel(); });
