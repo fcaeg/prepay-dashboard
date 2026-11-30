@@ -531,7 +531,6 @@ const RKLINE = () => {
   L.push('', '🆘 3 อันดับ Achievement ต่ำสุดวันนี้', ...top(lowD, f.ach, f.d, f.tpd, num));
   L.push('', '━━━━━━━━━━━━', '🏆 Top 3 Achievement MTD', ...top(mv, f.ach, f.act, f.ttd, medal));
   L.push('', '🆘 3 อันดับ Achievement MTD ต่ำสุด', ...top(lowM, f.ach, f.act, f.ttd, num));
-  L.push('', '💪 สู้ๆ ทุกทีมค่ะ!', '🔗 https://fcaeg.github.io/prepay-dashboard/');
   return L.join('\n');
 };
 if (!window.PC_RKLINE_BOUND) { window.PC_RKLINE_BOUND = true;
