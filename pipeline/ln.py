@@ -80,11 +80,11 @@ def _dev_days(month, shops):
 def _gia(month, shops):
     import gia
     s = _load(f'gia_sales_{month}.csv.gz')
-    if s is None: return pd.DataFrame(columns=['day', 'hour', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n'])
+    if s is None: return pd.DataFrame(columns=['day', 'hour', 'tm', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n'])
     s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce')
     s = s[bd.notna()]; bd = bd[bd.notna()]
     s['grp'] = s.DESCRIPTION.map(gia.group); s = s[s.grp.notna()]; bd = bd[s.index]
-    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'shop': s.SHOP_CODE, 'grp': s.grp, 'desc': s.DESCRIPTION, 'emp': s.SALE_CODE.fillna(''),
+    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'tm': bd.dt.strftime('%H:%M'), 'shop': s.SHOP_CODE, 'grp': s.grp, 'desc': s.DESCRIPTION, 'emp': s.SALE_CODE.fillna(''),
                          'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
 
 def _dev_lines(month, shops):
@@ -100,7 +100,7 @@ def _dev_lines(month, shops):
         if p[0] == 'IPAD': b = 'IPAD'
         return (' '.join(p[1:4] if p[0] == 'IPAD' else p[2:5]) or desc, b)
     lab = [label(c, d) for c, d in zip(s.PRODUCT_CODE, s.DESCRIPTION)]
-    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'shop': s.SHOP_CODE, 'model': [x[0] for x in lab], 'brand': [x[1] for x in lab],
+    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'tm': bd.dt.strftime('%H:%M'), 'shop': s.SHOP_CODE, 'model': [x[0] for x in lab], 'brand': [x[1] for x in lab],
                          'emp': s.SALE_CODE.fillna(''), 'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
 
 def _pm(month):
@@ -128,6 +128,14 @@ def _block(month, shops, last, names):
          'gitems': daily(giad, ['shop', 'day', 'grp', 'desc']),                                          # [shop, day, grp, desc, q, n]
          'hours': [['G', *r] for r in daily(giad, ['shop', 'day', 'hour'])],                             # [prod, shop, day, hour, q, n]
          'models': [], 'dev_detail_from': None}
+    # each sale line per salesperson (Nami 1 Dec: show model + time in the staff ranking): [emp, shop, day, 'HH:MM', 'D'|'G', label, q, n]
+    sl = []
+    if lines is not None and len(lines):
+        x = lines[lines.emp != '']
+        sl += [[r.emp, r.shop, int(r.day), r.tm, 'D', (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2)] for r in x.itertuples()]
+    g = giad[giad.emp != '']
+    sl += [[r.emp, r.shop, int(r.day), r.tm, 'G', str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else r.desc, round(float(r.q), 2), round(float(r.n), 2)] for r in g.itertuples()]
+    b['slines'] = sorted(sl, key=lambda r: (r[2], r[3]))
     if lines is not None and len(lines):
         b['models'] = daily(lines, ['shop', 'day', 'brand', 'model'])                                    # [shop, day, brand, model, q, n]
         b['hours'] += [['D', *r] for r in daily(lines, ['shop', 'day', 'hour'])]
