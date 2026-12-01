@@ -16,7 +16,7 @@ Stored (state/ln_forms_<YYYY-MM>.csv.gz): kind P/T, ts (YYYY-MM-DD HH:MM:SS), sh
   TOL      ptype = '', rev = 0, reason = สาเหตุ + อื่นๆ, extra = 'reg <วัน Register> · ติดตั้ง <วันนัดติดตั้ง>' (+ ค่ายคู่แข่ง)
   dup = 1 for a closed sale whose number was already closed earlier in the month (not counted, like HQ's "Check เบอร์ซ้ำ").
 """
-import gzip, hashlib, io, json, os, sys, urllib.parse
+import gzip, hashlib, io, json, os, sys
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ST = os.path.join(HERE, 'state')
@@ -31,17 +31,13 @@ def cfg():
 
 # ---------- fetch
 def fetch(s, sid, gid):
-    """all values of the tab with this gid (list of rows). Sheets API first, CSV export as fallback (both with the service account)."""
-    try:
-        m = s.get(f'https://sheets.googleapis.com/v4/spreadsheets/{sid}', params={'fields': 'sheets.properties(sheetId,title)'}); m.raise_for_status()
-        title = next(x['properties']['title'] for x in m.json()['sheets'] if x['properties']['sheetId'] == int(gid))
-        r = s.get(f'https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/' + urllib.parse.quote(f"'{title}'!A:U"),
-                  params={'valueRenderOption': 'FORMATTED_VALUE'}); r.raise_for_status()
-        return r.json().get('values', [])
-    except Exception as e:
-        print('forms: Sheets API failed, trying CSV export:', repr(e)[:200])
-        r = s.get(f'https://docs.google.com/spreadsheets/d/{sid}/export', params={'format': 'csv', 'gid': gid}); r.raise_for_status()
-        import csv; return list(csv.reader(io.StringIO(r.content.decode('utf-8-sig'))))
+    """all values of the tab with this gid (list of rows): CSV export of that tab with the service account (the sheets are link-shared).
+    (The Sheets API answers 403 for this service account, so it is not used.)"""
+    import csv
+    r = s.get(f'https://docs.google.com/spreadsheets/d/{sid}/export', params={'format': 'csv', 'gid': gid}, timeout=120); r.raise_for_status()
+    rows = list(csv.reader(io.StringIO(r.content.decode('utf-8-sig'))))
+    if not rows or 'ประทับเวลา' not in rows[0][0]: raise ValueError(f'unexpected sheet content: {rows[0][:3] if rows else "empty"}')
+    return rows
 
 # ---------- parse
 def _ts(v):
