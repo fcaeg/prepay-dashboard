@@ -778,5 +778,59 @@
   "kind": "sales",
   "at": "2026-11-30 21:44",
   "ok": true
+ },
+ "14CWFCTBN44XSYjeMS2v2eXE0uJbW0d2v": {
+  "name": "Retention_Shops_2026-12-01.zip",
+  "kind": "retention",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1r9sOpxvV2NqZE-rrenxNpKKqPjwY9kVk": {
+  "name": "True_Mobile_Care_Shops_2026-12-01.zip",
+  "kind": "longevity",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1AtrlV36sLRaSV1wXFkg5gBbfiAkdCQXN": {
+  "name": "OnTime_by_Shop_2026-12-01.zip",
+  "kind": "service",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1OUIuhKk78NuuT6jItEwdHsEZTJxXUXVj": {
+  "name": "Extended_W_Shops_2026-12-01.zip",
+  "kind": "longevity",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1X9hGhwT1h9uGkUeUHzOxHX4HdmSBfUm9": {
+  "name": "iCSAT_by_Shop_2026-12-01.zip",
+  "kind": "service",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "12-HRhwFC2xnJjlsuuPVQZil-ap1LO2je": {
+  "name": "ServiceLevel_Shops_2026-12-01.zip",
+  "kind": "service",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1px_EitMBU0h9PH1uk3beXidGQ3D3P80p": {
+  "name": "3.Self Refresh TrueVision Rawdata This year 2026 For DB.zip",
+  "kind": "tvsraw",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1FGMtG-I3rNRep-P2FDnCX9ysKsjFRL20": {
+  "name": "3.Self Refresh Postpaid Rawdata This year 2026 For DB (2).zip",
+  "kind": "postpay",
+  "at": "2026-12-01 10:09",
+  "ok": true
+ },
+ "1RPOBgF2Wu2joqnS4ORtQ3xlCR2Wj6yhD": {
+  "name": "3.Self Refresh TrueOnline Rawdata This year 2026 for DB.zip",
+  "kind": "tolraw",
+  "at": "2026-12-01 10:09",
+  "ok": true
  }
 }
