@@ -98,7 +98,7 @@ def _dev_lines(month, shops):
         p = [x.strip().upper() for x in str(desc).split(',')]
         b = next((perf.BRAND_TOK[t] for t in p[1:4] for t in [t.split(' ')[0]] if t in perf.BRAND_TOK), p[1] if len(p) > 1 else '')
         if p[0] == 'IPAD': b = 'IPAD'
-        return (' '.join(p[2:5]) or desc, b)
+        return (' '.join(p[1:4] if p[0] == 'IPAD' else p[2:5]) or desc, b)
     lab = [label(c, d) for c, d in zip(s.PRODUCT_CODE, s.DESCRIPTION)]
     return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'shop': s.SHOP_CODE, 'model': [x[0] for x in lab], 'brand': [x[1] for x in lab],
                          'emp': s.SALE_CODE.fillna(''), 'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
