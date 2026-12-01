@@ -163,6 +163,16 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   </section>
 
   <section class="card" style="margin-bottom:14px">
+    <h2>Tracking Postpay &amp; True Online</h2><p class="sub" id="trkSub"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px">
+      <div class="seg" id="fTrk"><button data-v="P" class="on">Postpay</button><button data-v="T">True Online</button></div>
+      <div class="seg" id="fTrkBy"><button data-v="shop" class="on">รายสาขา</button><button data-v="staff">รายพนักงาน</button></div>
+      <div class="seg" id="fTrkRes"><button data-v="all" class="on">รายการ: ทั้งหมด</button><button data-v="cl">ปิดได้</button><button data-v="lo">ปิดไม่ได้</button></div>
+    </div>
+    <div class="tblwrap"><table id="trk"></table></div>
+  </section>
+
+  <section class="card" style="margin-bottom:14px">
     <h2>Postpay &amp; True Online · การปิดการขาย</h2><p class="sub" id="fpSub"></p>
     <div class="mgrid" style="grid-template-columns:1fr 1fr">
       <div><h3 class="h3" style="font-size:14px"><span class="sw" style="background:var(--post);width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px"></span>Postpay</h3><div id="fpP"></div></div>
@@ -189,7 +199,7 @@ const DATA = __DATA__;
 const BUILT = '__BUILT__';
 const TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const GRPS = ['Gadget','IOT','Accessory'], GCOL = {Gadget:'var(--g1)', IOT:'var(--g2)', Accessory:'var(--g3)'};
-const S = { staffOpen: new Set(), staffAll: false, brand: '', msort: null, mi: 0, period: 'mtd', day: null, type: '', shop: '', metric: 'n', staff: 'dev', sort: null };
+const S = { trk: 'P', trkBy: 'shop', trkRes: 'all', trkSort: null, trkOpen: new Set(), staffOpen: new Set(), staffAll: false, brand: '', msort: null, mi: 0, period: 'mtd', day: null, type: '', shop: '', metric: 'n', staff: 'dev', sort: null };
 const $ = id => document.getElementById(id);
 const mLabel = m => { const [y, mo] = m.split('-').map(Number); return TH[mo - 1] + ' ' + String(y + 543).slice(2); };
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : v.toLocaleString('th-TH', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -221,6 +231,7 @@ function initFilters() {
   segs('fPeriod', v => { S.period = v; $('dayFld').hidden = v !== 'day'; });
   segs('fMetric', v => { S.metric = v; });
   segs('fStaff', v => { S.staff = v; });
+  segs('fTrk', v => { S.trk = v; }); segs('fTrkBy', v => { S.trkBy = v; S.trkSort = null; }); segs('fTrkRes', v => { S.trkRes = v; });
   $('fType').onchange = e => { S.type = e.target.value; S.shop = ''; fillShops(); render(); };
   $('fShop').onchange = e => { S.shop = e.target.value; render(); };
   $('fDay').onchange = e => { S.day = +e.target.value; render(); };
@@ -422,6 +433,70 @@ function formPanel() {
   $('fpSub').textContent = `${S.period === 'day' ? 'วันที่ ' + S.day : 'สะสมทั้งเดือน'} · จากฟอร์มที่พนักงานบันทึก (ทั้งปิดได้และปิดไม่ได้) · เบอร์ที่บันทึกซ้ำในเดือนนับครั้งเดียว`;
 }
 
+// ---------- Tracking Postpay / True Online by branch or salesperson: closed AND not closed, every entry on click
+function trackPanel() {
+  const m = M(), sh = shopSet(), p = S.trk, by = S.trkBy, res = S.trkRes, mon = TH[+m.month.slice(5) - 1];
+  const el = $('trk');
+  if (!m.has_forms) { el.innerHTML = '<div class="empty">ข้อมูลจากฟอร์มเริ่มเก็บตั้งแต่ 1 ธ.ค. 2569</div>'; $('trkSub').textContent = ''; return; }
+  const shopName = c => (DATA.shops.find(s => s.c === c) || { name: c }).name.replace(/^True Shop /, '');
+  const L = (m.flines || []).filter(r => r[0] === p && sh.has(r[2]) && inPeriod(r[3]));
+  const G = {};
+  for (const r of L) {
+    const k = by === 'shop' ? r[2] : (r[1] || '(ไม่ระบุรหัส)');
+    const o = G[k] = G[k] || { k, shop: r[2], of: 0, cl: 0, lo: 0, dup: 0, rev: 0, rs: {}, last: null, rows: [] };
+    if (r[6]) o.dup++; else { o.of++; if (r[5]) { o.cl++; o.rev += r[9]; } else { o.lo++; const rs = (r[10] || 'ไม่ระบุ').split(' – ')[0]; o.rs[rs] = (o.rs[rs] || 0) + 1; } }
+    o.rows.push(r); if (!o.last || r[3] > o.last[3] || (r[3] === o.last[3] && r[4] > o.last[4])) o.last = r;
+  }
+  // branches with no entry still show (tracking = who hasn't logged anything)
+  if (by === 'shop') for (const s of DATA.shops) if (sh.has(s.c) && !G[s.c]) G[s.c] = { k: s.c, shop: s.c, of: 0, cl: 0, lo: 0, dup: 0, rev: 0, rs: {}, last: null, rows: [] };
+  let list = Object.values(G);
+  const isDay = S.period === 'day', d = isDay ? S.day : m.last;
+  for (const o of list) {
+    o.conv = o.of ? o.cl / o.of : null; o.val = p === 'P' && S.metric === 'n' ? o.rev : o.cl;
+    if (by === 'shop') { const tm = target(o.k, PR[p].tk + kk(p)); o.tgt = tm == null ? null : isDay ? tm / m.dim : tm; o.ach = o.tgt ? o.val / o.tgt : null; o.pace = tm ? o.val / (isDay ? tm / m.dim : tm * d / m.dim) : null; }
+    const top = Object.entries(o.rs).sort((a, b) => b[1] - a[1])[0]; o.top = top ? top[0] + (top[1] > 1 ? ' (' + top[1] + ')' : '') : '';
+  }
+  const sk = S.trkSort || ['val', -1];
+  const fv = (o, k) => k === 'name' ? 0 : o[k] ?? -1;
+  const nm = o => by === 'shop' ? shopName(o.k) : (DATA.names[o.k] || o.k);
+  list.sort((a, b) => sk[0] === 'name' ? sk[1] * nm(a).localeCompare(nm(b), 'th') : sk[1] * (fv(a, sk[0]) - fv(b, sk[0])) || b.of - a.of);
+  const valH = p === 'P' ? (S.metric === 'n' ? 'ยอดเงิน (บาท)' : 'เลขหมาย') : 'Register';
+  const cols = [['name', by === 'shop' ? 'สาขา' : 'พนักงาน', 'left']].concat(by === 'staff' ? [['shopc', 'สาขา', 'left']] : [],
+    [['of', 'เสนอขาย'], ['cl', 'ปิดได้'], ['lo', 'ปิดไม่ได้'], ['conv', '%ปิดการขาย'], ['val', valH]],
+    by === 'shop' ? [['tgt', 'เป้า'], ['ach', '%Ach']] : [], [['top', 'สาเหตุที่ปิดไม่ได้มากสุด', 'left'], ['lastt', 'บันทึกล่าสุด']]);
+  const pill = (v, pace) => v == null ? '<span class="pill na">—</span>' : `<span class="pill ${pace >= 1 ? 'ok' : pace >= .9 ? 'warn' : 'bad'}">${pace >= 1 ? '✓' : pace >= .9 ? '!' : '✕'} ${pct(v)}</span>`;
+  const convPill = v => v == null ? '<span class="pill na">—</span>' : `<span class="pill ${v >= .5 ? 'ok' : v >= .3 ? 'warn' : 'bad'}">${pct(v)}</span>`;
+  const cell = (o, k) => ({ name: `<span class="shopname" style="max-width:230px">${esc(nm(o))}</span>`, shopc: `<span class="shopname" style="max-width:170px">${esc(shopName(o.shop))}</span>`,
+    of: fmt(o.of), cl: `<b>${fmt(o.cl)}</b>`, lo: o.lo ? `<span class="down">${fmt(o.lo)}</span>` : '0', conv: convPill(o.conv), val: fmt(o.val), tgt: o.tgt == null ? '—' : fmt(o.tgt, o.tgt < 10 ? 1 : 0), ach: pill(o.ach, o.pace),
+    top: `<span style="white-space:normal;font-size:12.5px">${esc(o.top) || '<span style="color:var(--muted)">—</span>'}</span>`,
+    lastt: o.last ? (isDay ? '' : o.last[3] + ' ' + mon + ' ') + o.last[4] + ' น.' : '<span class="pill bad">ยังไม่มีบันทึก</span>' })[k];
+  const ncol = cols.length;
+  let h = `<thead><tr>${cols.map(([k, t, al]) => `<th data-k="${k}"${al ? ' style="text-align:left"' : ''}>${t}${sk[0] === k ? (sk[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>`;
+  if (!list.length) h += `<tr><td colspan="${ncol}" class="empty">ไม่มีการบันทึกในช่วงนี้</td></tr>`;
+  for (const o of list) {
+    const open = S.trkOpen.has(by + o.k);
+    h += `<tr class="shop${open ? ' sel' : ''}" data-k="${esc(o.k)}">` + cols.map(([k, , al], i) => `<td${al ? ' style="text-align:left"' : ''}>${i === 0 ? (o.rows.length ? (open ? '▾ ' : '▸ ') : '&nbsp;&nbsp; ') : ''}${cell(o, k)}</td>`).join('') + '</tr>';
+    if (open) {
+      const rows = o.rows.filter(r => res === 'all' || (res === 'cl' ? r[5] && !r[6] : !r[5])).sort((a, b) => b[3] - a[3] || (b[4] < a[4] ? -1 : 1));
+      h += `<tr><td colspan="${ncol}" style="background:var(--soft);padding:6px 12px 10px 28px;text-align:left">` + (rows.length ?
+        `<table style="font-size:12.5px"><thead><tr>${['วันที่', 'เวลา', 'ผล', by === 'shop' ? 'พนักงาน' : 'สาขา', 'Channel', p === 'P' ? 'ประเภท' : '', p === 'P' ? 'แพ็กเกจ' : '', p === 'P' ? 'สาเหตุ (ถ้าปิดไม่ได้)' : 'สาเหตุ / Register · ติดตั้ง', 'เบอร์'].filter(Boolean).map((t, i) => `<th style="background:var(--soft);text-align:${t === 'แพ็กเกจ' ? 'right' : 'left'}">${t}</th>`).join('')}</tr></thead><tbody>` +
+        rows.map(r => `<tr><td style="text-align:left">${r[3]} ${mon}</td><td style="text-align:left">${r[4]} น.</td><td style="text-align:left">${r[6] ? '<span class="pill na">ซ้ำ ไม่นับ</span>' : r[5] ? '<span class="pill ok">✓ ปิดได้</span>' : '<span class="pill bad">✕ ปิดไม่ได้</span>'}</td>
+          <td style="text-align:left">${esc(by === 'shop' ? (DATA.names[r[1]] || r[1]) : shopName(r[2]))}</td><td style="text-align:left">${esc(r[7])}</td>
+          ${p === 'P' ? `<td style="text-align:left">${esc(r[8])}</td><td>${r[9] ? fmt(r[9]) : '—'}</td><td style="text-align:left;white-space:normal">${esc(r[10]) || '—'}</td>` : `<td style="text-align:left;white-space:normal">${esc(r[5] ? r[11] : r[10]) || '—'}</td>`}
+          <td style="text-align:left;color:var(--muted)">${r[12] ? 'xxx-' + esc(r[12]) : ''}</td></tr>`).join('') + '</tbody></table>'
+        : '<div class="empty" style="text-align:left">ไม่มีรายการตามตัวกรอง</div>') + '</td></tr>';
+    }
+  }
+  const T = list.reduce((a, o) => ({ of: a.of + o.of, cl: a.cl + o.cl, lo: a.lo + o.lo, val: a.val + o.val, tgt: o.tgt != null ? (a.tgt || 0) + o.tgt : a.tgt }), { of: 0, cl: 0, lo: 0, val: 0, tgt: null });
+  const tp = by === 'shop' && T.tgt ? T.val / T.tgt : null, tpace = by === 'shop' && T.tgt ? (isDay ? tp : T.val / (T.tgt * d / m.dim)) : null;
+  h += `<tr class="tot"><td style="text-align:left">รวม ${list.length} ${by === 'shop' ? 'สาขา' : 'คน'}</td>${by === 'staff' ? '<td></td>' : ''}<td>${fmt(T.of)}</td><td>${fmt(T.cl)}</td><td>${fmt(T.lo)}</td><td>${convPill(T.of ? T.cl / T.of : null)}</td><td>${fmt(T.val)}</td>${by === 'shop' ? `<td>${T.tgt == null ? '—' : fmt(T.tgt)}</td><td>${pill(tp, tpace)}</td>` : ''}<td></td><td></td></tr></tbody>`;
+  el.innerHTML = h;
+  el.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === 'top' || k === 'lastt' || k === 'shopc') return; S.trkSort = sk[0] === k ? [k, -sk[1]] : [k, -1]; trackPanel(); });
+  el.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { const k = by + tr.dataset.k; S.trkOpen.has(k) ? S.trkOpen.delete(k) : S.trkOpen.add(k); trackPanel(); });
+  const none = by === 'shop' ? list.filter(o => !o.of && !o.dup).length : 0;
+  $('trkSub').innerHTML = `${S.period === 'day' ? 'วันที่ ' + S.day + ' ' + mon : 'สะสมทั้งเดือน'} · คลิกแถวเพื่อดูทุกรายการที่บันทึก (เวลา ผล ประเภท แพ็กเกจ สาเหตุ) · เบอร์แสดงเฉพาะ 4 ตัวท้าย` + (none ? ` · <b class="down">${none} สาขายังไม่มีบันทึก</b>` : '');
+}
+
 // ---------- horizontal bars
 function hbars(el, items, color, unit) {
   if (!items.length) { el.innerHTML = '<div class="empty">ไม่มียอดขายในช่วงนี้</div>'; return; }
@@ -524,22 +599,22 @@ function notes() {
 function render() {
   hideTip(); notes();
   for (const p of PK) { kpiCard($('k' + p), p); dailyChart(p); }
-  shopTable(); modelPanel(); formPanel(); hourly(); giaPanel(); staffPanel();
+  shopTable(); modelPanel(); trackPanel(); formPanel(); hourly(); giaPanel(); staffPanel();
 }
 initFilters(); render();
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 
 // ---------- live refresh: check every 3 minutes for a newer build and reload (keeps the current filters)
 const KEEP = 'ln_state';
-try { const s = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (s) { Object.assign(S, s); S.staffOpen = new Set(s.staffOpen || []); sessionStorage.removeItem(KEEP); initFilters();
-  [['fMonth', S.mi], ['fPeriod', S.period], ['fMetric', S.metric], ['fStaff', S.staff]].forEach(([id, v]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.v == v)));
+try { const s = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (s) { Object.assign(S, s); S.staffOpen = new Set(s.staffOpen || []); S.trkOpen = new Set(s.trkOpen || []); sessionStorage.removeItem(KEEP); initFilters();
+  [['fMonth', S.mi], ['fPeriod', S.period], ['fMetric', S.metric], ['fStaff', S.staff], ['fTrk', S.trk], ['fTrkBy', S.trkBy], ['fTrkRes', S.trkRes]].forEach(([id, v]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.v == v)));
   $('fType').value = S.type; $('dayFld').hidden = S.period !== 'day'; if (S.mi === 0 && S.period === 'mtd') S.day = null; fillDays(); render(); } } catch (e) {}
 async function check() {
   if (document.hidden) return;
   try {
     const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }); const t = await r.text();
     const m = t.match(/"asof":"([^"]*)"/);
-    if (m && m[1] !== DATA.asof) { try { sessionStorage.setItem(KEEP, JSON.stringify({ ...S, staffOpen: [...S.staffOpen] })); } catch (e) {} location.reload(); }
+    if (m && m[1] !== DATA.asof) { try { sessionStorage.setItem(KEEP, JSON.stringify({ ...S, staffOpen: [...S.staffOpen], trkOpen: [...S.trkOpen] })); } catch (e) {} location.reload(); }
   } catch (e) {}
 }
 setInterval(check, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });

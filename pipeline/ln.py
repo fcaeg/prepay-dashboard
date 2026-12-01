@@ -139,7 +139,7 @@ def _block(month, shops, last, names):
     sl += [[r.emp, r.shop, int(r.day), r.tm, 'G', str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else r.desc, round(float(r.q), 2), round(float(r.n), 2)] for r in g.itertuples()]
     fo = _forms(month, shops)
     b['has_forms'] = fo is not None
-    b.update(post=[], tol=[], spost=[], stol=[], funnel=[], lost=[], pmix=[])
+    b.update(post=[], tol=[], spost=[], stol=[], funnel=[], lost=[], pmix=[], flines=[])
     if fo is not None:
         P, T = fo[fo.kind == 'P'], fo[fo.kind == 'T']
         b['post'] = daily(P[P.q > 0], ['shop', 'day']); b['tol'] = daily(T[T.q > 0], ['shop', 'day'])          # [shop, day, q, n]
@@ -151,6 +151,9 @@ def _block(month, shops, last, names):
         lo = fo[fo.closed == 0].copy(); lo['reason'] = lo.reason.str.split(' – ').str[0].str.strip().replace('', 'ไม่ระบุ')
         b['lost'] = [[k, sh, int(d), rs, pt, int(n)] for (k, sh, d, rs, pt), n in lo.groupby(['kind', 'shop', 'day', 'reason', 'ptype']).size().items()]
         b['pmix'] = daily(P[P.q > 0].assign(ptype=P.ptype.replace('', 'ไม่ระบุ')), ['shop', 'day', 'ptype'])
+        # every form entry (closed or not) for the Tracking section: [kind, emp, shop, day, 'HH:MM', closed, dup, channel, ptype, rev, reason, extra, phone last 4]
+        b['flines'] = [[r.kind, r.emp, r.shop, int(r.day), r.tm, int(r.closed), int(r.dup), r.channel, r.ptype, round(float(r.rev), 2), r.reason, r.extra,
+                        str(r.phone)[-4:] if isinstance(r.phone, str) and len(r.phone) >= 4 else ''] for r in fo.sort_values('ts').itertuples()]
         for r in fo[fo.q > 0].itertuples():
             if r.emp:
                 lab = ('Postpay ' + r.ptype + (f' · แพ็กเกจ {r.rev:,.0f}' if r.rev else '')) if r.kind == 'P' else ('True Online' + (' · ' + r.extra if r.extra else ''))
@@ -184,7 +187,7 @@ def build():
     if mp is not None: names.update({r.emp: r.name for r in mp.itertuples() if isinstance(r.name, str)})
     cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
     prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
-    used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spost'] + b['stol']}
+    used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     os.makedirs(OUT, exist_ok=True)
