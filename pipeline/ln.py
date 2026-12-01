@@ -1,0 +1,156 @@
+"""Lower North Sales Dashboard (Device + GIA, near real time) - page: /prepay-dashboard/ln/
+
+Uses the same daily_sales (TSM) files that land in the Drive inbox; the 15-minute GitHub Action rebuilds the page.
+Called from update.py (an error here never stops the Prepay update):
+  add_sales(raw)  every sales file -> state/ln_dev_<YYYY-MM>.csv.gz: Device LINES (H/S, IPAD, TABLET; FOC not counted)
+                  of the Lower North shops, with model / time / salesperson. A file's main days (>= 100 rows) REPLACE that day
+                  when the file is newer (meta.json ln_day_asof), like gia.py / perf.py.
+  build()         -> out/ln_data.json (ln_page.py inlines it into ln/index.html)
+Shops     = Lower North shops of the latest Retail WW Target file (perf.shops(), Lotus's-company shops excluded) - same 11 shops as perf.
+Device    = perf.is_device (H/S incl. tablets + iPad). Shop/day/staff totals come from perf_dev_<month> (kept by perf.py, full history);
+            model detail and hours come from ln_dev_<month> (from 1 Dec 2026 on).
+GIA       = gia.group (Gadget / IOT / Accessory, FOC not counted) from gia_sales_<month> (kept by gia.py).
+Targets   : Device = perf_targets (DEV revenue / DEVICE units). GIA = Nami's GIA report (gia_targets, sheet LN), else perf_targets (ACC).
+            A month without a target file shows no %Ach (the page says the target is pending).
+"""
+import calendar, datetime, hashlib, json, os
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ST = os.path.join(HERE, 'state'); OUT = os.path.join(HERE, 'out')
+FMT = '%m/%d/%Y %I:%M:%S %p'
+TYPE = {'matching': 'Matching Shop', 'non_matching': 'Non Matching Shop', 'HALL': 'DTAC Hall', 'COCO': 'DTAC COCO'}
+TYPE_ORDER = ['Matching Shop', 'Non Matching Shop', 'DTAC Hall', 'DTAC COCO']
+KEEP = ['key', 'BILL_DATE', 'SHOP_CODE', 'PRODUCT_CODE', 'DESCRIPTION', 'QTY', 'NET_AMOUNT', 'SALE_CODE', 'SALE_NAME']
+DEDUP = ['SHOP_CODE', 'ORDER_ID', 'BILL_NO', 'PRODUCT_CODE', 'SERIAL', 'ORDER_STATUS', 'NET_AMOUNT', 'BILL_DATE']
+
+def _p(n): return os.path.join(ST, n)
+def _load(n): return pd.read_csv(_p(n), dtype=str, keep_default_na=False, na_values=['']) if os.path.exists(_p(n)) else None
+def _meta(): return json.load(open(_p('meta.json'))) if os.path.exists(_p('meta.json')) else {}
+def _num(s): return pd.to_numeric(s, errors='coerce').fillna(0)
+
+# ---------- input
+def add_sales(raw):
+    import perf
+    if 'DESCRIPTION' not in raw: return
+    sh = perf.shops()
+    if not sh: print('ln: no shop list yet'); return
+    bd = pd.to_datetime(raw.BILL_DATE, format=FMT, errors='coerce'); day = bd.dt.strftime('%Y-%m-%d')
+    cnt = day.value_counts(); main = {d for d, x in cnt.items() if x >= 100}
+    m_ = _meta(); asof = m_.get('ln_day_asof', {})
+    f_asof = {d: bd[day == d].max().strftime('%Y-%m-%d %H:%M:%S') for d in main}
+    replace = {d for d in main if f_asof[d] >= asof.get(d, '')}
+    v = raw[raw.SHOP_CODE.astype(str).str.strip().isin(sh) & raw.DESCRIPTION.map(perf.is_device) & day.isin(replace)].copy()
+    v['SHOP_CODE'] = v.SHOP_CODE.astype(str).str.strip()
+    cols = [c for c in DEDUP if c in v]
+    base = v[cols].fillna('').astype(str).agg('|'.join, axis=1) if len(v) else pd.Series(dtype=str)
+    v['key'] = (base + '#' + base.groupby(base).cumcount().astype(str)).map(lambda x: hashlib.sha1(x.encode()).hexdigest()[:16]) if len(v) else []
+    for c in KEEP:
+        if c not in v: v[c] = ''
+    v['_d'] = day[v.index]
+    for m in sorted({d[:7] for d in replace}):
+        name = f'ln_dev_{m}.csv.gz'; old = _load(name); days = {d for d in replace if d[:7] == m}
+        part = v[v._d.isin(days)][KEEP]
+        if old is not None:
+            od = pd.to_datetime(old.BILL_DATE, format=FMT, errors='coerce').dt.strftime('%Y-%m-%d'); old = old[~od.isin(days)]
+        out = part if old is None else pd.concat([old, part.astype(str)])
+        out.sort_values(['BILL_DATE', 'key']).to_csv(_p(name), index=False, compression='gzip')
+    for d in replace: asof[d] = f_asof[d]
+    m_ = _meta(); m_['ln_day_asof'] = asof
+    json.dump(m_, open(_p('meta.json'), 'w'), indent=1)
+    print(f'ln: device lines days {sorted(replace) or "-"} · {len(v)} lines · {int(_num(v.QTY).sum()) if len(v) else 0} units')
+
+# ---------- build
+def _targets(month, shops):
+    t = _load('perf_targets.csv'); g = _load('gia_targets.csv'); out = {}
+    if t is not None:
+        x = t[(t.month == month) & t.shop.isin(shops)]
+        for r in x.itertuples():
+            if r.product == 'Device': out.setdefault(r.shop, {}).update(dn=float(r.n), dq=float(r.q))
+            if r.product == 'GIA': out.setdefault(r.shop, {}).update(gn=float(r.n), gq=float(r.q))
+    if g is not None:  # Nami's own GIA report wins for GIA
+        x = g[(g.month == month) & g.shop.isin(shops)]
+        for r in x.itertuples(): out.setdefault(r.shop, {}).update(gn=float(r.target_rev or 0), gq=float(r.target_qty or 0))
+    return out
+
+def _dev_days(month, shops):
+    d = _load(f'perf_dev_{month}.csv.gz')
+    if d is None: return pd.DataFrame(columns=['day', 'shop', 'emp', 'q', 'n'])
+    d = d[d.shop.isin(shops)].copy(); d['day'] = d.day.str[8:10].astype(int); d['q'] = _num(d.q); d['n'] = _num(d.n); return d
+
+def _gia(month, shops):
+    import gia
+    s = _load(f'gia_sales_{month}.csv.gz')
+    if s is None: return pd.DataFrame(columns=['day', 'hour', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n'])
+    s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce')
+    s = s[bd.notna()]; bd = bd[bd.notna()]
+    s['grp'] = s.DESCRIPTION.map(gia.group); s = s[s.grp.notna()]; bd = bd[s.index]
+    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'shop': s.SHOP_CODE, 'grp': s.grp, 'desc': s.DESCRIPTION, 'emp': s.SALE_CODE.fillna(''),
+                         'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
+
+def _dev_lines(month, shops):
+    import perf
+    s = _load(f'ln_dev_{month}.csv.gz')
+    if s is None or not len(s): return None
+    s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce'); s = s[bd.notna()]; bd = bd[bd.notna()]
+    it = _load('perf_items.csv'); im = {r.code: (r.model, r.brand) for r in it.itertuples()} if it is not None else {}
+    def label(code, desc):
+        if code in im: return im[code]
+        p = [x.strip().upper() for x in str(desc).split(',')]
+        b = next((perf.BRAND_TOK[t] for t in p[1:4] for t in [t.split(' ')[0]] if t in perf.BRAND_TOK), p[1] if len(p) > 1 else '')
+        if p[0] == 'IPAD': b = 'IPAD'
+        return (' '.join(p[2:5]) or desc, b)
+    lab = [label(c, d) for c, d in zip(s.PRODUCT_CODE, s.DESCRIPTION)]
+    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'shop': s.SHOP_CODE, 'model': [x[0] for x in lab], 'brand': [x[1] for x in lab],
+                         'emp': s.SALE_CODE.fillna(''), 'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
+
+def _pm(month):
+    y, m = map(int, month.split('-')); return f'{y - (m == 1)}-{12 if m == 1 else m - 1:02d}'
+
+def daily(d, keys):
+    if d is None or not len(d): return []
+    g = d.groupby(keys)[['q', 'n']].sum()
+    return [[*(x.item() if hasattr(x, 'item') else x for x in (k if isinstance(k, tuple) else (k,))), round(float(r.q), 2), round(float(r.n), 2)] for k, r in g.iterrows()]
+
+def _block(month, shops, last, names):
+    """one month: targets, Device/GIA per shop x day (+ previous month for MoM), staff, GIA items, models, hours"""
+    pm = _pm(month); y, m = map(int, month.split('-'))
+    tg = _targets(month, shops)
+    dev = _dev_days(month, shops); giad = _gia(month, shops); lines = _dev_lines(month, shops)
+    pdev = _dev_days(pm, shops); pgia = _gia(pm, shops)
+    for d in (giad, lines):
+        if d is not None and len(d): names.update({e: n for e, n in zip(d.emp, d.ename) if e and n})
+    b = {'month': month, 'dim': calendar.monthrange(y, m)[1], 'last': int(last), 'tg': tg,
+         'has_tdev': any('dn' in v for v in tg.values()), 'has_tgia': any('gn' in v for v in tg.values()),
+         'dev': daily(dev, ['shop', 'day']), 'pdev': daily(pdev, ['shop', 'day']),                       # [shop, day, q, n]
+         'gia': daily(giad, ['shop', 'day', 'grp']), 'pgia': daily(pgia, ['shop', 'day']),               # [shop, day, grp, q, n] / [shop, day, q, n]
+         'sdev': daily(dev[dev.emp.fillna('') != ''], ['shop', 'emp', 'day']),                          # [shop, emp, day, q, n]
+         'sgia': daily(giad[giad.emp != ''], ['shop', 'emp', 'day']),
+         'gitems': daily(giad, ['shop', 'day', 'grp', 'desc']),                                          # [shop, day, grp, desc, q, n]
+         'hours': [['G', *r] for r in daily(giad, ['shop', 'day', 'hour'])],                             # [prod, shop, day, hour, q, n]
+         'models': [], 'dev_detail_from': None}
+    if lines is not None and len(lines):
+        b['models'] = daily(lines, ['shop', 'day', 'brand', 'model'])                                    # [shop, day, brand, model, q, n]
+        b['hours'] += [['D', *r] for r in daily(lines, ['shop', 'day', 'hour'])]
+        b['dev_detail_from'] = int(lines.day.min())
+    return b, dev, giad
+
+def build():
+    t = _load('perf_targets.csv')
+    if t is None: print('ln: no target file yet - skipped'); return
+    tm = t.month.max(); meta = _meta()
+    asof = max(meta.get('gia_sales_asof', ''), meta.get('perf_sales_asof', ''), max(meta.get('ln_day_asof', {}).values(), default='')[:16])
+    month = asof[:7] or tm; pm = _pm(month)
+    base = t[t.month == tm]; shops = sorted(set(base.shop))
+    info = {r.shop: (r.name, TYPE.get(r.type, r.type)) for r in base.itertuples()}
+    names = {}
+    mp = _load('manpower.csv')
+    if mp is not None: names.update({r.emp: r.name for r in mp.itertuples() if isinstance(r.name, str)})
+    cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
+    prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
+    used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia']}
+    data = {'asof': asof, 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
+            'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(data, open(os.path.join(OUT, 'ln_data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(f'ln: built {month} as of {asof}: {len(shops)} shops · Device MTD {dev.n.sum():,.0f} ({dev.q.sum():,.0f} units) · GIA MTD {giad.n.sum():,.0f} · '
+          f'target {"Device" if cur["has_tdev"] else "-"}/{"GIA" if cur["has_tgia"] else "-"} · model detail {"yes" if cur["models"] else "no"}')

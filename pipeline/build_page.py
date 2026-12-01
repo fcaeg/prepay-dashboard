@@ -149,3 +149,7 @@ except Exception as e: print('gia page: WARNING', repr(e))
 try:
     sys.path.insert(0, HERE); import perf_page; perf_page.main()
 except Exception as e: print('perf page: WARNING', repr(e))
+# Lower North Device & GIA (ln/index.html) - a failure here never blocks the Prepay page
+try:
+    sys.path.insert(0, HERE); import ln_page; ln_page.main()
+except Exception as e: print('ln page: WARNING', repr(e))

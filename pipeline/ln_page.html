@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LN Sales">
+<meta name="format-detection" content="telephone=no">
+<title>Device & GIA · Lower North</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --fg: #1f1e1c; --muted: #6b6862; --line: #e3e0d8; --soft: #f1efe9; --grid: #ece9e2;
+  --accent: #3a4fd6; --accent-soft: #e7eafb; --ok: #23864f; --ok-soft: #e3f3ea; --warn: #a86a12; --warn-soft: #fbf0dc; --bad: #c53b32; --bad-soft: #fbe6e4;
+  --dev: #2a78d6; --gia: #eb6834; --g1: #2a78d6; --g2: #1baf7a; --g3: #eb6834; --shadow: 0 1px 2px rgba(0,0,0,.05);
+  --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #1b1a18; --panel: #252421; --fg: #eeece6; --muted: #a5a29a; --line: #393733; --soft: #2d2b28; --grid: #33312d;
+  --accent: #8b9bff; --accent-soft: #2c3150; --ok: #4cc185; --ok-soft: #1f3a2b; --warn: #e0a63e; --warn-soft: #3d3020; --bad: #ef6b60; --bad-soft: #452523;
+  --dev: #3987e5; --gia: #d95926; --g1: #3987e5; --g2: #199e70; --g3: #d95926; --shadow: none;
+} }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 92rem; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left)) 40px; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+h1 small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.asof { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.live { display: inline-flex; align-items: center; gap: 6px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(35,134,79,.5); } 70% { box-shadow: 0 0 0 7px rgba(35,134,79,0); } 100% { box-shadow: 0 0 0 0 rgba(35,134,79,0); } }
+@media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
+.filters { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 8px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
+  display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.fld { display: flex; flex-direction: column; gap: 3px; }
+.fld > span { font-size: 11.5px; color: var(--muted); }
+select { font: inherit; font-size: 13.5px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; max-width: 260px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--fg); padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.daynav { display: inline-flex; gap: 4px; align-items: center; }
+.daynav button { font: inherit; width: 32px; height: 32px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 7px; cursor: pointer; }
+.daynav button:disabled { opacity: .35; cursor: default; }
+.note { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.card h2 .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.card .sub { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.kpi { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px 18px; align-items: start; }
+.hero { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; }
+.hero small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; }
+.stats dt { color: var(--muted); } .stats dd { margin: 0; text-align: right; font-weight: 600; }
+.bar { position: relative; height: 10px; background: var(--soft); border-radius: 5px; margin: 10px 0 4px; overflow: visible; }
+.bar > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+.bar > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fg); opacity: .55; }
+.barlab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.warn { background: var(--warn-soft); color: var(--warn); } .pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.na { background: var(--soft); color: var(--muted); font-weight: 500; }
+.up { color: var(--ok); } .down { color: var(--bad); }
+.tblwrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: 12px; position: sticky; top: 0; background: var(--panel); cursor: pointer; user-select: none; }
+th:first-child, td:first-child { text-align: left; }
+thead tr.grp th { cursor: default; color: var(--fg); font-size: 12.5px; text-align: center; border-bottom: 2px solid var(--line); }
+thead tr.grp th.d { border-bottom-color: var(--dev); } thead tr.grp th.g { border-bottom-color: var(--gia); }
+td.sep, th.sep { border-left: 1px solid var(--line); }
+tr.sec td { background: var(--soft); font-weight: 600; font-size: 12.5px; color: var(--muted); }
+tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
+tr.shop { cursor: pointer; } tr.shop:hover td { background: var(--accent-soft); }
+tr.shop.sel td { background: var(--accent-soft); }
+.shopname { max-width: 280px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+svg text { font-family: var(--font); fill: var(--muted); font-size: 11px; }
+.chart { width: 100%; display: block; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend i.dash { width: 14px; height: 0; border-top: 2px dashed var(--fg); opacity: .55; border-radius: 0; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 4px 10px; align-items: center; font-size: 13px; }
+.hbar .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar .trk { height: 14px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.hbar .trk b { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.hbar .val { text-align: right; font-weight: 600; white-space: nowrap; }
+.hbar .val small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.empty { color: var(--muted); font-size: 13px; padding: 18px 0; text-align: center; }
+#tip { position: fixed; pointer-events: none; z-index: 50; background: var(--fg); color: var(--bg); padding: 6px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; opacity: 0; transition: opacity .1s; max-width: 260px; }
+.tabs2 { margin-left: auto; }
+footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
+@media (max-width: 640px) { .filters { position: static; } .kpi { grid-template-columns: 1fr; } .hero { font-size: 30px; } select { max-width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>ยอดขาย Device &amp; GIA <small>Lower North · 11 สาขา</small></h1>
+    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="built"></span></div>
+  </header>
+
+  <div class="filters">
+    <div class="fld"><span>เดือน</span><div class="seg" id="fMonth"></div></div>
+    <div class="fld"><span>ช่วงเวลา</span><div class="seg" id="fPeriod"><button data-v="mtd" class="on">สะสมทั้งเดือน</button><button data-v="day">รายวัน</button></div></div>
+    <div class="fld" id="dayFld" hidden><span>วันที่</span><div class="daynav"><button id="dPrev" aria-label="วันก่อน">‹</button><select id="fDay"></select><button id="dNext" aria-label="วันถัดไป">›</button></div></div>
+    <div class="fld"><span>ประเภทสาขา</span><select id="fType"></select></div>
+    <div class="fld"><span>สาขา</span><select id="fShop"></select></div>
+    <div class="fld"><span>วัดผลด้วย</span><div class="seg" id="fMetric"><button data-v="n" class="on">ยอดเงิน (Net)</button><button data-v="q">จำนวนชิ้น</button></div></div>
+  </div>
+
+  <div id="notes"></div>
+
+  <div class="grid2">
+    <section class="card" id="kDev"></section>
+    <section class="card" id="kGia"></section>
+  </div>
+
+  <div class="grid2">
+    <section class="card"><h2><span class="sw" style="background:var(--dev)"></span>Device รายวัน</h2><p class="sub" id="dDevSub"></p><div class="legend" id="lgDev"></div><div id="cDev"></div></section>
+    <section class="card"><h2><span class="sw" style="background:var(--gia)"></span>GIA รายวัน</h2><p class="sub" id="dGiaSub"></p><div class="legend" id="lgGia"></div><div id="cGia"></div></section>
+  </div>
+
+  <section class="card" style="margin-bottom:14px">
+    <h2>ผลงานรายสาขา</h2>
+    <p class="sub" id="tblSub">คลิกหัวคอลัมน์เพื่อเรียง · คลิกชื่อสาขาเพื่อกรองทั้งหน้า</p>
+    <div class="tblwrap"><table id="tbl"></table></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card"><h2>ยอดขายรายชั่วโมง</h2><p class="sub" id="hSub"></p><div class="legend"><span><i style="background:var(--dev)"></i>Device</span><span><i style="background:var(--gia)"></i>GIA</span></div><div id="cHourD"></div><div id="cHourG"></div></section>
+    <section class="card"><h2>GIA แยกกลุ่ม</h2><p class="sub" id="gSub"></p><div id="gGrp"></div><h2 style="margin-top:16px;font-size:14px">สินค้า GIA ขายดี</h2><p class="sub">10 อันดับแรก</p><div id="gTop"></div></section>
+  </div>
+
+  <div class="grid2">
+    <section class="card"><h2>Device แยกยี่ห้อ / รุ่นขายดี</h2><p class="sub" id="mSub"></p><div id="mBrand"></div><div id="mTopWrap"><h2 style="margin-top:16px;font-size:14px">รุ่นขายดี</h2><p class="sub">10 อันดับแรก</p><div id="mTop"></div></div></section>
+    <section class="card"><h2>อันดับพนักงานขาย</h2><p class="sub" id="sSub"></p><div class="seg" id="fStaff" style="margin-bottom:10px"><button data-v="dev" class="on">Device</button><button data-v="gia">GIA</button><button data-v="all">รวม</button></div><div class="tblwrap"><table id="stf"></table></div></section>
+  </div>
+
+  <footer>
+    ที่มา: ไฟล์ daily_sales (TSM) ที่อัปโหลดเข้า Google Drive — ระบบดึงอัตโนมัติทุก 15 นาที (09:07–22:52 น.) และหน้านี้รีเฟรชเองเมื่อมีข้อมูลใหม่<br>
+    Device = H/S รวม Tablet และ iPad (ไม่นับ FOC) · GIA = Gadget / IOT / Accessory (ไม่นับ FOC) · เป้า Device จากไฟล์ Retail WW Target · เป้า GIA จากรายงาน GIA_North (ชีต LN)<br>
+    %ทันเป้า = ยอดสะสม เทียบเป้าตามจำนวนวันที่ผ่านไป (เป้าเดือน × วันที่ผ่าน ÷ วันในเดือน) · คาดการณ์สิ้นเดือน = ยอดเฉลี่ยต่อวัน × จำนวนวันในเดือน
+  </footer>
+</div>
+<div id="tip"></div>
+<script>
+const DATA = __DATA__;
+const BUILT = '__BUILT__';
+const TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const GRPS = ['Gadget','IOT','Accessory'], GCOL = {Gadget:'var(--g1)', IOT:'var(--g2)', Accessory:'var(--g3)'};
+const S = { mi: 0, period: 'mtd', day: null, type: '', shop: '', metric: 'n', staff: 'dev', sort: null };
+const $ = id => document.getElementById(id);
+const mLabel = m => { const [y, mo] = m.split('-').map(Number); return TH[mo - 1] + ' ' + String(y + 543).slice(2); };
+const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : v.toLocaleString('th-TH', { maximumFractionDigits: d, minimumFractionDigits: d });
+const big = v => { const a = Math.abs(v); return a >= 1e6 ? fmt(v / 1e6, 2) + ' ล้าน' : a >= 1e4 ? fmt(v / 1e3, 1) + 'K' : fmt(v); };
+const val = (v, m = S.metric) => m === 'n' ? big(v) : fmt(v) + ' ชิ้น';
+const pct = v => v == null || !isFinite(v) ? '—' : fmt(v * 100, 0) + '%';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tip = $('tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; const r = tip.getBoundingClientRect(); let x = e.clientX + 12, y = e.clientY + 12; if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 12; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 12; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+function hideTip() { tip.style.opacity = 0; }
+document.addEventListener('scroll', hideTip, { passive: true });
+
+// ---------- header
+(function () {
+  const a = DATA.asof; if (a) { const [d, t] = a.split(' '); const [y, m, dd] = d.split('-').map(Number); $('asof').textContent = `ข้อมูลขายล่าสุด ${dd} ${TH[m - 1]} ${y + 543} ${t} น.`; }
+  $('built').textContent = 'สร้างหน้า ' + BUILT;
+})();
+
+// ---------- filters
+const M = () => DATA.months[S.mi];
+const shopSet = () => new Set(DATA.shops.filter(s => (!S.type || s.type === S.type) && (!S.shop || s.c === S.shop)).map(s => s.c));
+function inPeriod(day) { return S.period === 'mtd' ? day <= M().last : day === S.day; }
+function initFilters() {
+  $('fMonth').innerHTML = DATA.months.map((m, i) => `<button data-v="${i}" class="${i === S.mi ? 'on' : ''}">${mLabel(m.month)}</button>`).join('');
+  const types = [...new Set(DATA.shops.map(s => s.type))];
+  $('fType').innerHTML = '<option value="">ทุกประเภท</option>' + types.map(t => `<option>${esc(t)}</option>`).join('');
+  fillShops(); fillDays();
+  segs('fMonth', v => { S.mi = +v; S.day = null; fillDays(); });
+  segs('fPeriod', v => { S.period = v; $('dayFld').hidden = v !== 'day'; });
+  segs('fMetric', v => { S.metric = v; });
+  segs('fStaff', v => { S.staff = v; });
+  $('fType').onchange = e => { S.type = e.target.value; S.shop = ''; fillShops(); render(); };
+  $('fShop').onchange = e => { S.shop = e.target.value; render(); };
+  $('fDay').onchange = e => { S.day = +e.target.value; render(); };
+  $('dPrev').onclick = () => stepDay(-1); $('dNext').onclick = () => stepDay(1);
+}
+function segs(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); render(); }; }
+function fillShops() { $('fShop').innerHTML = '<option value="">ทุกสาขา</option>' + DATA.shops.filter(s => !S.type || s.type === S.type).map(s => `<option value="${s.c}" ${s.c === S.shop ? 'selected' : ''}>${esc(s.name.replace(/^True Shop /, ''))}</option>`).join(''); }
+function fillDays() { const m = M(); if (S.day == null || S.day > m.last) S.day = m.last; $('fDay').innerHTML = Array.from({ length: m.last }, (_, i) => `<option value="${i + 1}" ${i + 1 === S.day ? 'selected' : ''}>${i + 1} ${TH[+m.month.slice(5) - 1]}</option>`).join(''); }
+function stepDay(k) { const m = M(); S.day = Math.min(m.last, Math.max(1, S.day + k)); $('fDay').value = S.day; render(); }
+
+// ---------- aggregation
+function sum(rows, f) { let q = 0, n = 0; for (const r of rows) if (f(r)) { q += r[r.length - 2]; n += r[r.length - 1]; } return { q, n }; }
+function target(code, k) { const t = M().tg[code]; return t && t[k] != null ? t[k] : null; }
+function tsum(shops, k) { let v = 0, any = false; for (const c of shops) { const t = target(c, k); if (t != null) { v += t; any = true; } } return any ? v : null; }
+
+// ---------- KPI cards
+function kpiCard(el, name, color, prod) {
+  const m = M(), sh = shopSet(), key = S.metric, dk = prod === 'D' ? 'd' : 'g';
+  const rows = prod === 'D' ? m.dev : m.gia, prow = prod === 'D' ? m.pdev : m.pgia;
+  const act = sum(rows, r => sh.has(r[0]) && inPeriod(r[1]))[key];
+  const tMon = tsum(sh, dk + key), dim = m.dim, last = m.last;
+  const isDay = S.period === 'day', d = isDay ? S.day : last;
+  const tgt = tMon == null ? null : (isDay ? tMon / dim : tMon);
+  const tToDate = tMon == null ? null : tMon * d / dim;
+  const mtd = sum(rows, r => sh.has(r[0]) && r[1] <= d)[key];
+  const today = sum(rows, r => sh.has(r[0]) && r[1] === d)[key];
+  const pmDim = DATA.months[S.mi + 1] ? DATA.months[S.mi + 1].dim : 31;
+  // the latest day of the running month is still in progress: forecast and MoM use completed days only
+  const live = S.mi === 0 && d === last, c = live ? d - 1 : d;
+  const prev = prow.length && c > 0 && !(isDay && live) ? sum(prow, r => sh.has(r[0]) && (isDay ? r[1] === d : r[1] <= Math.min(c, pmDim)))[key] : null;
+  const cur = isDay ? act : sum(rows, r => sh.has(r[0]) && r[1] <= c)[key];
+  const mom = prev ? cur / prev - 1 : null;
+  const fc = c > 0 ? sum(rows, r => sh.has(r[0]) && r[1] <= c)[key] / c * dim : null;
+  const ach = tgt ? act / tgt : null, pace = tToDate ? mtd / tToDate : null;
+  const st = pace == null ? ['na', 'ยังไม่มีเป้า'] : pace >= 1 ? ['ok', '✓ ทันเป้า'] : pace >= .9 ? ['warn', '! ใกล้เป้า'] : ['bad', '✕ ต่ำกว่าเป้า'];
+  const w = ach == null ? 0 : Math.min(ach, 1.5) / 1.5 * 100, mark = isDay ? 100 / 1.5 : Math.min(d / dim, 1.5) / 1.5 * 100;
+  el.innerHTML = `<h2><span class="sw" style="background:${color}"></span>${name} <span class="pill ${st[0]}" style="margin-left:auto">${st[1]}${pace != null ? ' · ' + pct(pace) : ''}</span></h2>
+    <p class="sub">${isDay ? 'วันที่ ' + S.day + ' ' + TH[+m.month.slice(5) - 1] : 'สะสม 1–' + last + ' ' + TH[+m.month.slice(5) - 1]}${S.shop ? ' · ' + esc(DATA.shops.find(s => s.c === S.shop).name.replace(/^True Shop /, '')) : S.type ? ' · ' + esc(S.type) : ''}</p>
+    <div class="kpi"><div>
+      <div class="hero">${key === 'n' ? big(act) : fmt(act)}<small>${key === 'n' ? 'บาท' : 'ชิ้น'}</small></div>
+      ${tgt != null ? `<div class="bar" title="แถบ = %Ach ของเป้า${isDay ? 'รายวัน' : 'ทั้งเดือน'} · เส้น = ควรถึงตามวัน"><b style="width:${w}%;background:${color}"></b><i style="left:${mark}%"></i></div>
+      <div class="barlab"><span>%Ach ${pct(ach)}</span><span>เป้า${isDay ? 'วันนี้' : 'เดือน'} ${val(tgt)}</span></div>` : `<div class="barlab" style="margin-top:10px"><span>รอไฟล์เป้าเดือน ${mLabel(m.month)}</span></div>`}
+    </div><dl class="stats">
+      ${!isDay ? `<dt>${live ? 'วันนี้ (ถึงตอนนี้)' : 'วันล่าสุด (' + d + ')'}</dt><dd>${val(today)}</dd>` : `<dt>สะสมถึงวันที่ ${d}</dt><dd>${val(mtd)}</dd>`}
+      <dt>คาดการณ์สิ้นเดือน</dt><dd>${fc == null ? '<span title="รอปิดวันแรก">รอปิดวัน</span>' : val(fc)}${tMon ? ` <span class="${fc >= tMon ? 'up' : 'down'}">(${pct(fc / tMon)})</span>` : ''}</dd>
+      ${tMon ? `<dt>ต้องทำต่อวันที่เหลือ</dt><dd>${dim - d > 0 ? val(Math.max(0, tMon - mtd) / (dim - d)) : '—'}</dd>` : ''}
+      <dt>เทียบเดือนก่อน${isDay ? ' (วันเดียวกัน)' : live ? (c > 0 ? ' (1–' + c + ')' : '') : ' (ช่วงเดียวกัน)'}</dt><dd>${mom == null ? (live && c === 0 ? 'รอปิดวัน' : '—') : `<span class="${mom >= 0 ? 'up' : 'down'}">${mom >= 0 ? '▲' : '▼'} ${pct(Math.abs(mom))}</span>`}</dd>
+    </dl></div>`;
+}
+
+// ---------- daily chart (one series per chart, target/day as a dashed line - no dual axis)
+function dailyChart(el, lg, sub, prod, color) {
+  const m = M(), sh = shopSet(), key = S.metric, dk = prod === 'D' ? 'd' : 'g';
+  const rows = prod === 'D' ? m.dev : m.gia;
+  const by = Array(m.dim + 1).fill(0); for (const r of rows) if (sh.has(r[0])) by[r[1]] += key === 'n' ? r[r.length - 1] : r[r.length - 2];
+  const tMon = tsum(sh, dk + key), tDay = tMon == null ? null : tMon / m.dim;
+  const vals = by.slice(1), max = Math.max(1, tDay || 0, ...vals) * 1.08;
+  const W = el.clientWidth || 560, H = 200, L = 46, R = 8, T = 8, B = 22, cw = (W - L - R) / m.dim, bw = Math.max(3, Math.min(22, cw - 2));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const ticks = niceTicks(max, 4);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${prod === 'D' ? 'Device' : 'GIA'} รายวัน">`;
+  for (const t of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${axisFmt(t)}</text>`;
+  vals.forEach((v, i) => {
+    const d = i + 1, x = L + i * cw + (cw - bw) / 2, h = Math.max(0, y(0) - y(Math.max(v, 0))), sel = S.period === 'day' && d === S.day, future = d > m.last;
+    if (!future && v > 0) s += `<path d="${roundTop(x, y(0) - h, bw, h, Math.min(4, bw / 2))}" fill="${color}" opacity="${S.period === 'day' && !sel ? .35 : 1}"/>`;
+    s += `<rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent" data-d="${d}" data-v="${v}"/>`;
+    if (d === 1 || d % 5 === 0 || d === m.dim) s += `<text x="${L + i * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${d}</text>`;
+  });
+  if (tDay) s += `<line x1="${L}" x2="${W - R}" y1="${y(tDay)}" y2="${y(tDay)}" stroke="var(--fg)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/></svg>`;
+  el.innerHTML = s;
+  lg.innerHTML = `<span><i style="background:${color}"></i>ยอดขายรายวัน</span>` + (tDay ? `<span><i class="dash"></i>เป้าเฉลี่ยต่อวัน ${val(tDay)}</span>` : '');
+  const days = vals.slice(0, m.last).filter(v => v > 0).length;
+  sub.textContent = `เฉลี่ย ${val(vals.slice(0, m.last).reduce((a, b) => a + b, 0) / Math.max(1, m.last))}/วัน · มียอดขาย ${days} จาก ${m.last} วัน · คลิกแท่งเพื่อดูวันนั้น`;
+  el.querySelectorAll('rect[data-d]').forEach(r => {
+    const d = +r.dataset.d, v = +r.dataset.v;
+    r.onmousemove = e => d <= m.last && showTip(e, `<b>${d} ${TH[+m.month.slice(5) - 1]}</b><br>${prod === 'D' ? 'Device' : 'GIA'}: ${key === 'n' ? fmt(v) + ' บาท' : fmt(v) + ' ชิ้น'}${tDay ? '<br>เทียบเป้าต่อวัน ' + pct(v / tDay) : ''}`);
+    r.onmouseleave = hideTip;
+    r.onclick = () => { if (d > m.last) return; S.period = 'day'; S.day = d; [...$('fPeriod').children].forEach(x => x.classList.toggle('on', x.dataset.v === 'day')); $('dayFld').hidden = false; $('fDay').value = d; render(); };
+  });
+}
+function roundTop(x, y, w, h, r) { r = Math.min(r, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+function niceTicks(max, n) { const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= raw) || p * 10; const out = []; for (let v = 0; v <= max; v += st) out.push(v); return out; }
+function axisFmt(v) { return v >= 1e6 ? fmt(v / 1e6, v % 1e6 ? 1 : 0) + 'M' : v >= 1e3 ? fmt(v / 1e3, 0) + 'K' : fmt(v); }
+
+// ---------- shop table
+function shopTable() {
+  const m = M(), key = S.metric, last = m.last, isDay = S.period === 'day', d = isDay ? S.day : last;
+  const shops = DATA.shops.filter(s => !S.type || s.type === S.type);
+  const row = s => {
+    const c = s.c, o = { s };
+    for (const [p, rows, dk] of [['d', m.dev, 'd'], ['g', m.gia, 'g']]) {
+      o[p + 'a'] = sum(rows, r => r[0] === c && inPeriod(r[1]))[key];
+      o[p + 'l'] = sum(rows, r => r[0] === c && r[1] === d)[key];
+      const tm = target(c, dk + key); o[p + 't'] = tm == null ? null : isDay ? tm / m.dim : tm;
+      o[p + 'p'] = o[p + 't'] ? o[p + 'a'] / o[p + 't'] : null;
+      const mtd = isDay ? o[p + 'a'] : o[p + 'a']; o[p + 'pace'] = tm ? (isDay ? o[p + 'a'] / (tm / m.dim) : o[p + 'a'] / (tm * d / m.dim)) : null;
+    }
+    return o;
+  };
+  let rows = shops.map(row);
+  const cols = [['name', 'สาขา'], ['da', 'ยอดขาย'], ['dt', 'เป้า'], ['dp', '%Ach'], ['dl', 'วันล่าสุด'], ['ga', 'ยอดขาย'], ['gt', 'เป้า'], ['gp', '%Ach'], ['gl', 'วันล่าสุด']];
+  const pill = (p, pace) => p == null ? '<span class="pill na">—</span>' : `<span class="pill ${pace >= 1 ? 'ok' : pace >= .9 ? 'warn' : 'bad'}">${pace >= 1 ? '✓' : pace >= .9 ? '!' : '✕'} ${pct(p)}</span>`;
+  const cell = (o, k) => k === 'name' ? `<span class="shopname" title="${esc(o.s.name)}">${esc(o.s.name.replace(/^True Shop /, ''))}</span>` : k.endsWith('p') ? pill(o[k], o[k[0] + 'pace']) : key === 'n' ? fmt(o[k]) : fmt(o[k]);
+  const sep = k => k === 'da' || k === 'ga' ? ' class="sep"' : '';
+  let h = `<thead><tr class="grp"><th></th><th colspan="${isDay ? 3 : 4}" class="d sep">Device</th><th colspan="${isDay ? 3 : 4}" class="g sep">GIA</th></tr><tr>` +
+    cols.filter(c => !(isDay && c[0].endsWith('l'))).map(([k, t]) => `<th data-k="${k}"${sep(k)}>${t}${S.sort && S.sort[0] === k ? (S.sort[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>';
+  const visCols = cols.filter(c => !(isDay && c[0].endsWith('l')));
+  const line = (o, cls = 'shop') => `<tr class="${cls}${o.s.c === S.shop ? ' sel' : ''}" data-c="${o.s.c || ''}">` + visCols.map(([k]) => `<td${sep(k)}>${cell(o, k)}</td>`).join('') + '</tr>';
+  if (S.sort) {
+    const [k, dir] = S.sort; rows.sort((a, b) => k === 'name' ? dir * a.s.name.localeCompare(b.s.name) : dir * ((a[k] ?? -1e18) - (b[k] ?? -1e18)));
+    h += rows.map(o => line(o)).join('');
+  } else {
+    for (const t of [...new Set(rows.map(o => o.s.type))]) {
+      const g = rows.filter(o => o.s.type === t);
+      h += `<tr class="sec"><td colspan="${visCols.length}">${esc(t)} · ${g.length} สาขา</td></tr>` + g.map(o => line(o)).join('');
+    }
+  }
+  const tot = { s: { name: 'รวม Lower North' + (S.type ? ' · ' + S.type : ''), c: '' } };
+  for (const p of ['d', 'g']) {
+    tot[p + 'a'] = rows.reduce((a, o) => a + o[p + 'a'], 0); tot[p + 'l'] = rows.reduce((a, o) => a + o[p + 'l'], 0);
+    const ts = rows.filter(o => o[p + 't'] != null); tot[p + 't'] = ts.length ? ts.reduce((a, o) => a + o[p + 't'], 0) : null;
+    tot[p + 'p'] = tot[p + 't'] ? tot[p + 'a'] / tot[p + 't'] : null; tot[p + 'pace'] = tot[p + 't'] ? (isDay ? tot[p + 'p'] : tot[p + 'a'] / (tot[p + 't'] * d / m.dim)) : null;
+  }
+  h += line(tot, 'tot') + '</tbody>';
+  const tb = $('tbl'); tb.innerHTML = h;
+  tb.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; S.sort = S.sort && S.sort[0] === k ? (S.sort[1] === -1 ? [k, 1] : null) : [k, -1]; shopTable(); });
+  tb.querySelectorAll('tr.shop').forEach(tr => tr.onclick = () => { S.shop = S.shop === tr.dataset.c ? '' : tr.dataset.c; fillShops(); render(); });
+  $('tblSub').textContent = `${isDay ? 'วันที่ ' + S.day + ' · เป้า = เป้าเดือน ÷ ' + m.dim + ' วัน' : 'สะสม 1–' + last + ' · สีตาม %ทันเป้า (เทียบเป้าตามวัน)'} · ${key === 'n' ? 'บาท' : 'ชิ้น'} · คลิกหัวคอลัมน์เพื่อเรียง · คลิกสาขาเพื่อกรองทั้งหน้า`;
+}
+
+// ---------- hourly
+function hourly() {
+  const m = M(), sh = shopSet(), key = S.metric, d = S.period === 'day' ? S.day : m.last;
+  const devHas = m.hours.some(r => r[0] === 'D');
+  for (const [p, el, color] of [['D', $('cHourD'), 'var(--dev)'], ['G', $('cHourG'), 'var(--gia)']]) {
+    const by = Array(24).fill(0); for (const r of m.hours) if (r[0] === p && sh.has(r[1]) && r[2] === d) by[r[3]] += key === 'n' ? r[5] : r[4];
+    if (p === 'D' && !devHas) { el.innerHTML = '<div class="empty">Device รายชั่วโมง: เริ่มเก็บจากไฟล์ daily_sales ถัดไป</div>'; continue; }
+    const hs = []; for (let h = 8; h <= 22; h++) hs.push(h);
+    const max = Math.max(1, ...hs.map(h => by[h])) * 1.1, W = el.clientWidth || 520, H = 120, L = 46, R = 8, T = 16, B = 20, cw = (W - L - R) / hs.length, bw = Math.min(26, cw - 3);
+    const y = v => T + (H - T - B) * (1 - v / max);
+    let s = `<svg class="chart" viewBox="0 0 ${W} ${H}"><text x="${L}" y="11" style="font-weight:600;fill:var(--fg)">${p === 'D' ? 'Device' : 'GIA'}</text>`;
+    for (const t of niceTicks(max, 2)) s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${axisFmt(t)}</text>`;
+    hs.forEach((h, i) => { const v = by[h], x = L + i * cw + (cw - bw) / 2, hh = y(0) - y(v);
+      if (v > 0) s += `<path d="${roundTop(x, y(v), bw, hh, 3)}" fill="${color}"/>`;
+      s += `<rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent" data-h="${h}" data-v="${v}"/>`;
+      if (h % 2 === 0) s += `<text x="${L + i * cw + cw / 2}" y="${H - 5}" text-anchor="middle">${h}:00</text>`; });
+    el.innerHTML = s + `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/></svg>`;
+    el.querySelectorAll('rect[data-h]').forEach(r => { r.onmousemove = e => showTip(e, `<b>${r.dataset.h}:00–${r.dataset.h}:59</b><br>${p === 'D' ? 'Device' : 'GIA'}: ${fmt(+r.dataset.v)} ${key === 'n' ? 'บาท' : 'ชิ้น'}`); r.onmouseleave = hideTip; });
+  }
+  $('hSub').textContent = `วันที่ ${d} ${TH[+m.month.slice(5) - 1]} · ช่วง 08:00–22:59`;
+}
+
+// ---------- horizontal bars
+function hbars(el, items, color, unit) {
+  if (!items.length) { el.innerHTML = '<div class="empty">ไม่มียอดขายในช่วงนี้</div>'; return; }
+  const max = Math.max(...items.map(i => i.v), 1);
+  el.innerHTML = '<div class="hbar">' + items.map(i => `<div class="lab" title="${esc(i.full || i.k)}">${esc(i.k)}</div><div class="trk"><b style="width:${Math.max(0, i.v) / max * 100}%;background:${i.c || color}"></b></div><div class="val">${unit(i.v)}${i.x ? `<small>${i.x}</small>` : ''}</div>`).join('') + '</div>';
+}
+function giaPanel() {
+  const m = M(), sh = shopSet(), key = S.metric;
+  const g = {}; for (const r of m.gia) if (sh.has(r[0]) && inPeriod(r[1])) { g[r[2]] = g[r[2]] || { q: 0, n: 0 }; g[r[2]].q += r[3]; g[r[2]].n += r[4]; }
+  const tot = GRPS.reduce((a, k) => a + (g[k] ? g[k][key] : 0), 0);
+  hbars($('gGrp'), GRPS.map(k => ({ k, v: g[k] ? g[k][key] : 0, c: GCOL[k], x: tot ? pct((g[k] ? g[k][key] : 0) / tot) : '' })), 'var(--gia)', v => val(v));
+  const it = {}; for (const r of m.gitems) if (sh.has(r[0]) && inPeriod(r[1])) { const k = r[3]; it[k] = it[k] || { q: 0, n: 0, g: r[2] }; it[k].q += r[4]; it[k].n += r[5]; }
+  const top = Object.entries(it).sort((a, b) => b[1][key] - a[1][key]).slice(0, 10);
+  hbars($('gTop'), top.map(([k, o]) => ({ k: k.replace(/^(ACC|WATCH|OTT|IT|IOT|T,IOT),/, ''), full: k, v: o[key], c: GCOL[o.g], x: key === 'n' ? fmt(o.q) + ' ชิ้น' : big(o.n) })), 'var(--gia)', v => val(v));
+  $('gSub').textContent = `${S.period === 'day' ? 'วันที่ ' + S.day : 'สะสมทั้งเดือน'} · รวม ${val(tot)}`;
+}
+function modelPanel() {
+  const m = M(), sh = shopSet(), key = S.metric;
+  $('mTopWrap').hidden = !m.models.length;
+  if (!m.models.length) {
+    $('mBrand').innerHTML = $('mTop').innerHTML = '';
+    $('mSub').textContent = '';
+    $('mBrand').innerHTML = `<div class="empty">รายละเอียดยี่ห้อ/รุ่นเริ่มเก็บจากไฟล์ daily_sales ถัดไป${m.month !== DATA.months[0].month ? ' (เดือนนี้ไม่มีข้อมูลรุ่น)' : ''}</div>`;
+    return;
+  }
+  const b = {}, md = {};
+  for (const r of m.models) if (sh.has(r[0]) && inPeriod(r[1])) { (b[r[2]] = b[r[2]] || { q: 0, n: 0 }); b[r[2]].q += r[4]; b[r[2]].n += r[5]; const k = r[2] + ' ' + r[3]; (md[k] = md[k] || { q: 0, n: 0 }); md[k].q += r[4]; md[k].n += r[5]; }
+  const bs = Object.entries(b).sort((x, y) => y[1][key] - x[1][key]); const tot = bs.reduce((a, x) => a + x[1][key], 0);
+  const shown = bs.slice(0, 7), other = bs.slice(7).reduce((a, x) => a + x[1][key], 0);
+  hbars($('mBrand'), shown.map(([k, o]) => ({ k, v: o[key], x: tot ? pct(o[key] / tot) : '' })).concat(other ? [{ k: 'อื่นๆ', v: other, c: 'var(--muted)', x: pct(other / tot) }] : []), 'var(--dev)', v => val(v));
+  hbars($('mTop'), Object.entries(md).sort((x, y) => y[1][key] - x[1][key]).slice(0, 10).map(([k, o]) => ({ k, v: o[key], x: key === 'n' ? fmt(o.q) + ' เครื่อง' : big(o.n) })), 'var(--dev)', v => val(v));
+  $('mSub').textContent = `${S.period === 'day' ? 'วันที่ ' + S.day : 'สะสมทั้งเดือน'}${m.dev_detail_from > 1 && S.period === 'mtd' ? ' · ข้อมูลรุ่นเริ่มวันที่ ' + m.dev_detail_from : ''}`;
+}
+function staffPanel() {
+  const m = M(), sh = shopSet(), key = S.metric, sp = {};
+  const add = (rows, p) => { for (const r of rows) if (sh.has(r[0]) && inPeriod(r[2])) { const o = sp[r[1]] = sp[r[1]] || { shop: r[0], d: 0, g: 0 }; o[p] += key === 'n' ? r[4] : r[3]; } };
+  add(m.sdev, 'd'); add(m.sgia, 'g');
+  const k = S.staff === 'dev' ? 'd' : S.staff === 'gia' ? 'g' : null;
+  const list = Object.entries(sp).map(([e, o]) => ({ e, ...o, a: o.d + o.g })).filter(o => (k ? o[k] : o.a) > 0).sort((a, b) => (k ? b[k] - a[k] : b.a - a.a)).slice(0, 15);
+  const shopName = c => (DATA.shops.find(s => s.c === c) || { name: c }).name.replace(/^True Shop /, '');
+  $('stf').innerHTML = list.length ? `<thead><tr><th>#</th><th style="text-align:left">พนักงาน</th><th style="text-align:left">สาขา</th><th>Device</th><th>GIA</th>${S.staff === 'all' ? '<th>รวม</th>' : ''}</tr></thead><tbody>` +
+    list.map((o, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${esc(DATA.names[o.e] || o.e)}</td><td style="text-align:left"><span class="shopname" style="max-width:170px">${esc(shopName(o.shop))}</span></td><td>${fmt(o.d)}</td><td>${fmt(o.g)}</td>${S.staff === 'all' ? `<td><b>${fmt(o.a)}</b></td>` : ''}</tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="empty">ไม่มียอดขายในช่วงนี้</td></tr></tbody>';
+  $('sSub').textContent = `15 อันดับแรก · ${S.period === 'day' ? 'วันที่ ' + S.day : 'สะสมทั้งเดือน'} · ${key === 'n' ? 'บาท' : 'ชิ้น'}`;
+}
+
+function notes() {
+  const m = M(), n = [];
+  if (!m.has_tdev || !m.has_tgia) n.push(`ยังไม่มีเป้า${!m.has_tdev ? ' Device' : ''}${!m.has_tdev && !m.has_tgia ? ' และ' : ''}${!m.has_tgia ? ' GIA' : ''} ของเดือน ${mLabel(m.month)} — อัปโหลดไฟล์ Retail WW Target / รายงาน GIA_North เข้า Drive แล้ว %Ach จะขึ้นเอง`);
+  $('notes').innerHTML = n.map(x => `<div class="note">${esc(x)}</div>`).join('');
+}
+
+function render() {
+  hideTip(); notes();
+  kpiCard($('kDev'), 'Device', 'var(--dev)', 'D'); kpiCard($('kGia'), 'GIA', 'var(--gia)', 'G');
+  dailyChart($('cDev'), $('lgDev'), $('dDevSub'), 'D', 'var(--dev)'); dailyChart($('cGia'), $('lgGia'), $('dGiaSub'), 'G', 'var(--gia)');
+  shopTable(); hourly(); giaPanel(); modelPanel(); staffPanel();
+}
+initFilters(); render();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+
+// ---------- live refresh: check every 3 minutes for a newer build and reload (keeps the current filters)
+const KEEP = 'ln_state';
+try { const s = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (s) { Object.assign(S, s); sessionStorage.removeItem(KEEP); initFilters();
+  [['fMonth', S.mi], ['fPeriod', S.period], ['fMetric', S.metric], ['fStaff', S.staff]].forEach(([id, v]) => [...$(id).children].forEach(b => b.classList.toggle('on', b.dataset.v == v)));
+  $('fType').value = S.type; $('dayFld').hidden = S.period !== 'day'; if (S.mi === 0 && S.period === 'mtd') S.day = null; fillDays(); render(); } } catch (e) {}
+async function check() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }); const t = await r.text();
+    const m = t.match(/"asof":"([^"]*)"/);
+    if (m && m[1] !== DATA.asof) { try { sessionStorage.setItem(KEEP, JSON.stringify(S)); } catch (e) {} location.reload(); }
+  } catch (e) {}
+}
+setInterval(check, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+</script>
+</body>
+</html>
