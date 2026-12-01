@@ -121,7 +121,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 <div class="wrap">
   <header class="top">
     <h1>ยอดขาย Device · GIA · Postpay · True Online <small>Lower North · 11 สาขา</small></h1>
-    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="built"></span><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button></div>
+    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="built"></span><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button></div>
   </header>
 
   <div class="filters">
@@ -150,7 +150,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   </div>
 
   <section class="card" style="margin-bottom:14px">
-    <h2>ผลงานรายสาขา</h2>
+    <h2>ผลงานรายสาขา <button class="btn" id="opBtn2" style="margin-left:auto;font-size:12.5px;padding:4px 10px">📄 ดาวน์โหลด One Page</button></h2>
     <p class="sub" id="tblSub">คลิกหัวคอลัมน์เพื่อเรียง · คลิกชื่อสาขาเพื่อกรองทั้งหน้า</p>
     <div class="tblwrap"><table id="tbl"></table></div>
   </section>
@@ -204,7 +204,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <h2 style="margin:0 0 4px">สรุปยอดส่ง LINE</h2><p class="sub">ใช้วัน / สาขาตามตัวกรองด้านบน · แก้ข้อความได้ก่อนส่ง</p>
   <textarea id="lineTxt" rows="22"></textarea>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap">
-    <button id="lineClose" class="btn">ปิด</button><button id="lineCopy" class="btn">คัดลอก</button><a id="lineSend" class="btn line" target="_blank" rel="noopener">ส่งใน LINE</a>
+    <button id="lineClose" class="btn">ปิด</button><button id="lineCopy" class="btn">คัดลอก</button><button id="lineImg" class="btn">🖼️ บันทึกเป็นรูป</button><a id="lineSend" class="btn line" target="_blank" rel="noopener">ส่งใน LINE</a>
   </div></div></div>
 <script>
 const DATA = __DATA__;
@@ -248,7 +248,9 @@ function initFilters() {
   $('fShop').onchange = e => { S.shop = e.target.value; render(); };
   $('fDay').onchange = e => { S.day = +e.target.value; render(); };
   $('mSearch').oninput = () => modelPanel();
-  $('lineBtn').onclick = openLine; $('lineClose').onclick = () => { $('lineBox').hidden = true; };
+  $('opBtn2').onclick = () => $('opBtn').click();
+  $('lineBtn').onclick = openLine; $('lineImg').onclick = () => lineImage(true);
+  $('opBtn').onclick = async () => { const b = $('opBtn'), t = b.textContent; b.textContent = 'กำลังสร้าง…'; try { await onePage(); } finally { b.textContent = t; } }; $('lineClose').onclick = () => { $('lineBox').hidden = true; };
   $('lineBox').onclick = e => { if (e.target.id === 'lineBox') $('lineBox').hidden = true; };
   $('lineCopy').onclick = async () => { const t = $('lineTxt'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } $('lineCopy').textContent = 'คัดลอกแล้ว ✓'; setTimeout(() => $('lineCopy').textContent = 'คัดลอก', 1500); };
   $('dPrev').onclick = () => stepDay(-1); $('dNext').onclick = () => stepDay(1);
@@ -563,6 +565,139 @@ function lineText() {
 function openLine() {
   const t = lineText(); $('lineTxt').value = t; $('lineBox').hidden = false;
   $('lineSend').href = 'https://line.me/R/share?text=' + encodeURIComponent(t);
+}
+
+// ---------- image exports (drawn on canvas, always light theme): LINE summary image + One Page by branch
+const IMG = { bg: '#ffffff', fg: '#1f1e1c', muted: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', ok: '#23864f', okS: '#e3f3ea', warn: '#a86a12', warnS: '#fbf0dc', bad: '#c53b32', badS: '#fbe6e4',
+  D: '#2a78d6', G: '#eb6834', P: '#8a5cd8', T: '#1baf7a', head: '#1f2a44' };
+const FF = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
+async function fontsReady() { try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 20px "Noto Sans Thai"`, 'ทดสอบ'))); await document.fonts.ready; } catch (e) {} }
+function fileStamp() { const m = M(), d = S.period === 'day' ? S.day : m.last; return `${m.month}-${String(d).padStart(2, '0')}`; }
+async function saveCanvas(cv, name, share) {
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const file = new File([blob], name, { type: 'image/png' });
+  if (share && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function rr(x, c, y, w, h, r) { x.beginPath(); x.moveTo(c + r, y); x.arcTo(c + w, y, c + w, y + h, r); x.arcTo(c + w, y + h, c, y + h, r); x.arcTo(c, y + h, c, y, r); x.arcTo(c, y, c + w, y, r); x.closePath(); }
+
+// LINE summary -> image (text from the box, so edits are kept)
+async function lineImage(share) {
+  await fontsReady();
+  const lines = $('lineTxt').value.split('\n').filter(l => !/^ดูรายละเอียด:/.test(l));
+  const W = 1080, P = 56, S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const sty = l => /^📊/.test(l) ? ['700', 46, IMG.fg, 64] : /^วันที่/.test(l) ? ['400', 27, IMG.muted, 44] : /^(📱|🎧|📶|🌐)/.test(l) ? ['700', 34, IMG.fg, 54] :
+    /^\s+สะสม/.test(l) ? ['600', 28, IMG.muted, 42] : /^\s+🏆/.test(l) ? ['600', 28, IMG.fg, 42] : /^⚠️/.test(l) ? ['600', 27, IMG.bad, 40] : ['400', 29, IMG.fg, 42];
+  const prodCol = { '📱': IMG.D, '🎧': IMG.G, '📶': IMG.P, '🌐': IMG.T };
+  // wrap long lines
+  x.font = `400 29px ${FF}`; const rows = [];
+  for (const l of lines) { if (!l.trim()) { rows.push(['', 18]); continue; } const s = sty(l); x.font = `${s[0]} ${s[1]}px ${FF}`;
+    let cur = ''; const words = l.split(/(\s+)/);
+    for (const w of words) { if (x.measureText(cur + w).width > W - 2 * P - 30 && cur.trim()) { rows.push([cur, s]); cur = '      ' + w.trimStart(); } else cur += w; }
+    rows.push([cur, s]); }
+  const H = P + rows.reduce((a, r) => a + (typeof r[1] === 'number' ? r[1] : r[1][3]), 0) + P + 30;
+  cv.width = W * S2; cv.height = H * S2; x.scale(S2, S2);
+  x.fillStyle = IMG.bg; x.fillRect(0, 0, W, H); x.fillStyle = IMG.head; x.fillRect(0, 0, W, 12);
+  let y = P, band = null;
+  for (const [t, s] of rows) {
+    if (typeof s === 'number') { y += s; continue; }
+    const pc = prodCol[[...t.trim()][0]];
+    if (pc) { x.fillStyle = pc; rr(x, P - 18, y + 8, 8, s[3] - 16, 4); x.fill(); }
+    x.font = `${s[0]} ${s[1]}px ${FF}`; x.fillStyle = s[2]; x.textBaseline = 'middle';
+    const tt = t.replace(/^\s+/, ''), ind = t.length - tt.length ? 34 : 0;
+    x.fillText(tt, P + ind, y + s[3] / 2); y += s[3];
+  }
+  x.font = `400 22px ${FF}`; x.fillStyle = IMG.muted; x.fillText(location.host + location.pathname, P, H - P / 2 - 6);
+  saveCanvas(cv, `LN_Summary_${fileStamp()}.png`, share);
+}
+
+// One Page by branch: today + month-to-date per product, %Ach, Postpay New / MG / MNP
+async function onePage() {
+  await fontsReady();
+  const m = M(), d = S.period === 'day' ? S.day : m.last, mon = TH[+m.month.slice(5) - 1], yy = String(+m.month.slice(0, 4) + 543).slice(2);
+  const shops = DATA.shops.filter(s => !S.type || s.type === S.type);
+  const nb = v => v == null ? '—' : fmt(Math.round(v));
+  const fl = (m.flines || []).filter(r => r[0] === 'P' && r[5] && !r[6] && r[3] === d);
+  const calc = c => {
+    const f = r => r[0] === c, o = { c };
+    for (const p of PK) { const rows = PR[p].rows(m), key = p === 'P' || p === 'T' ? 'q' : 'n';
+      const td = sum(rows, r => f(r) && r[1] === d), mt = sum(rows, r => f(r) && r[1] <= d);
+      o[p] = { tq: td.q, tn: td.n, mq: mt.q, mn: mt.n };
+      const t = target(c, PR[p].tk + key); o[p].ach = t ? (key === 'n' ? mt.n : mt.q) / t : null; o[p].pace = t ? (key === 'n' ? mt.n : mt.q) / (t * d / m.dim) : null; o[p].t = t; }
+    const g = { New: 0, MG: 0, MNP: 0 }; for (const r of fl) if (r[2] === c) { const k = PTYPE(r[8]); if (k in g) g[k]++; } o.mix = g;
+    return o;
+  };
+  const data = shops.map(s => ({ s, ...calc(s.c) }));
+  const tot = { s: { name: 'รวม Lower North' + (S.type ? ' · ' + S.type : ''), type: '' }, mix: { New: 0, MG: 0, MNP: 0 } };
+  for (const p of PK) { tot[p] = { tq: 0, tn: 0, mq: 0, mn: 0, t: null };
+    for (const o of data) { for (const k of ['tq', 'tn', 'mq', 'mn']) tot[p][k] += o[p][k]; if (o[p].t != null) tot[p].t = (tot[p].t || 0) + o[p].t; }
+    const key = p === 'P' || p === 'T' ? 'q' : 'n', v = key === 'n' ? tot[p].mn : tot[p].mq; tot[p].ach = tot[p].t ? v / tot[p].t : null; tot[p].pace = tot[p].t ? v / (tot[p].t * d / m.dim) : null; }
+  for (const o of data) for (const k in tot.mix) tot.mix[k] += o.mix[k];
+  // columns: [label, width, value fn, product]
+  const A = (p) => ['%Ach', 74, o => o[p].ach, p, 'ach'];
+  const cols = [
+    ['เครื่อง', 62, o => nb(o.D.tq), 'D'], ['บาท', 104, o => nb(o.D.tn), 'D'], ['สะสม บาท', 120, o => nb(o.D.mn), 'D', 'b'], A('D'),
+    ['ชิ้น', 54, o => nb(o.G.tq), 'G'], ['บาท', 90, o => nb(o.G.tn), 'G'], ['สะสม บาท', 104, o => nb(o.G.mn), 'G', 'b'], A('G'),
+    ['เลขหมาย', 78, o => nb(o.P.tq), 'P'], ['New/MG/MNP', 118, o => o.mix.New + o.mix.MG + o.mix.MNP ? `${o.mix.New}/${o.mix.MG}/${o.mix.MNP}` : '—', 'P'], ['บาท', 84, o => nb(o.P.tn), 'P'], ['สะสม เลขหมาย', 136, o => nb(o.P.mq), 'P', 'b'], A('P'),
+    ['Register', 80, o => nb(o.T.tq), 'T'], ['สะสม', 74, o => nb(o.T.mq), 'T', 'b'], A('T')];
+  const NAMEW = 300, P0 = 48, W = P0 * 2 + NAMEW + cols.reduce((a, c) => a + c[1], 0);
+  const RH = 46, SH = 34, HH1 = 40, HH2 = 54;
+  const types = [...new Set(data.map(o => o.s.type))];
+  const H = 150 + HH1 + HH2 + data.length * RH + types.length * SH + RH + 10 + 90;
+  const S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = W * S2; cv.height = H * S2; x.scale(S2, S2);
+  x.fillStyle = IMG.bg; x.fillRect(0, 0, W, H); x.fillStyle = IMG.head; x.fillRect(0, 0, W, 10);
+  x.textBaseline = 'middle'; x.fillStyle = IMG.fg; x.font = `700 34px ${FF}`; x.fillText('ยอดขายรายสาขา · Lower North', P0, 58);
+  x.font = `400 19px ${FF}`; x.fillStyle = IMG.muted;
+  const tm = t => t ? t.split(' ')[1] : '';
+  x.fillText(`วันที่ ${d} ${mon} ${yy} · "วันนี้" = ยอดวันที่ ${d} · "สะสม" = 1–${d} ${mon}${S.mi === 0 && d === m.last ? ` · TSM ถึง ${tm(DATA.asof)} น. · ฟอร์ม ถึง ${tm(DATA.forms_fetched || DATA.forms_asof)} น.` : ''}`, P0, 98);
+  x.fillText('%Ach = สะสม ÷ เป้าเดือน (Device/GIA บาท · Postpay เลขหมาย · True Online Register) · สีตามความทันเป้าตามวัน', P0, 124);
+  let y = 150;
+  // header row 1: product groups
+  const groups = [['D', 'Device', 'วันนี้ / สะสม'], ['G', 'GIA', 'วันนี้ / สะสม'], ['P', 'Postpay (จากฟอร์ม)', 'วันนี้ / สะสม'], ['T', 'True Online (จากฟอร์ม)', 'วันนี้ / สะสม']];
+  let cx = P0 + NAMEW;
+  for (const [p, name] of groups) { const w = cols.filter(c => c[3] === p).reduce((a, c) => a + c[1], 0);
+    x.fillStyle = IMG[p]; x.fillRect(cx + 2, y, w - 4, HH1 - 4); x.fillStyle = '#fff'; x.font = `700 19px ${FF}`; x.textAlign = 'center'; x.fillText(name, cx + w / 2, y + HH1 / 2 - 2); cx += w; }
+  y += HH1;
+  x.fillStyle = IMG.soft; x.fillRect(P0, y, W - 2 * P0, HH2);
+  x.font = `600 16px ${FF}`; x.fillStyle = IMG.muted; x.textAlign = 'left'; x.fillText('สาขา', P0 + 10, y + HH2 / 2);
+  cx = P0 + NAMEW; let lastP = '';
+  for (const c of cols) { x.textAlign = 'right'; x.fillStyle = IMG.muted;
+    const sub = c[4] === 'b' || c[4] === 'ach' ? '' : 'วันนี้';
+    if (sub && c[3] !== lastP) { x.font = `400 13px ${FF}`; x.fillText('วันนี้', cx + c[1] - 8, y + 14); }
+    x.font = `600 16px ${FF}`; x.fillText(c[0], cx + c[1] - 8, y + HH2 / 2 + (sub && c[3] !== lastP ? 8 : 0)); if (sub) lastP = c[3]; cx += c[1]; }
+  y += HH2;
+  const drawRow = (o, bold) => {
+    x.textAlign = 'left'; x.fillStyle = IMG.fg; x.font = `${bold ? 700 : 400} 18px ${FF}`;
+    let nm = o.s.name.replace(/^True Shop /, ''); while (x.measureText(nm).width > NAMEW - 20 && nm.length > 4) nm = nm.slice(0, -2) + '…';
+    x.fillText(nm, P0 + 10, y + RH / 2);
+    let cx2 = P0 + NAMEW;
+    for (const c of cols) {
+      const v = c[2](o);
+      if (c[4] === 'ach') {
+        const p = c[3], pace = o[p].pace;
+        if (v == null) { x.fillStyle = IMG.muted; x.font = `400 17px ${FF}`; x.textAlign = 'right'; x.fillText('—', cx2 + c[1] - 10, y + RH / 2); }
+        else { const [fg, bg] = pace >= 1 ? [IMG.ok, IMG.okS] : pace >= .9 ? [IMG.warn, IMG.warnS] : [IMG.bad, IMG.badS];
+          x.fillStyle = bg; rr(x, cx2 + 6, y + 9, c[1] - 12, RH - 18, 12); x.fill(); x.fillStyle = fg; x.font = `700 16px ${FF}`; x.textAlign = 'center'; x.fillText(pct(v), cx2 + c[1] / 2, y + RH / 2); }
+      } else { x.textAlign = 'right'; x.fillStyle = v === '0' || v === '—' ? IMG.muted : IMG.fg; x.font = `${bold || c[4] === 'b' ? 700 : 400} 18px ${FF}`; x.fillText(v, cx2 + c[1] - 8, y + RH / 2); }
+      cx2 += c[1];
+    }
+    x.strokeStyle = IMG.line; x.lineWidth = 1; x.beginPath(); x.moveTo(P0, y + RH); x.lineTo(W - P0, y + RH); x.stroke();
+    y += RH;
+  };
+  for (const t of types) {
+    x.fillStyle = IMG.soft; x.fillRect(P0, y, W - 2 * P0, SH); x.fillStyle = IMG.muted; x.font = `600 15px ${FF}`; x.textAlign = 'left';
+    const g = data.filter(o => o.s.type === t); x.fillText(`${t} · ${g.length} สาขา`, P0 + 10, y + SH / 2); y += SH;
+    g.forEach(o => drawRow(o));
+  }
+  x.strokeStyle = IMG.fg; x.lineWidth = 2; x.beginPath(); x.moveTo(P0, y + 1); x.lineTo(W - P0, y + 1); x.stroke(); y += 4;
+  drawRow(tot, true);
+  // group separators
+  cx = P0 + NAMEW; x.strokeStyle = IMG.line; x.lineWidth = 1;
+  for (const [p] of groups) { x.beginPath(); x.moveTo(cx, 150 + HH1); x.lineTo(cx, y); x.stroke(); cx += cols.filter(c => c[3] === p).reduce((a, c) => a + c[1], 0); }
+  x.textAlign = 'left'; x.font = `400 15px ${FF}`; x.fillStyle = IMG.muted;
+  x.fillText('ที่มา: Device/GIA จากไฟล์ TSM (daily_sales) · Postpay/True Online จากฟอร์มที่พนักงานบันทึก นับเฉพาะปิดการขายได้ (เบอร์ซ้ำนับครั้งเดียว) · New = Sim Only + Device Bundling · MG = Migrate', P0, H - 56);
+  x.fillText(location.host + location.pathname, P0, H - 30);
+  saveCanvas(cv, `LN_OnePage_${fileStamp()}.png`, false);
 }
 
 // ---------- horizontal bars
