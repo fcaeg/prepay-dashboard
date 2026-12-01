@@ -702,7 +702,8 @@ def set_stock(st, asof=None):
     k['name'] = k[pn].astype(str).str.strip()
     k['prod'] = k.name.map(lambda x: 'Device' if is_device(x) else ('GIA' if gia.group(x) else None))
     k = k[k['prod'].notna()]
-    k['qty'] = pd.to_numeric(k['BALANCE'], errors='coerce').fillna(1) if 'BALANCE' in k else 1.0
+    # BALANCE repeats the code's total on every serial row (6 serials -> 6 x 6); AMOUNT is the row's own quantity
+    k['qty'] = pd.to_numeric(k.AMOUNT, errors='coerce').fillna(1) if 'AMOUNT' in k else pd.to_numeric(k.BALANCE, errors='coerce').fillna(1).where(k.SERIAL.isna() | (k.SERIAL.astype(str).str.strip() == ''), 1) if ('BALANCE' in k and 'SERIAL' in k) else 1.0
     k['age'] = pd.to_numeric(k['FIRST_AGING'], errors='coerce') if 'FIRST_AGING' in k else None
     k['loc'] = k['LOCATION_NAME'].astype(str).str.strip() if 'LOCATION_NAME' in k else 'MAIN_STOCK'
     k['code'] = k.PRODUCT_CODE.astype(str).str.strip(); k['shop'] = k.SHOP_CODE.astype(str).str.strip()

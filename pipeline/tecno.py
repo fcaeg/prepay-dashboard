@@ -64,7 +64,7 @@ def add_sales(raw):
 def set_stock(st, asof=None):
     pn = 'PRODUCT_NAME' if 'PRODUCT_NAME' in st else 'DESCRIPTION'
     k = st[is_tecno(st[pn])].copy(); k['PN'] = k[pn].str.strip()
-    cols = [c for c in ['SHOP_CODE', 'PRODUCT_CODE', 'PN', 'LOCATION_NAME', 'BALANCE', 'FIRST_AGING'] if c in k]
+    cols = [c for c in ['SHOP_CODE', 'PRODUCT_CODE', 'PN', 'LOCATION_NAME', 'BALANCE', 'AMOUNT', 'FIRST_AGING'] if c in k]
     _save(k[cols], 'tecno_stock.csv.gz'); _meta_set(tecno_stock_asof=asof or _meta().get('stock_asof', ''))
     print(f'tecno: stock {len(k):,} H/S TECNO rows')
 
@@ -150,7 +150,8 @@ def build():
         k['demo'] = k.PN.map(lambda d: parse(d)[4])
         k['loc'] = k.LOCATION_NAME.fillna('-') if 'LOCATION_NAME' in k else '-'
         k['loc'] = k['loc'].where(~k.demo, 'DEMO')
-        k['q'] = pd.to_numeric(k.BALANCE, errors='coerce').fillna(1) if 'BALANCE' in k else 1
+        # BALANCE repeats the code's total on every serial row; AMOUNT is the row's own quantity (1 per serial)
+        k['q'] = pd.to_numeric(k.AMOUNT, errors='coerce').fillna(1) if 'AMOUNT' in k else pd.to_numeric(k.BALANCE, errors='coerce').fillna(1).where(k.SERIAL.isna() | (k.SERIAL.astype(str).str.strip() == ''), 1) if ('BALANCE' in k and 'SERIAL' in k) else 1
         g = k.groupby(['SHOP_CODE', 'm', 'col', 'loc'], as_index=False).q.sum()
         stock = [[r.SHOP_CODE, r.m, r.col, r.loc, int(r.q)] for r in g.itertuples() if r.q]
     # WW shops only (same as the Prepay Dashboard)

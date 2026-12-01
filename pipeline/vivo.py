@@ -125,7 +125,7 @@ def add_sales(raw):
 def set_stock(st, asof=None):
     pn = 'PRODUCT_NAME' if 'PRODUCT_NAME' in st else 'DESCRIPTION'
     k = st[is_vivo(st[pn])].copy(); k['PN'] = k[pn].str.strip()
-    cols = [c for c in ['SHOP_CODE', 'PRODUCT_CODE', 'PN', 'LOCATION_NAME', 'BALANCE', 'SERIAL', 'FIRST_AGING'] if c in k]
+    cols = [c for c in ['SHOP_CODE', 'PRODUCT_CODE', 'PN', 'LOCATION_NAME', 'BALANCE', 'AMOUNT', 'SERIAL', 'FIRST_AGING'] if c in k]
     _save(k[cols], 'vivo_stock.csv.gz'); _meta_set(vivo_stock_asof=asof or _meta().get('stock_asof', ''))
     print(f'vivo: stock {len(k):,} H/S VIVO serials')
 
@@ -306,7 +306,8 @@ def build():
         for a, b in set(kk2): addm(a, b, False)
         if 'LOCATION_NAME' not in k: k['LOCATION_NAME'] = '-'
         k['LOCATION_NAME'] = k.LOCATION_NAME.fillna('-') + k.PN.str.upper().str.contains(r',\s*DEMO\b').map({True: ' (DEMO)', False: ''})
-        k['q'] = pd.to_numeric(k.BALANCE, errors='coerce').fillna(1) if 'BALANCE' in k else 1
+        # BALANCE repeats the code's total on every serial row; AMOUNT is the row's own quantity (1 per serial)
+        k['q'] = pd.to_numeric(k.AMOUNT, errors='coerce').fillna(1) if 'AMOUNT' in k else pd.to_numeric(k.BALANCE, errors='coerce').fillna(1).where(k.SERIAL.isna() | (k.SERIAL.astype(str).str.strip() == ''), 1) if ('BALANCE' in k and 'SERIAL' in k) else 1
         g = k.groupby(['SHOP_CODE', 'm', 'LOCATION_NAME']).q.sum().reset_index()
         locs = sorted(g.LOCATION_NAME.unique().tolist())
         stock = [[r.SHOP_CODE, r.m, locs.index(r.LOCATION_NAME), int(r.q)] for r in g.itertuples()]
