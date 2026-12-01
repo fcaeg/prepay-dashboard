@@ -105,6 +105,12 @@ svg text { font-family: var(--font); fill: var(--muted); font-size: 11px; }
 .hbar .lab.on { color: var(--accent); font-weight: 600; }
 td.model { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .mini { display: inline-block; height: 6px; border-radius: 3px; background: var(--dev); vertical-align: middle; margin-right: 6px; }
+.linebtn { font: inherit; font-size: 12.5px; font-weight: 600; border: 0; background: #06c755; color: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.mbox { background: var(--panel); border-radius: 14px; padding: 16px; width: min(560px, 100%); max-height: 92vh; overflow: auto; }
+.mbox textarea { width: 100%; font: 13px/1.55 var(--font); color: var(--fg); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; }
+.btn { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 8px; padding: 7px 14px; cursor: pointer; text-decoration: none; }
+.btn.line { background: #06c755; border-color: #06c755; color: #fff; font-weight: 600; }
 #tip { position: fixed; pointer-events: none; z-index: 50; background: var(--fg); color: var(--bg); padding: 6px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; opacity: 0; transition: opacity .1s; max-width: 260px; }
 .tabs2 { margin-left: auto; }
 footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
@@ -115,7 +121,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 <div class="wrap">
   <header class="top">
     <h1>ยอดขาย Device · GIA · Postpay · True Online <small>Lower North · 11 สาขา</small></h1>
-    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="built"></span></div>
+    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="built"></span><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button></div>
   </header>
 
   <div class="filters">
@@ -194,6 +200,12 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   </footer>
 </div>
 <div id="tip"></div>
+<div id="lineBox" class="modal" hidden><div class="mbox">
+  <h2 style="margin:0 0 4px">สรุปยอดส่ง LINE</h2><p class="sub">ใช้วัน / สาขาตามตัวกรองด้านบน · แก้ข้อความได้ก่อนส่ง</p>
+  <textarea id="lineTxt" rows="22"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap">
+    <button id="lineClose" class="btn">ปิด</button><button id="lineCopy" class="btn">คัดลอก</button><a id="lineSend" class="btn line" target="_blank" rel="noopener">ส่งใน LINE</a>
+  </div></div></div>
 <script>
 const DATA = __DATA__;
 const BUILT = '__BUILT__';
@@ -236,6 +248,9 @@ function initFilters() {
   $('fShop').onchange = e => { S.shop = e.target.value; render(); };
   $('fDay').onchange = e => { S.day = +e.target.value; render(); };
   $('mSearch').oninput = () => modelPanel();
+  $('lineBtn').onclick = openLine; $('lineClose').onclick = () => { $('lineBox').hidden = true; };
+  $('lineBox').onclick = e => { if (e.target.id === 'lineBox') $('lineBox').hidden = true; };
+  $('lineCopy').onclick = async () => { const t = $('lineTxt'); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } $('lineCopy').textContent = 'คัดลอกแล้ว ✓'; setTimeout(() => $('lineCopy').textContent = 'คัดลอก', 1500); };
   $('dPrev').onclick = () => stepDay(-1); $('dNext').onclick = () => stepDay(1);
 }
 function segs(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); render(); }; }
@@ -495,6 +510,59 @@ function trackPanel() {
   el.querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { const k = by + tr.dataset.k; S.trkOpen.has(k) ? S.trkOpen.delete(k) : S.trkOpen.add(k); trackPanel(); });
   const none = by === 'shop' ? list.filter(o => !o.of && !o.dup).length : 0;
   $('trkSub').innerHTML = `${S.period === 'day' ? 'วันที่ ' + S.day + ' ' + mon : 'สะสมทั้งเดือน'} · คลิกแถวเพื่อดูทุกรายการที่บันทึก (เวลา ผล ประเภท แพ็กเกจ สาเหตุ) · เบอร์แสดงเฉพาะ 4 ตัวท้าย` + (none ? ` · <b class="down">${none} สาขายังไม่มีบันทึก</b>` : '');
+}
+
+// ---------- LINE summary (area overview per product; Device by brand, Postpay by New / MG / MNP)
+const PTYPE = t => /^migrate/i.test(t) ? 'MG' : /^mnp/i.test(t) ? 'MNP' : /sim only|bundl|new/i.test(t) ? 'New' : 'อื่นๆ';
+function lineText() {
+  const m = M(), sh = shopSet(), d = S.period === 'day' ? S.day : m.last, mon = TH[+m.month.slice(5) - 1], y = String(+m.month.slice(0, 4) + 543).slice(2);
+  const day = r => r[1] === d, mtd = r => r[1] <= d;
+  const nb = v => fmt(Math.round(v));
+  const scope = S.shop ? DATA.shops.find(s => s.c === S.shop).name.replace(/^True Shop /, '') : S.type ? 'Lower North · ' + S.type : 'Lower North';
+  const tm = t => { if (!t) return ''; const [dd, hh] = t.split(' '); return hh; };
+  const L = [`📊 สรุปยอดขาย ${scope}`, `วันที่ ${d} ${mon} ${y}${S.mi === 0 && d === m.last ? ` (TSM ถึง ${tm(DATA.asof)} น. · ฟอร์ม ถึง ${tm(DATA.forms_fetched || DATA.forms_asof)} น.)` : ''}`];
+  const ach = (p, k, v) => { const t = tsum(sh, PR[p].tk + k); return t ? ` · %Ach ${pct(v / t)}` : ''; };
+  const top = (rows, k) => { const g = {}; for (const r of rows) if (sh.has(r[0]) && day(r)) g[r[0]] = (g[r[0]] || 0) + (k === 'n' ? r[r.length - 1] : r[r.length - 2]); const e = Object.entries(g).sort((a, b) => b[1] - a[1])[0]; return e && e[1] > 0 ? (DATA.shops.find(s => s.c === e[0]) || { name: e[0] }).name.replace(/^True Shop /, '') + ' ' + nb(e[1]) : ''; };
+  // Device by brand
+  { const t = sum(m.dev, r => sh.has(r[0]) && day(r)), a = sum(m.dev, r => sh.has(r[0]) && mtd(r));
+    L.push('', `📱 Device วันนี้ ${nb(t.q)} เครื่อง | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} เครื่อง | ${nb(a.n)} บาท${ach('D', 'n', a.n)}`);
+    const b = {}; for (const r of m.models) if (sh.has(r[0]) && day(r)) { const o = b[r[2]] = b[r[2]] || { q: 0, n: 0 }; o.q += r[4]; o.n += r[5]; }
+    Object.entries(b).filter(x => x[1].q || x[1].n).sort((x, z) => z[1].n - x[1].n).forEach(([k, o]) => L.push(`   • ${k} ${nb(o.q)} เครื่อง | ${nb(o.n)}`));
+    const tp = top(m.dev, 'n'); if (tp) L.push(`   🏆 ${tp}`); }
+  // GIA by group
+  { const t = sum(m.gia, r => sh.has(r[0]) && day(r)), a = sum(m.gia, r => sh.has(r[0]) && mtd(r));
+    L.push('', `🎧 GIA วันนี้ ${nb(t.q)} ชิ้น | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} ชิ้น | ${nb(a.n)} บาท${ach('G', 'n', a.n)}`);
+    for (const g of GRPS) { const o = sum(m.gia, r => sh.has(r[0]) && day(r) && r[2] === g); if (o.q || o.n) L.push(`   • ${g} ${nb(o.q)} ชิ้น | ${nb(o.n)}`); }
+    const tp = top(m.gia, 'n'); if (tp) L.push(`   🏆 ${tp}`); }
+  if (m.has_forms) {
+    const fl = (m.flines || []).filter(r => sh.has(r[2]) && r[3] === d && !r[6]);
+    // Postpay by New / MG / MNP
+    { const t = sum(m.post, r => sh.has(r[0]) && day(r)), a = sum(m.post, r => sh.has(r[0]) && mtd(r));
+      const P = fl.filter(r => r[0] === 'P'), cl = P.filter(r => r[5]);
+      L.push('', `📶 Postpay วันนี้ ${nb(t.q)} เลขหมาย | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} เลขหมาย | ${nb(a.n)} บาท${ach('P', 'q', a.q)}`);
+      const g = {}; for (const r of cl) { const k = PTYPE(r[8]); const o = g[k] = g[k] || { q: 0, n: 0, sub: {} }; o.q++; o.n += r[9]; o.sub[r[8]] = (o.sub[r[8]] || 0) + 1; }
+      for (const k of ['New', 'MG', 'MNP', 'อื่นๆ']) if (g[k]) {
+        const sub = k === 'New' && Object.keys(g[k].sub).length > 1 ? ' (' + Object.entries(g[k].sub).sort((a, b) => b[1] - a[1]).map(([s, q]) => s.replace(/^Sim Only\(?/i, '').replace(/\)$/, '').replace(/^เบอร์ /, '') + ' ' + q).join(', ') + ')' : '';
+        L.push(`   • ${k} ${g[k].q} เลขหมาย | ${nb(g[k].n)}${sub}`); }
+      if (P.length) L.push(`   ✅ ปิดได้ ${cl.length}/${P.length} ราย (${pct(cl.length / P.length)})`);
+      const tp = top(m.post, 'q'); if (tp) L.push(`   🏆 ${tp} เลขหมาย`); }
+    // True Online
+    { const t = sum(m.tol, r => sh.has(r[0]) && day(r)), a = sum(m.tol, r => sh.has(r[0]) && mtd(r));
+      const T = fl.filter(r => r[0] === 'T'), cl = T.filter(r => r[5]);
+      L.push('', `🌐 True Online วันนี้ ${nb(t.q)} Register`, `   สะสม ${nb(a.q)} Register${ach('T', 'q', a.q)}`);
+      if (T.length) L.push(`   ✅ ปิดได้ ${cl.length}/${T.length} ราย (${pct(cl.length / T.length)})`);
+      const rs = {}; for (const r of T) if (!r[5]) { const k = (r[10] || 'ไม่ระบุ').split(' – ')[0].replace(/\s+/g, ' ').trim(); rs[k] = (rs[k] || 0) + 1; }
+      const e = Object.entries(rs).sort((a, b) => b[1] - a[1]).slice(0, 2); if (e.length) L.push(`   ❌ ปิดไม่ได้: ${e.map(([k, n]) => k + ' ' + n).join(', ')}`);
+      const tp = top(m.tol, 'q'); if (tp) L.push(`   🏆 ${tp} Register`); }
+    const none = DATA.shops.filter(s => sh.has(s.c) && !fl.some(r => r[2] === s.c)).map(s => s.name.replace(/^True Shop /, ''));
+    if (none.length && none.length < sh.size) L.push('', `⚠️ ยังไม่บันทึก Postpay/True Online: ${none.join(', ')}`);
+  }
+  L.push('', 'ดูรายละเอียด: ' + location.origin + location.pathname);
+  return L.join('\n');
+}
+function openLine() {
+  const t = lineText(); $('lineTxt').value = t; $('lineBox').hidden = false;
+  $('lineSend').href = 'https://line.me/R/share?text=' + encodeURIComponent(t);
 }
 
 // ---------- horizontal bars
