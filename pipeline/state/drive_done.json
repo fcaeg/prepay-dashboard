@@ -838,5 +838,11 @@
   "kind": "allprod",
   "at": "2026-12-01 10:50",
   "ok": true
+ },
+ "1RnDeyiqX9qxwxszuAjvsPSylIDsOOVq3": {
+  "name": "stock_balance_report Update 1 Dec 2026 11.45.zip",
+  "kind": "stock",
+  "at": "2026-12-01 11:50",
+  "ok": true
  }
 }
