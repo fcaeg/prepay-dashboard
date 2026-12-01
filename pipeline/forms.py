@@ -1,6 +1,6 @@
 """Postpay + True Online sales from HQ's Google Form response sheets (staff log each sale in a form) -> Lower North page (/ln/).
 
-Runs every 15 minutes in the "Update from Google Drive" workflow (step "Form responses"), independent of new Drive files:
+Runs every 30 minutes at :00 / :30 Bangkok time (workflow "Form responses", .github/workflows/forms-sync.yml), independent of new Drive files:
   python pipeline/forms.py   -> reads sheet "การตอบแบบฟอร์ม 1" of both response sheets (link-shared, read with the same service account),
                                keeps the rows of the Lower North shops (perf.shops(), matched by shop code - the Area text
                                "Lower North" would also match "Lower Northeast"), stores them per month and rebuilds ln/index.html
@@ -117,7 +117,11 @@ def main():
     changed = store(df) if len(parts) == 2 else False
     meta_fp = os.path.join(ST, 'meta.json'); meta = json.load(open(meta_fp)) if os.path.exists(meta_fp) else {}
     if len(df) and df.ts.max()[:16] != meta.get('forms_asof'):
-        meta['forms_asof'] = df.ts.max()[:16]; json.dump(meta, open(meta_fp, 'w'), indent=1); changed = True
+        meta['forms_asof'] = df.ts.max()[:16]; changed = True
+    if len(parts) == 2:  # the page shows the time of the last successful pull (every 30 min, :00 / :30)
+        import datetime
+        meta['forms_fetched'] = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)).strftime('%Y-%m-%d %H:%M'); changed = True
+    json.dump(meta, open(meta_fp, 'w'), indent=1)
     if changed:
         import ln_page; ln_page.main()
     print('forms: changed' if changed else 'forms: no change')

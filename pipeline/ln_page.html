@@ -189,7 +189,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 
   <footer>
     ที่มา: ไฟล์ daily_sales (TSM) ที่อัปโหลดเข้า Google Drive — ระบบดึงอัตโนมัติทุก 15 นาที (09:07–22:52 น.) และหน้านี้รีเฟรชเองเมื่อมีข้อมูลใหม่<br>
-    Postpay / True Online = ฟอร์มที่พนักงานบันทึก (ชีตการตอบแบบฟอร์มของ HQ) ดึงทุก 15 นาที นับเฉพาะ "ปิดการขายได้" เบอร์ซ้ำในเดือนนับครั้งเดียว · Postpay ยอดเงิน = ค่าแพ็กเกจ (Revenue) · True Online นับจำนวน Register<br>Device = H/S รวม Tablet และ iPad (ไม่นับ FOC) · GIA = Gadget / IOT / Accessory (ไม่นับ FOC) · เป้า Device / Postpay / True Online จากไฟล์ Retail WW Target · เป้า GIA จากรายงาน GIA_North (ชีต LN)<br>
+    Postpay / True Online = ฟอร์มที่พนักงานบันทึก (ชีตการตอบแบบฟอร์มของ HQ) ดึงทุก 30 นาที (:00 และ :30 น. ตั้งแต่ 09:00–23:00 น.) นับเฉพาะ "ปิดการขายได้" เบอร์ซ้ำในเดือนนับครั้งเดียว · Postpay ยอดเงิน = ค่าแพ็กเกจ (Revenue) · True Online นับจำนวน Register<br>Device = H/S รวม Tablet และ iPad (ไม่นับ FOC) · GIA = Gadget / IOT / Accessory (ไม่นับ FOC) · เป้า Device / Postpay / True Online จากไฟล์ Retail WW Target · เป้า GIA จากรายงาน GIA_North (ชีต LN)<br>
     %ทันเป้า = ยอดสะสม เทียบเป้าตามจำนวนวันที่ผ่านไป (เป้าเดือน × วันที่ผ่าน ÷ วันในเดือน) · คาดการณ์สิ้นเดือน = ยอดเฉลี่ยต่อวัน × จำนวนวันในเดือน
   </footer>
 </div>
@@ -215,7 +215,7 @@ document.addEventListener('scroll', hideTip, { passive: true });
 // ---------- header
 (function () {
   const a = DATA.asof; if (a) { const [d, t] = a.split(' '); const [y, m, dd] = d.split('-').map(Number); $('asof').textContent = `ข้อมูลขายล่าสุด ${dd} ${TH[m - 1]} ${y + 543} ${t} น.`; }
-  if (DATA.forms_asof) { const [d, t] = DATA.forms_asof.split(' '); const [y, m, dd] = d.split('-').map(Number); $('built').textContent = `ฟอร์ม Postpay/True Online ล่าสุด ${dd} ${TH[m - 1]} ${t} น. · สร้างหน้า ` + BUILT; } else $('built').textContent = 'สร้างหน้า ' + BUILT;
+  { const f = DATA.forms_fetched || DATA.forms_asof; if (f) { const [d, t] = f.split(' '); const [y, m, dd] = d.split('-').map(Number); $('built').textContent = `Postpay/True Online อัปเดตรอบ ${dd} ${TH[m - 1]} ${t} น. (ทุก 30 นาที)`; } else $('built').textContent = 'สร้างหน้า ' + BUILT; }
 })();
 
 // ---------- filters
@@ -613,8 +613,8 @@ async function check() {
   if (document.hidden) return;
   try {
     const r = await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }); const t = await r.text();
-    const m = t.match(/"asof":"([^"]*)"/);
-    if (m && m[1] !== DATA.asof) { try { sessionStorage.setItem(KEEP, JSON.stringify({ ...S, staffOpen: [...S.staffOpen], trkOpen: [...S.trkOpen] })); } catch (e) {} location.reload(); }
+    const m = t.match(/"asof":"([^"]*)"/), f = t.match(/"forms_fetched":"([^"]*)"/);
+    if ((m && m[1] !== DATA.asof) || (f && f[1] !== (DATA.forms_fetched || ''))) { try { sessionStorage.setItem(KEEP, JSON.stringify({ ...S, staffOpen: [...S.staffOpen], trkOpen: [...S.trkOpen] })); } catch (e) {} location.reload(); }
   } catch (e) {}
 }
 setInterval(check, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });

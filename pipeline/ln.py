@@ -188,7 +188,7 @@ def build():
     cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
     prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
     used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
-    data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
+    data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     os.makedirs(OUT, exist_ok=True)
     json.dump(data, open(os.path.join(OUT, 'ln_data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
