@@ -82,11 +82,11 @@
   "Postpay": "2026-11-29"
  },
  "perf_allprod_asof": {
-  "Device": "2026-11-12",
-  "GIA": "2026-11-12",
-  "Postpay": "2026-11-12",
-  "True Online": "2026-11-12",
-  "True Visions": "2026-11-11"
+  "Device": "2026-11-29",
+  "GIA": "2026-11-29",
+  "Postpay": "2026-11-29",
+  "True Online": "2026-11-29",
+  "True Visions": "2026-11-28"
  },
  "perf_pl_month": "2026-08",
  "perf_stock_asof": "2026-11-13 11:30",

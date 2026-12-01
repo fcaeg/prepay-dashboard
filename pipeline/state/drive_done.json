@@ -832,5 +832,11 @@
   "kind": "tolraw",
   "at": "2026-12-01 10:09",
   "ok": true
+ },
+ "1awrKx7kpFcEu20n-lRqZJ28SGxOR3agx": {
+  "name": "Self Refresh All Product Rawdata Latest 2 Months For DB.zip",
+  "kind": "allprod",
+  "at": "2026-12-01 10:50",
+  "ok": true
  }
 }
