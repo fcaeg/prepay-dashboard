@@ -481,7 +481,7 @@ const RKX = (() => {
     const ml = PC.mlabel();
     list(P, 'Daily Ranking · ' + ml + ' ' + (d ? PC.day(d) : '') + ' เทียบ Target ต่อวัน', rd, 'drank', f.d, f.tpd, 'Target ต่อวัน', d ? [d, d] : null);
     list(P + lw + GAP, 'Ranking ยอดสะสม · ' + ml + ' เดือนนี้เทียบ Target ถึงวันนี้', rk, 'rank', f.act, f.ttd, 'Target ถึงวันนี้', r0 ? [r0.today.slice(0, 8) + '01', r0.today] : null);
-    g.font = F(400, 15); g.fillStyle = C.mu; g.fillText('สี: เขียว ≥ 100% · ส้ม 90–99% · แดง < 90%  ·  Target ต่อวัน (Rollover) = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ วันที่เหลือรวมวันนั้น (Area ที่ถึง Target เดือนแล้วใช้ Target เดือน ÷ จำนวนวัน)  ·  ส่งออกจาก Prepay Dashboard ' + new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), P, H - P + 6);
+    g.font = F(400, 15); g.fillStyle = C.mu; g.fillText((PC.tgProxy && PC.tgProxy() ? '⚠️ Target ' + PC.mon(PC.tgProxy().month) + ' ยังไม่ออก ใช้ Target ' + PC.mon(PC.tgProxy().src) + ' อ้างอิง  ·  ' : '') + 'สี: เขียว ≥ 100% · ส้ม 90–99% · แดง < 90%  ·  Target ต่อวัน (Rollover) = (Target เดือน − ยอดจริงก่อนวันนั้น) ÷ วันที่เหลือรวมวันนั้น (Area ที่ถึง Target เดือนแล้วใช้ Target เดือน ÷ จำนวนวัน)  ·  ส่งออกจาก Prepay Dashboard ' + new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }), P, H - P + 6);
     return { cv, name: 'Prepay_Ranking_' + (N ? 'Net' : 'QTY') + '_' + (d || 'latest') + (p.area !== 'ALL' ? '_' + p.area.replace(/[^\w]+/g, '') : '') + '.png' };
   };
   const show = (cv, name) => cv.toBlob((blob) => { const url = URL.createObjectURL(blob); const m = document.createElement('div'); m.className = 'pc-xmodal';
@@ -507,6 +507,7 @@ const RKLINE = () => {
   const L = [];
   L.push('📊 Prepay Dashboard · สรุปยอด ' + PC.mlabel());
   L.push('📅 ' + (d ? PC.day(d) : '') + tm);
+  const tpx = PC.tgProxy && PC.tgProxy(); if (tpx) L.push('⚠️ Target ' + PC.mon(tpx.month) + ' ยังไม่ออก ใช้ Target ' + PC.mon(tpx.src) + ' อ้างอิง');
   const flt = [p.area !== 'ALL' ? '📍 ' + p.area : '', p.stype !== 'ALL' ? '🏪 ' + p.stype : ''].filter(Boolean).join(' · '); if (flt) L.push(flt);
   // today
   const dAct = dtot[f.d] || 0, dT = dtot[f.tpd] || 0, dGap = dT - dAct;
@@ -517,7 +518,7 @@ const RKLINE = () => {
   L.push(dGap > 0 ? '📉 Gap วันนี้: ขาดอีก ' + M(dGap) : '✅ ทะลุ Target วันนี้ +' + M(-dGap));
   // MTD
   const mAct = tot[f.act] || 0, mTtd = tot[f.ttd] || 0, mTgt = tot[f.tgt] || 0, gapTd = mTtd - mAct, gapM = mTgt - mAct, left = r0 ? r0.left : 0;
-  L.push('', '━━━━━━━━━━━━', '📆 ยอดสะสม MTD' + (r0 ? ' (1–' + (+r0.today.slice(8, 10)) + ' ' + PC.day(r0.today).replace(/^\d+\s*/, '') + ')' : ''));
+  L.push('', '━━━━━━━━━━━━', '📆 ยอดสะสม MTD' + (r0 ? ' (' + (+r0.today.slice(8, 10) > 1 ? '1–' : '') + (+r0.today.slice(8, 10)) + ' ' + PC.day(r0.today).replace(/^\d+\s*/, '') + ')' : ''));
   L.push('💰 ' + B(tot.act_net) + '  |  📱 ' + U(tot.act_units));
   L.push(mTtd === mTgt ? '🎯 Target เดือน ' + M(mTgt) : '🎯 Target ถึงวันนี้ ' + M(mTtd) + ' · Target เดือน ' + M(mTgt));
   L.push(dot(tot[f.ach]) + ' Achievement MTD ' + pf(tot[f.ach]) + (tot[f.full] != null && mTtd !== mTgt ? ' (ของ Target เดือน ' + pf(tot[f.full]) + ')' : ''));

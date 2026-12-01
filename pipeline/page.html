@@ -104,6 +104,8 @@ body.pc-noscroll { overflow: hidden; }
 @media (max-width: 560px) { .pc-agrow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; } .pc-agrow .s { grid-column: 1 / -1; grid-row: 2; height: 12px; } }
 .pill.ag0 { color: var(--ag0); } .pill.ag1 { color: var(--ag1); } .pill.ag2 { color: var(--ag2); } .pill.ag3 { color: var(--ag3); } .pill.ag4 { color: var(--ag4); }
 .pc { --ag0: var(--color-ok); --ag1: #c9a227; --ag2: #e07b24; --ag3: var(--color-bad); --ag4: color-mix(in srgb, var(--color-bad) 65%, var(--color-fg)); }
+.pc-tnote { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-warn, #b7791f) 14%, transparent); color: var(--color-fg); font-size: var(--cds-font-size-caption); display: inline-block; }
+.pc-tnote[hidden] { display: none; }
 .pc-rkbtns { display: inline-flex; gap: 6px; align-items: center; }
 .pc-line { font: inherit; font-weight: 800; font-size: 15px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #06C755; color: #fff; cursor: pointer; line-height: 1; padding: 0; }
 .pc-line:hover { filter: brightness(.92); }
@@ -346,6 +348,7 @@ body.pc-noscroll { overflow: hidden; }
       </div>
     </div>
     <p class="pc-take">วันนี้ (<b data-draw="t_today" data-source="kpi" data-field="today">—</b>) ขายซิม Prepay ได้ QTY <b data-draw="t_tqty" data-source="kpi" data-field="today_units">—</b> Net Amount <b data-draw="t_tnet" data-source="kpi" data-field="today_net">—</b> บาท · เดือนนี้ QTY <b data-draw="t_mqty" data-source="kpi" data-field="mtd_units">—</b> · ตั้งแต่ต้นปี QTY <b data-draw="t_units" data-source="kpi" data-field="units">—</b> Net Amount <b data-draw="t_net" data-source="kpi" data-field="net">—</b> บาท · ซิมค้างในระบบเกิน 180 วัน <b data-draw="t_expired" data-source="stock_by_shop shops matcodes" data-field="qty">—</b> ชิ้น</p>
+    <p class="pc-tnote" data-draw="tg_proxy" data-source="sales_daily targets" hidden></p>
     <p class="pc-note" id="one-month-note" hidden>ไฟล์ขายตอนนี้มีข้อมูลเพียงเดือนเดียว ยอดสะสมตั้งแต่ต้นปี (YTD) จึงเท่ากับยอดเดือนล่าสุด เมื่อเพิ่มไฟล์ขายเดือนก่อน ๆ กราฟรายเดือนและยอด YTD จะครบเอง วันสุดท้ายในไฟล์อาจยังไม่ครบวัน</p>
   </header>
 
@@ -1686,6 +1689,10 @@ document.querySelectorAll('#f-wstatus').forEach((sel) => sel.addEventListener('c
 document.querySelectorAll('#f-mperiod').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ mperiod: sel.value })));
 document.querySelectorAll('#f-alevel').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ alevel: sel.value })));
 document.querySelectorAll('#f-sstatus').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ sstatus: sel.value })));
+/* Target stand-in: the month's target file not out yet -> the pipeline copies the latest month's targets (src = source month) */
+PC.tgProxy = () => { const tg = PC.rows('targets'), d = PC.rows('sales_daily'); if (!tg || !d) return null; let lm = ''; for (const r of d) { const m = String(r.date).slice(0, 7); if (m > lm) lm = m; }
+  const m = String(dash.params().vmonth || '') || lm; const r = tg.find((t) => t.month === m && t.src && t.src !== m); return r ? { month: m, src: r.src } : null; };
+dash.draw('tg_proxy', (el) => { const x = PC.tgProxy(); el.hidden = !x; if (x) el.textContent = '⚠️ Target ' + PC.mon(x.month) + ' ยังไม่ออก · ใช้ Target ' + PC.mon(x.src) + ' อ้างอิงชั่วคราว (จะอัปเดตอัตโนมัติเมื่อได้ไฟล์ Target ' + PC.mon(x.month) + ')'; });
 dash.draw('f_vmonth', (sel) => { const d = dash.data('sales_daily'); if (d.status !== 'ok') return; const ms = new Set(); for (const r of d.data) ms.add(String(r.date).slice(0, 7)); const lm = [...ms].sort().pop() || '';
   const tg = dash.data('targets'); const extra = tg.status === 'ok' ? [...new Set(tg.data.map((r) => String(r.month)))].filter((m) => m > lm) : [];
   const opts = [...extra.sort().reverse().map((m) => { const o = new Option(PC.mon(m) + ' (ยังไม่มียอดขาย)', m); o.disabled = true; return o; }), ...[...ms].filter((m) => m.slice(0, 4) === lm.slice(0, 4)).sort().reverse().map((m) => new Option(PC.mon(m) + (m === lm ? ' (ล่าสุด)' : ''), m))];

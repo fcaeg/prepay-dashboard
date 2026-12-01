@@ -243,6 +243,11 @@ def build():
     allt = allt[allt.shop.notna()].drop_duplicates(['month', 'shop'])
     targets = allt[allt.target_units.fillna(0) > 0][['month', 'shop', 'target_units', 'target_net']].copy()
     targets['target_units'] = targets.target_units.round(2); targets['target_net'] = targets.target_net.round(0)
+    # the new month's target file not out yet -> use the latest month's targets as a stand-in (src = month the numbers come from)
+    targets['src'] = targets.month; curm = f.date.max()[:7]; tmax = targets.month.max()
+    if curm > tmax:
+        px = targets[targets.month == tmax].copy(); px['month'] = curm; targets = pd.concat([targets, px], ignore_index=True)
+        print(f'targets: {curm} not loaded yet -> using {tmax} targets as a stand-in ({len(px)} shops)')
     lastm = allt.month.max()
     tg = allt.sort_values('month').drop_duplicates('shop', keep='last').drop(columns=['target_units', 'target_net'])
     tg = tg.merge(allt[allt.month == lastm][['shop', 'target_units', 'target_net']], on='shop', how='left')
