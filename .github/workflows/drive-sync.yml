@@ -35,8 +35,15 @@ jobs:
           DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
           REPROCESS: ${{ inputs.reprocess }}
         run: python pipeline/drive_sync.py
+      - name: Form responses (Postpay / True Online for the Lower North page)
+        id: forms
+        if: always()
+        continue-on-error: true
+        env:
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+        run: python pipeline/forms.py
       - name: Commit and push
-        if: always() && steps.sync.outputs.changed == 'true'
+        if: always() && (steps.sync.outputs.changed == 'true' || steps.forms.outputs.changed == 'true')
         run: |
           git config user.name "prepay-dashboard-bot"
           git config user.email "prepay-dashboard-bot@users.noreply.github.com"
