@@ -387,13 +387,19 @@ def _pl_build():
 RET_PASS = 88.0  # Nami, 14 Nov 2026: %Save must reach 88%
 RET_PRODUCTS = {'postpay': 'Postpay', 'true mobile': 'Postpay', 'true online': 'True Online', 'true visions': 'True Visions', 'true vision': 'True Visions'}
 
+def _eom_fix(asof):
+    """A file dated the 1st (exported on the 1st) holds the previous month to date -> last day of the previous month."""
+    if asof and asof[8:10] == '01':
+        d = datetime.date(int(asof[:4]), int(asof[5:7]), 1) - datetime.timedelta(days=1); return d.strftime('%Y-%m-%d')
+    return asof
+
 def merge_retention(fp):
     """-> state/perf_ret.csv: month x as-of day x product x shop (all shops, BMA/UPC from Region) with Req / Save / Cancel / Rev Req / Rev Save.
     The file is month to date; a newer file for the same month and product replaces it."""
     name = os.path.basename(fp)
     m = re.search(r'(\d{4})-(\d{2})-(\d{2})', name)
     if not m: print('perf: retention file has no date in its name', name); return
-    asof = f'{m.group(1)}-{m.group(2)}-{m.group(3)}'; month = asof[:7]
+    asof = _eom_fix(f'{m.group(1)}-{m.group(2)}-{m.group(3)}'); month = asof[:7]
     for enc in ('utf-8-sig', 'cp874'):
         try: d = pd.read_csv(fp, dtype=str, encoding=enc); break
         except UnicodeDecodeError: continue
@@ -428,7 +434,7 @@ def merge_service(fp):
     name = os.path.basename(fp); low = name.lower()
     m = re.search(r'(\d{4})-(\d{2})-(\d{2})', name)
     if not m: print('perf: service file has no date in its name', name); return
-    asof = f'{m.group(1)}-{m.group(2)}-{m.group(3)}'; month = asof[:7]
+    asof = _eom_fix(f'{m.group(1)}-{m.group(2)}-{m.group(3)}'); month = asof[:7]
     for enc in ('utf-8-sig', 'cp874'):
         try: d = pd.read_csv(fp, dtype=str, encoding=enc); break
         except UnicodeDecodeError: continue
@@ -482,6 +488,7 @@ def merge_longevity(fp):
     name = os.path.basename(fp); low = name.lower()
     ds = re.findall(r'\d{4}-\d{2}-\d{2}', name)  # a period file (consent_..._<from>_<to>) is as of its last date
     asof = max(ds) if ds else (datetime.datetime.utcnow() + datetime.timedelta(hours=7) - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
+    if ds and not low.startswith('consent'): asof = _eom_fix(asof)  # consent files carry an explicit <to> date
     for enc in ('utf-8-sig', 'cp874'):
         try: d = pd.read_csv(fp, dtype=str, encoding=enc); break
         except UnicodeDecodeError: continue
