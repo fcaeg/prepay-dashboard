@@ -230,6 +230,12 @@ def _kday(y0, month, day):
 def _month_targets(month, shops):
     """{shop: {P/D/G/T/R: [q, n]}} for one month (same sources as _targets)"""
     t = _targets(month, shops); out = {}
+    x = _load('ln_targets_extra.csv')  # older shop targets found in Nami's Drive (e.g. GIA_Target_by_Shop.csv, Aug 2026: HANDSET = Device, ACC = GIA)
+    if x is not None:
+        key = {'P': ('pq', 'pn'), 'D': ('dq', 'dn'), 'G': ('gq', 'gn'), 'T': ('oq', 'on'), 'R': ('rq', 'rn')}
+        for r in x[(x.month == month) & x.shop.isin(shops)].itertuples():
+            a, b = key[r.product]; v = t.setdefault(r.shop, {})
+            if a not in v and b not in v: v[a] = float(r.q); v[b] = float(r.n)
     for sh, v in t.items():
         o = {}
         for k, (a, b) in {'P': ('pq', 'pn'), 'D': ('dq', 'dn'), 'G': ('gq', 'gn'), 'T': ('oq', 'on'), 'R': ('rq', 'rn')}.items():
