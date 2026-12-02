@@ -347,7 +347,7 @@ def _monitor(month, shops, names):
                 for r in ip[(ip.month == m) & ip.shop.isin(shops)].itertuples():
                     e = o.setdefault(r.emp, {'s': r.shop, 'r': r.role}); e['R'] = [float(_num(pd.Series([r.pu]))[0]), float(_num(pd.Series([r.pn]))[0])]
             if o: itg[m] = o
-    # sale lines (current + previous month): [k, 'HH:MM', prod, shop, emp, label, q, n]
+    # sale lines (current + previous month): [k, 'HH:MM', prod, shop, emp, label, q, n(, method, channel for Postpay / True Online)]
     tl = []
     for m in ms[-2:]:
         lines = _dev_lines(m, shops)
@@ -361,7 +361,7 @@ def _monitor(month, shops, names):
         if fo is not None:
             for r in fo[fo.q > 0].itertuples():
                 lab = (r.ptype or 'Postpay') + (f' · แพ็กเกจ {r.rev:,.0f}' if r.rev else '') if r.kind == 'P' else ('True Online' + (' · ' + r.extra if r.extra else ''))
-                tl.append([_kday(y0, m, r.day), r.tm, r.kind, r.shop, r.emp, lab, 1.0, round(float(r.n), 2)])
+                tl.append([_kday(y0, m, r.day), r.tm, r.kind, r.shop, r.emp, lab, 1.0, round(float(r.n), 2), r.ptype if r.kind == 'P' else '', r.channel])  # + sales method (Postpay type) and channel (Walk-In / Service To Sale)
     tl.sort(key=lambda r: (r[0], r[1]))
     # sale closing from the forms (Nami 2 Dec 2026): every entry closed or not, repeated numbers once: [kind, shop, emp, k, closed, reason]
     fc = []
