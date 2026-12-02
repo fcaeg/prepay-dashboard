@@ -168,6 +168,13 @@ tr.shop.sel td { background: var(--accent-soft); }
 .slr .trk b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
 .slr span:nth-child(n+3) { text-align: right; }
 .slr.hd { cursor: default; color: var(--muted); font-size: 11px; } .slr.hd:hover { background: none; }
+.pie { display: flex; gap: 12px; align-items: center; margin: 4px 0 8px; }
+.pie svg { flex: none; width: 150px; height: 150px; }
+.pie text { pointer-events: none; }
+.pie path { cursor: pointer; stroke: var(--panel); stroke-width: 1.5; }
+.pie path:hover { opacity: .8; }
+.pie .ctr { font-size: 12px; fill: var(--muted); } .pie .ctr b, .pie .big { font-size: 17px; font-weight: 700; fill: var(--fg); }
+.slr i.dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 6px; flex: none; }
 .fchip { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; cursor: pointer; }
 footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
 @media (max-width: 640px) { .filters { position: static; } select { max-width: 100%; } h1 { font-size: 21px; } }
@@ -569,7 +576,9 @@ function pRange(r) {
   return [i < 0 ? b.length : i, i === 0 ? `ต่ำกว่า ${f(b[0])}` : i < 0 ? `${f(b[b.length - 1])} ขึ้นไป` : `${f(b[i - 1])} – ${f(b[i] - 1)}`];
 }
 const slModel = r => r[2] === 'G' ? r[5].split(' · ').slice(1).join(' · ').replace(/^H\/S,/, '').replace(/,(BK|WH|BLACK|WHITE|BLUE|GREEN|PINK|RED|GREY|GRAY|SILVER|GOLD|PURPLE|CLEAR)$/i, '') : r[2] === 'P' ? (r[7] ? 'แพ็กเกจ ' + fmt(r[7]) : 'ไม่ระบุแพ็กเกจ') : r[2] === 'T' ? 'True Online' : r[5];
+const PTG = t => /^migrate/i.test(t) ? 'Migrate' : /^mnp/i.test(t) ? 'MNP' : /^sim only/i.test(t) ? 'New · ' + (t.match(/\((.*)\)/) || [0, 'Sim Only'])[1] : /bundl/i.test(t) ? 'New · Device Bundling' : t || 'ไม่ระบุ';
 const SLDIM = {
+  t: { t: 'ตามประเภทการขาย', key: r => r[2] === 'P' && S.sl === 'P' ? PTG(r[8] || '') : null },
   m: { t: 'ตามรุ่น / สินค้า', key: r => (S.sl ? '' : PR[r[2]].name + ' · ') + slModel(r) },
   w: { t: 'ตามวิธีการขาย', key: r => r[9] != null ? (S.sl ? '' : PR[r[2]].name + ' · ') + (r[8] ? r[8] + ' · ' : '') + (r[9] || 'ไม่ระบุช่องทาง') : null },
   p: { t: 'ตามช่วงราคา (บาท / ชิ้น)', key: r => { const x = pRange(r); return x ? (S.sl ? '' : PR[r[2]].name + ' · ') + x[1] : null; }, ord: r => { const x = pRange(r); return x ? 'DGPR'.indexOf(r[2]) * 10 + x[0] : 99; } },
@@ -580,6 +589,27 @@ function slBase() {
   if (q) rows = rows.filter(r => (r[5] + ' ' + (r[8] || '') + ' ' + (r[9] || '') + ' ' + (DATA.names[r[4]] || '') + ' ' + r[4] + ' ' + shopName(r[3])).toLowerCase().includes(q));
   return rows;
 }
+// pie cards (Nami 2 Dec 2026): Device / GIA by model and Postpay by sales type as a donut of each group's share (Net Amount or QTY, following วัดผลด้วย); top 7 + อื่นๆ, click a slice / row to filter
+const PIEC = ['#2a78d6', '#eb6834', '#1baf7a', '#8a5cd8', '#c2417a', '#d9a21b', '#2fa9c2', '#9b9890'];
+function pieCard(list, d, title, uq) {
+  const v = o => S.met ? o.n : o.q, srt = list.slice().sort((a, b) => v(b) - v(a) || b.q - a.q), top = srt.slice(0, 7), rest = srt.slice(7);
+  const parts = top.map((o, i) => ({ ...o, c: PIEC[i] }));
+  if (rest.length) parts.push({ k: `อื่นๆ (${rest.length} กลุ่ม)`, q: rest.reduce((a, o) => a + o.q, 0), n: rest.reduce((a, o) => a + o.n, 0), c: PIEC[7], other: true });
+  const tot = parts.reduce((a, o) => a + v(o), 0) || 1, R = 70, r = 44, C = 75;
+  let a0 = -Math.PI / 2, paths = '';
+  const pt = (rad, a) => `${(C + rad * Math.cos(a)).toFixed(2)},${(C + rad * Math.sin(a)).toFixed(2)}`;
+  for (const o of parts) {
+    const f = v(o) / tot; if (f <= 0) continue;
+    const a1 = a0 + Math.min(f, .9999) * 2 * Math.PI, lg = f > .5 ? 1 : 0;
+    paths += `<path d="M${pt(R, a0)} A${R},${R} 0 ${lg} 1 ${pt(R, a1)} L${pt(r, a1)} A${r},${r} 0 ${lg} 0 ${pt(r, a0)} Z" fill="${o.c}" ${o.other ? '' : `data-d="${d}" data-k="${esc(o.k)}"`}><title>${esc(o.k)}: ${pct(f)} · ${fmt(o.q)} ${uq} · ${big(o.n)} บาท</title></path>`;
+    a0 = a1;
+  }
+  const sum = parts.reduce((a, o) => a + o.q, 0);
+  const rows = parts.map(o => `<div class="slr${S.slF && S.slF[0] === d && S.slF[1] === o.k ? ' on' : ''}" ${o.other ? '' : `data-d="${d}" data-k="${esc(o.k)}"`}><span class="nm" title="${esc(o.k)}" style="display:flex;align-items:center"><i class="dot" style="background:${o.c}"></i>${esc(o.k)}</span><span style="text-align:right;font-weight:600">${pct(v(o) / tot)}</span><span>${fmt(o.q)}</span><span>${o.n ? big(o.n) : '—'}</span></div>`).join('');
+  return `<div class="slc"><h3>${title}<small>ตาม${S.met ? ' Net Amount' : ' QTY'} · ${list.length} กลุ่ม</small></h3>
+    <div class="pie"><svg viewBox="0 0 150 150" role="img" aria-label="${title}">${paths}<text x="75" y="70" text-anchor="middle" class="big">${S.met ? big(tot) : fmt(tot)}</text><text x="75" y="88" text-anchor="middle" class="ctr">${S.met ? fmt(sum) + ' ' + uq : uq}</text></svg></div>
+    <div class="slr hd"><span>กลุ่ม</span><span style="text-align:right">สัดส่วน</span><span>QTY</span><span>Net</span></div>${rows}</div>`;
+}
 function slCards(rows) {
   let h = '';
   for (const [d, D] of Object.entries(SLDIM)) {
@@ -588,12 +618,15 @@ function slCards(rows) {
     let list = [...g.values()];
     list.sort(D.ord ? (a, b) => a.o - b.o : (a, b) => b.q - a.q || b.n - a.n);
     const all = list.length, open = S.slOpen === d, top = open ? list : list.slice(0, 8), mx = Math.max(...list.map(o => o.q), 1);
+    if (all && ((d === 'm' && (S.sl === 'D' || S.sl === 'G')) || d === 't')) { h += pieCard(list, d, d === 't' ? 'สัดส่วนประเภทการขาย Postpay' : `สัดส่วนรุ่น ${PR[S.sl].name}`, d === 't' ? 'เลขหมาย' : S.sl === 'D' ? 'เครื่อง' : 'ชิ้น'); continue; }
+    if (d === 't') continue;
     const note = d === 'w' && !all ? '<div class="empty" style="padding:6px 0;text-align:left">วิธีการขาย / ช่องทาง มีเฉพาะ Postpay และ True Online (จากฟอร์ม) · ไฟล์ TSM ไม่มีข้อมูลนี้</div>' : '';
     h += `<div class="slc"><h3>${D.t}<small>${all} กลุ่ม</small></h3>${all ? '<div class="slr hd"><span>กลุ่ม</span><span></span><span>QTY</span><span>Net</span></div>' : ''}` +
       top.map(o => `<div class="slr${S.slF && S.slF[0] === d && S.slF[1] === o.k ? ' on' : ''}" data-d="${d}" data-k="${esc(o.k)}"><span class="nm" title="${esc(o.k)}">${esc(o.k)}</span><span class="trk"><b style="width:${o.q / mx * 100}%;background:${PR[o.p].color}"></b></span><span>${fmt(o.q)}</span><span>${o.n ? big(o.n) : '—'}</span></div>`).join('') + note +
       (all > 8 ? `<div style="text-align:center;margin-top:4px"><button class="btn" data-more="${d}" style="font-size:12px;padding:2px 10px">${open ? 'ย่อ' : `ดูทั้งหมด ${all} กลุ่ม`}</button></div>` : '') + '</div>';
   }
   $('slCards').innerHTML = h;
+  $('slCards').querySelectorAll('.pie path[data-k]').forEach(el => el.onclick = () => { const f = [el.dataset.d, el.dataset.k]; S.slF = S.slF && S.slF[0] === f[0] && S.slF[1] === f[1] ? null : f; S.slN = 50; saleList(); });
   $('slCards').querySelectorAll('.slr[data-d]').forEach(el => el.onclick = () => { const f = [el.dataset.d, el.dataset.k]; S.slF = S.slF && S.slF[0] === f[0] && S.slF[1] === f[1] ? null : f; S.slN = 50; saleList(); });
   $('slCards').querySelectorAll('[data-more]').forEach(el => el.onclick = () => { S.slOpen = S.slOpen === el.dataset.more ? null : el.dataset.more; saleList(); });
 }
