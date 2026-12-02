@@ -10,6 +10,7 @@ Shops     = Lower North shops of the latest Retail WW Target file (perf.shops(),
 Device    = perf.is_device (H/S incl. tablets + iPad). Shop/day/staff totals come from perf_dev_<month> (kept by perf.py, full history);
             model detail and hours come from ln_dev_<month> (from 1 Dec 2026 on).
 GIA       = gia.group (Gadget / IOT / Accessory, FOC not counted) from gia_sales_<month> (kept by gia.py).
+Prepay    = SIM lines of state/sim_<month> (Payment +1, CreditNote -1, like perf._prepay_actual); target = targets_all.csv (Nami, 2 Dec 2026).
 Targets   : Device = perf_targets (DEV revenue / DEVICE units). GIA = Nami's GIA report (gia_targets, sheet LN), else perf_targets (ACC).
             A month without a target file shows no %Ach (the page says the target is pending).
 """
@@ -69,6 +70,10 @@ def _targets(month, shops):
             if r.product == 'GIA': out.setdefault(r.shop, {}).update(gn=float(r.n), gq=float(r.q))
             if r.product == 'Postpay': out.setdefault(r.shop, {}).update(pn=float(r.n), pq=float(r.q))
             if r.product == 'True Online': out.setdefault(r.shop, {}).update(oq=float(r.q), on=float(r.q))  # form has no revenue: count only
+    pt = _load('targets_all.csv')  # Prepay target (same file as the Prepay dashboard / perf page)
+    if pt is not None:
+        x = pt[(pt.month == month) & pt.shop.isin(shops)]
+        for r in x.itertuples(): out.setdefault(r.shop, {}).update(rn=float(_num(pd.Series([r.target_net]))[0]), rq=float(_num(pd.Series([r.target_units]))[0]))
     if g is not None:  # Nami's own GIA report wins for GIA
         x = g[(g.month == month) & g.shop.isin(shops)]
         for r in x.itertuples(): out.setdefault(r.shop, {}).update(gn=float(r.target_rev or 0), gq=float(r.target_qty or 0))
@@ -78,6 +83,18 @@ def _dev_days(month, shops):
     d = _load(f'perf_dev_{month}.csv.gz')
     if d is None: return pd.DataFrame(columns=['day', 'shop', 'emp', 'q', 'n'])
     d = d[d.shop.isin(shops)].copy(); d['day'] = d.day.str[8:10].astype(int); d['q'] = _num(d.q); d['n'] = _num(d.n); return d
+
+def _prepay(month, shops):
+    """Prepay SIM lines (state/sim_<month>, same rule as perf._prepay_actual: Payment +1 / CreditNote -1)"""
+    s = _load(f'sim_{month}.csv.gz')
+    cols = ['day', 'hour', 'tm', 'shop', 'desc', 'emp', 'ename', 'q', 'n']
+    if s is None: return pd.DataFrame(columns=cols)
+    s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce')
+    s = s[bd.notna()]; bd = bd[bd.notna()]
+    sign = s.ORDER_STATUS.map({'Payment': 1, 'CreditNote': -1}).fillna(0)
+    s = s[sign != 0]; bd = bd[s.index]; sign = sign[s.index]
+    return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'tm': bd.dt.strftime('%H:%M'), 'shop': s.SHOP_CODE, 'desc': s.DESCRIPTION.fillna(''),
+                         'emp': s.SALE_CODE.fillna('').astype(str).str.strip(), 'ename': s.SALE_NAME.fillna(''), 'q': sign.astype(float), 'n': sign * _num(s.NET_AMOUNT)}, columns=cols)
 
 def _gia(month, shops):
     import gia
@@ -118,17 +135,19 @@ def _block(month, shops, last, names):
     pm = _pm(month); y, m = map(int, month.split('-'))
     tg = _targets(month, shops)
     dev = _dev_days(month, shops); giad = _gia(month, shops); lines = _dev_lines(month, shops)
-    pdev = _dev_days(pm, shops); pgia = _gia(pm, shops)
-    for d in (giad, lines):
+    pdev = _dev_days(pm, shops); pgia = _gia(pm, shops); pre = _prepay(month, shops); ppre = _prepay(pm, shops)
+    for d in (giad, lines, pre):
         if d is not None and len(d): names.update({e: n for e, n in zip(d.emp, d.ename) if e and n})
     b = {'month': month, 'dim': calendar.monthrange(y, m)[1], 'last': int(last), 'tg': tg,
-         'has_tdev': any('dn' in v for v in tg.values()), 'has_tgia': any('gn' in v for v in tg.values()),
+         'has_tdev': any('dn' in v for v in tg.values()), 'has_tgia': any('gn' in v for v in tg.values()), 'has_tpre': any('rn' in v for v in tg.values()),
          'dev': daily(dev, ['shop', 'day']), 'pdev': daily(pdev, ['shop', 'day']),                       # [shop, day, q, n]
          'gia': daily(giad, ['shop', 'day', 'grp']), 'pgia': daily(pgia, ['shop', 'day']),               # [shop, day, grp, q, n] / [shop, day, q, n]
          'sdev': daily(dev[dev.emp.fillna('') != ''], ['shop', 'emp', 'day']),                          # [shop, emp, day, q, n]
          'sgia': daily(giad[giad.emp != ''], ['shop', 'emp', 'day']),
+         'pre': daily(pre, ['shop', 'day']), 'ppre': daily(ppre, ['shop', 'day']),                       # Prepay [shop, day, q, n]
+         'spre': daily(pre[pre.emp != ''], ['shop', 'emp', 'day']),
          'gitems': daily(giad, ['shop', 'day', 'grp', 'desc']),                                          # [shop, day, grp, desc, q, n]
-         'hours': [['G', *r] for r in daily(giad, ['shop', 'day', 'hour'])],                             # [prod, shop, day, hour, q, n]
+         'hours': [['G', *r] for r in daily(giad, ['shop', 'day', 'hour'])] + [['R', *r] for r in daily(pre, ['shop', 'day', 'hour'])],                             # [prod, shop, day, hour, q, n]
          'models': [], 'dev_detail_from': None}
     # each sale line per salesperson (Nami 1 Dec: show model + time in the staff ranking): [emp, shop, day, 'HH:MM', 'D'|'G', label, q, n]
     sl = []
@@ -137,6 +156,8 @@ def _block(month, shops, last, names):
         sl += [[r.emp, r.shop, int(r.day), r.tm, 'D', (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2)] for r in x.itertuples()]
     g = giad[giad.emp != '']
     sl += [[r.emp, r.shop, int(r.day), r.tm, 'G', str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else r.desc, round(float(r.q), 2), round(float(r.n), 2)] for r in g.itertuples()]
+    x = pre[pre.emp != '']
+    sl += [[r.emp, r.shop, int(r.day), r.tm, 'R', str(r.desc).split(',', 2)[2] if str(r.desc).count(',') >= 2 else r.desc, round(float(r.q), 2), round(float(r.n), 2)] for r in x.itertuples()]
     fo = _forms(month, shops)
     b['has_forms'] = fo is not None
     b.update(post=[], tol=[], spost=[], stol=[], funnel=[], lost=[], pmix=[], flines=[])
@@ -187,7 +208,7 @@ def build():
     if mp is not None: names.update({r.emp: r.name for r in mp.itertuples() if isinstance(r.name, str)})
     cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
     prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
-    used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
+    used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spre'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     os.makedirs(OUT, exist_ok=True)
