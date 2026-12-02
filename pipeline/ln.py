@@ -310,8 +310,16 @@ def _monitor(month, shops, names):
                 lab = (r.ptype or 'Postpay') + (f' · แพ็กเกจ {r.rev:,.0f}' if r.rev else '') if r.kind == 'P' else ('True Online' + (' · ' + r.extra if r.extra else ''))
                 tl.append([_kday(y0, m, r.day), r.tm, r.kind, r.shop, r.emp, lab, 1.0, round(float(r.n), 2)])
     tl.sort(key=lambda r: (r[0], r[1]))
+    # sale closing from the forms (Nami 2 Dec 2026): every entry closed or not, repeated numbers once: [kind, shop, emp, k, closed, reason]
+    fc = []
+    for m in ms:
+        fo = _forms(m, shops)
+        if fo is None: continue
+        for r in fo[fo.dup == 0].itertuples():
+            rs = '' if r.closed else (str(r.reason).split(' – ')[0].strip() or 'ไม่ระบุ')
+            fc.append([r.kind, r.shop, r.emp, _kday(y0, m, r.day), int(r.closed), rs])
     sp = json.load(open(_p('ln_split.json'))) if os.path.exists(_p('ln_split.json')) else {}
-    return {'y0': y0, 'ds': ds, 'ss': ss, 'tgm': tg, 'itg': itg, 'tl': tl, 'split': sp, 'psrc': src}
+    return {'y0': y0, 'ds': ds, 'ss': ss, 'tgm': tg, 'itg': itg, 'tl': tl, 'split': sp, 'psrc': src, 'fc': fc}
 
 # ---------- Stock tab (Nami 2 Dec 2026): stock per shop x code, cover weeks vs the last 28 days, out-of-stock days and lost sales
 def _sprod(name):
@@ -463,7 +471,7 @@ def build():
     cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
     prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
     mon = _monitor(month, shops, names)
-    used = {r[2] for r in mon['ss']} | {r[4] for r in mon['tl'] if r[4]} | {e for v in mon['itg'].values() for e in v}
+    used = {r[2] for r in mon['ss']} | {r[4] for r in mon['tl'] if r[4]} | {r[2] for r in mon['fc'] if r[2]} | {e for v in mon['itg'].values() for e in v}
     used |= {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spre'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}

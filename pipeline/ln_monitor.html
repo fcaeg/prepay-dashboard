@@ -73,6 +73,15 @@ select, input[type=search] { font: inherit; font-size: 13.5px; color: var(--fg);
 .ach { font-size: 15px; font-weight: 700; }
 .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12.5px; margin: 8px 0 0; }
 .stats dt { color: var(--muted); } .stats dd { margin: 0; text-align: right; font-weight: 600; }
+.h3 { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.fcgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fcn { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+.fcn div { background: var(--soft); border-radius: 8px; padding: 6px 8px; }
+.fcn small { display: block; color: var(--muted); font-size: 11.5px; }
+.fcn b { font-size: 18px; }
+.rsn { display: grid; grid-template-columns: 1fr 110px 34px; gap: 4px 8px; align-items: center; font-size: 12.5px; margin-top: 6px; }
+.rsn .trk { height: 6px; background: var(--soft); border-radius: 3px; position: relative; }
+.rsn .trk b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--bad); opacity: .7; }
 .bar { position: relative; height: 8px; background: var(--soft); border-radius: 4px; margin: 8px 0 4px; }
 .bar > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
 .bar > i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg); opacity: .55; }
@@ -150,6 +159,12 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <div id="pOv">
     <div class="kgrid" id="kpis"></div>
 
+    <section class="card" id="fcCard">
+      <h2>การปิดการขาย Postpay · True Online</h2>
+      <p class="sub" id="fcSub"></p>
+      <div class="fcgrid" id="fc"></div>
+    </section>
+
     <section class="card" id="tlCard">
       <h2>Timeline วันนี้ · สาขาไหนขายอะไร เวลาไหน</h2>
       <p class="sub" id="tlSub"></p>
@@ -192,6 +207,11 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <h2>Productivity Per Staff</h2>
       <p class="sub" id="ppSub"></p>
       <div class="tblwrap"><table id="pp"></table></div>
+    </section>
+    <section class="card">
+      <h2>การปิดการขายรายพนักงาน · Postpay · True Online</h2>
+      <p class="sub" id="fsSub"></p>
+      <div class="tblwrap"><table id="fs"></table></div>
     </section>
     <section class="card">
       <h2>ผลงานรายพนักงาน เทียบเป้ารายบุคคล</h2>
@@ -544,7 +564,7 @@ function productivity(list) {
   $('ppSub').textContent = `${PERNAME[S.per]} · ${perLab()} (${days} วัน) · พนักงาน = คนที่มีเป้ารายบุคคล (ไฟล์ Individual Target) · ยอดเงินรวม = Postpay + Device + GIA + Prepay · จำนวนต่อคน = จำนวนชิ้น/เลขหมาย/Register ÷ พนักงาน`;
 }
 function staffTable() {
-  const list = staffList(); productivity(list);
+  const list = staffList(); productivity(list); closingStaff();
   const q = $('sfQ').value.trim().toLowerCase();
   let rows = list.filter(r => !q || (r.name + ' ' + r.e).toLowerCase().includes(q));
   const avg = rows.length ? rows.reduce((a, r) => a + r.rev, 0) / rows.length : 0;
@@ -568,6 +588,42 @@ function staffTable() {
   $('sf').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; S.sfSort = S.sfSort && S.sfSort[0] === k ? (S.sfSort[1] === -1 ? [k, 1] : null) : [k, -1]; staffTable(); });
   const ms = Object.keys(DATA.itg || {}).sort();
   $('sfSub').textContent = `${PERNAME[S.per]} · ${perLab()} · เป้ารายบุคคลจากไฟล์ Individual Target (Prepay จาก Individual Target Prepay) กระจายรายวันแบบเดียวกับสาขา · ข้อมูลรายพนักงานมีตั้งแต่ ${ms.length ? mLab(ms[0]) : '—'} · Postpay / True Online รายคนจากฟอร์ม · เทียบค่าเฉลี่ย = ยอดเงินรวม ÷ ค่าเฉลี่ยพนักงานในตาราง · คลิกหัวคอลัมน์เพื่อเรียง`;
+}
+
+// ---------- sale closing from the forms (Nami 2 Dec 2026): offered = every entry (repeated numbers once), closed / not closed, reasons
+// DATA.fc: [kind, shop, emp, k, closed, reason]
+const FCK = ['P', 'T'];
+function fcRows(ks, codes) { const kset = new Set(ks); return (DATA.fc || []).filter(r => kset.has(r[3]) && codes.has(r[1])); }
+const fcFrom = () => { const f = DATA.fc || []; return f.length ? Math.min(...f.map(r => r[3])) : null; };
+function fcAgg(rows) { const o = { of: rows.length, cl: 0, rs: {} }; for (const r of rows) { if (r[4]) o.cl++; else o.rs[r[5]] = (o.rs[r[5]] || 0) + 1; } o.lo = o.of - o.cl; o.cv = o.of ? o.cl / o.of : null; return o; }
+const fcCls = v => v == null ? '' : v >= .7 ? 'up' : v < .4 ? 'down' : '';
+function closingOv() {
+  const ks = periodDays(), codes = new Set(selShops().map(s => s.c)), rows = fcRows(ks, codes), f0 = fcFrom();
+  $('fcCard').hidden = !(DATA.fc || []).length; if (!(DATA.fc || []).length) return;
+  $('fcSub').textContent = `${PERNAME[S.per]} · ${perLab()} · จากฟอร์มที่พนักงานบันทึก (ทุกรายการที่เสนอขาย เบอร์ซ้ำนับครั้งเดียว) · มีข้อมูลตั้งแต่ ${f0 ? kLab(f0) : '—'}`;
+  $('fc').innerHTML = FCK.map(p => {
+    const a = fcAgg(rows.filter(r => r[0] === p)), rs = Object.entries(a.rs).sort((x, y) => y[1] - x[1]), mx = rs.length ? rs[0][1] : 1;
+    return `<div><h3 class="h3" style="margin:0"><span class="sw" style="background:${PR[p].color}"></span>${PR[p].name}</h3>
+      <div class="fcn"><div><small>เสนอขาย</small><b>${fmt(a.of)}</b></div><div><small>ปิดได้</small><b class="up">${fmt(a.cl)}</b></div><div><small>ปิดไม่ได้</small><b class="down">${fmt(a.lo)}</b></div><div><small>%ปิดการขาย</small><b class="${fcCls(a.cv)}">${pct(a.cv)}</b></div></div>
+      <div class="bar"><b style="width:${a.cv == null ? 0 : a.cv * 100}%;background:${PR[p].color}"></b></div>
+      ${a.lo ? `<div class="sub" style="margin:8px 0 0">สาเหตุที่ปิดการขายไม่ได้</div><div class="rsn">${rs.slice(0, 6).map(([k, n]) => `<span class="nm" title="${esc(k)}">${esc(k)}</span><span class="trk"><b style="width:${n / mx * 100}%"></b></span><span style="text-align:right">${fmt(n)}</span>`).join('')}</div>`
+        : `<div class="empty" style="padding:8px 0">${a.of ? 'ปิดการขายได้ทุกราย' : 'ไม่มีรายการเสนอขายในช่วงนี้'}</div>`}</div>`;
+  }).join('');
+}
+function closingStaff() {
+  const ks = periodDays(), codes = new Set(selShops().map(s => s.c)), rows = fcRows(ks, codes), f0 = fcFrom();
+  $('fsSub').textContent = `${PERNAME[S.per]} · ${perLab()} · จากฟอร์มที่พนักงานบันทึก (เบอร์ซ้ำนับครั้งเดียว) · มีข้อมูลตั้งแต่ ${f0 ? kLab(f0) : '—'} · เรียงตามจำนวนที่เสนอขาย`;
+  const em = new Map();
+  for (const r of rows) { const e = r[2] || '(ไม่ระบุ)'; if (!em.has(e)) em.set(e, { e, s: r[1], P: [], T: [] }); em.get(e)[r[0]].push(r); }
+  const list = [...em.values()].map(o => ({ ...o, P: fcAgg(o.P), T: fcAgg(o.T), all: fcAgg(o.P.concat(o.T)) })).sort((a, b) => b.all.of - a.all.of || b.all.cl - a.all.cl);
+  const cell = a => `<td class="sep">${a.of ? fmt(a.of) : '—'}</td><td class="up">${a.of ? fmt(a.cl) : '—'}</td><td class="down">${a.of ? fmt(a.lo) : '—'}</td><td class="${fcCls(a.cv)}">${pct(a.cv)}</td>`;
+  const top = a => { const r = Object.entries(a.rs).sort((x, y) => y[1] - x[1]).slice(0, 2); return r.length ? r.map(([k, n]) => `${esc(k)} (${n})`).join(', ') : '—'; };
+  let h = `<thead><tr class="grp"><th colspan="2"></th>${FCK.map(p => `<th colspan="4" class="sep" style="border-bottom-color:${PR[p].color}">${PR[p].name}</th>`).join('')}<th colspan="2" class="sep">รวม</th></tr><tr><th class="l">พนักงาน</th><th class="l">สาขา</th>` +
+    FCK.map(() => '<th class="sep">เสนอขาย</th><th>ปิดได้</th><th>ปิดไม่ได้</th><th>%ปิด</th>').join('') + '<th class="sep">%ปิด</th><th class="l">สาเหตุหลักที่ปิดไม่ได้</th></tr></thead><tbody>';
+  for (const o of list) h += `<tr><td><span class="nm" style="max-width:180px">${esc(DATA.names[o.e] || o.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(o.e)}</span></td><td class="l">${esc(shopName(o.s))}</td>${cell(o.P)}${cell(o.T)}<td class="sep ${fcCls(o.all.cv)}">${pct(o.all.cv)}</td><td class="l" style="color:var(--muted);white-space:normal;min-width:180px">${top(o.all)}</td></tr>`;
+  if (list.length) { const P = fcAgg(rows.filter(r => r[0] === 'P')), T = fcAgg(rows.filter(r => r[0] === 'T')), A = fcAgg(rows); h += `<tr class="tot"><td>รวม Lower North</td><td></td>${cell(P)}${cell(T)}<td class="sep">${pct(A.cv)}</td><td></td></tr>`; }
+  else h += `<tr><td colspan="12"><div class="empty">ไม่มีรายการเสนอขายในช่วงนี้</div></td></tr>`;
+  $('fs').innerHTML = h + '</tbody>';
 }
 
 
@@ -693,7 +749,7 @@ function render() {
   $('splitLab').textContent = splitName(kMonth(S.k));
   $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock';
   document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock');
-  if (S.tab === 'ov') { kpis(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); shopTable(); saleList(); }
+  if (S.tab === 'ov') { kpis(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); closingOv(); shopTable(); saleList(); }
   else if (S.tab === 'shop') shopCards();
   else if (S.tab === 'stock') stockTab();
   else staffTable();
