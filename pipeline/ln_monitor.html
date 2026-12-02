@@ -166,7 +166,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
     <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button></span></div>
   </header>
-  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="stock">Stock</button><button data-v="war">War Room</button></nav>
+  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="adm">Admin</button></nav>
 
   <div class="filters">
     <div class="fld nostk"><span>ช่วงเวลา</span><div class="seg" id="fPer"><button data-v="today" class="on">Today</button><button data-v="wow">WOW</button><button data-v="mtd">MTD</button><button data-v="ytd">YTD</button></div></div>
@@ -278,6 +278,9 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <p class="sub" id="warSub" style="margin-top:-4px"></p>
     <div id="war"></div>
   </div>
+
+  <!-- ===== Admin (Task Tracker) ===== -->
+  <div id="pAdm" hidden><div id="adm"></div></div>
 
   <footer id="foot"></footer>
 </div>
@@ -773,7 +776,7 @@ function stockItems() {
 
 // ---------- notes / footer
 function notes() {
-  if (S.tab === 'stock' || S.tab === 'war') { $('notes').innerHTML = ''; return; }
+  if (S.tab === 'stock' || S.tab === 'war' || S.tab === 'adm') { $('notes').innerHTML = ''; return; }
   const n = [], m = kMonth(S.k), tg = (DATA.tgm || {})[m] || {};
   const miss = PK.filter(p => !Object.values(tg).some(t => t[p])); if (miss.length) n.push(`ยังไม่มีเป้า ${miss.map(p => PR[p].name).join(', ')} ของเดือน ${mLab(m)}`);
   if (S.split === 'w' && !splitFor(m)) n.push('ยังไม่มีสัดส่วนเป้า 8779 — ใช้ Flat Rate แทน');
@@ -791,15 +794,168 @@ function header() {
     WOW = สัปดาห์ จ.–อา. ถึงวันที่เลือก เทียบวันเดียวกันของสัปดาห์ก่อน · MTD = 1 ถึงวันที่เลือก · YTD = 1 ม.ค. ถึงวันที่เลือก · สร้างหน้า ${BUILT}`;
 }
 
+// ---------- Admin (Nami 2 Dec 2026): open tasks of Lower North branches, read live from the Task Tracker sheet (same rules as /tracker/)
+const ADM = { sheet: '1309rgyaiWMWj-Xik2-4T3wWgizLMivLrwH2JTx08qCg', zone: 'Lower North', d: null, err: '', loading: false, at: null, open: new Set() };
+const aSod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const aIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function aDate(s) {
+  if (!s) return null; s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return new Date(+m[1], m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) { let y = +m[3]; if (y > 2400) y -= 543; return new Date(y, m[2] - 1, +m[1]); }
+  const d = new Date(s); return isNaN(d) ? null : aSod(d);
+}
+const aLeft = d => d ? Math.round((d - aSod(new Date())) / 864e5) : null;
+const aTh = d => d ? `${d.getDate()} ${TH[d.getMonth()]}` : '—';
+const aLinks = s => String(s || '').split(/\s+/).filter(u => /^https?:\/\//.test(u));
+const aHHMM = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+const aNorm = s => String(s || '').toLowerCase().replace(/[\s_\-]+/g, '');
+const aInit = s => String(s || '').split(/\s+/).map(w => w[0] || '').join('').toLowerCase();
+const aArea = b => (b.area || b.zone || '').trim();
+const aEXCL = /ลาออก|ลาคลอด|ลายาว|พักงาน|ไม่ใช่พนักงาน|resign/i;
+const aDOW = [['อา', 'อาทิตย์', 'sun'], ['จ', 'จันทร์', 'mon'], ['อ', 'อังคาร', 'tue'], ['พ', 'พุธ', 'wed'], ['พฤ', 'พฤหัส', 'thu'], ['ศ', 'ศุกร์', 'fri'], ['ส', 'เสาร์', 'sat']];
+const aDowOf = t => { t = t.trim().toLowerCase().replace(/\.$/, ''); return aDOW.findIndex(a => a.some(x => t === x || (x.length > 2 && t.startsWith(x)))); };
+function aDayMatch(spec, date) {   // same rule as the tracker's งานประจำ
+  const dow = date.getDay(), last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate(); spec = String(spec || '').trim();
+  if (/สิ้นเดือน|end of month/i.test(spec)) return date.getDate() === last;
+  const mm = spec.match(/วันที่\s*([\d,\s\-–]+)/);
+  if (mm) return mm[1].split(/[,\s]+/).filter(Boolean).some(x => { const r = x.split(/[-–]/).map(Number), dd = date.getDate(); return r.length === 2 ? dd >= r[0] && dd <= r[1] : (dd === r[0] || (r[0] > last && dd === last)); });
+  if (!spec || /ทุกวัน|every|daily|all/i.test(spec)) return true;
+  if (/จ\s*[-–]\s*ศ|weekday|วันทำการ/i.test(spec)) return dow >= 1 && dow <= 5;
+  if (/เสาร์\s*[-–]?\s*อาทิตย์|ส\s*[-–]\s*อา|weekend/i.test(spec)) return dow === 0 || dow === 6;
+  return spec.split(/[,\s/]+/).some(p => { const r = p.split(/[-–]/); if (r.length === 2) { const a = aDowOf(r[0]), b = aDowOf(r[1]); if (a < 0 || b < 0) return false; return a <= b ? dow >= a && dow <= b : dow >= a || dow <= b; } return aDowOf(p) === dow; });
+}
+function aCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c == '"') { if (text[i + 1] == '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c == '"') q = true; else if (c == ',') { row.push(f); f = ''; } else if (c == '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c != '\r') f += c; }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  const head = (rows.shift() || []).map(s => s.trim());
+  return rows.filter(r => r.some(v => v.trim() !== '')).map(r => Object.fromEntries(head.map((k, i) => [k, (r[i] || '').trim()])));
+}
+async function admLoad(force) {
+  if (ADM.loading || (ADM.d && !force)) return; ADM.loading = true; ADM.err = ''; if (S.tab === 'adm') admTab();
+  const tabs = { branches: ['Branches', 'code'], tasks: ['Tasks', 'task_id'], done: ['Done', 'task_id'], daily: ['Daily', 'title'], taskstaff: ['TaskStaff', 'task_id'] }, d = {};
+  try {
+    await Promise.all(Object.entries(tabs).map(async ([k, [tab, key]]) => {
+      const r = await fetch(`https://docs.google.com/spreadsheets/d/${ADM.sheet}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`);
+      if (!r.ok) throw new Error(tab); const rows = aCSV(await r.text());
+      d[k] = rows.length && !(key in rows[0]) ? [] : rows;   // a missing tab returns the first tab instead
+    }));
+    ADM.d = d; ADM.at = new Date();
+  } catch (e) { ADM.err = 'โหลดข้อมูลจาก Task Tracker ไม่ได้ (' + e.message + ') ลองกดรีเฟรชอีกครั้ง'; }
+  ADM.loading = false; if (S.tab === 'adm') admTab();
+}
+function admModel() {
+  const d = ADM.d, today = aSod(new Date()), tIso = aIso(today), shopT = Object.fromEntries(DATA.shops.map(s => [s.c, s.type]));
+  const allBr = d.branches.filter(b => b.code), bAll = Object.fromEntries(allBr.map(b => [b.code, b]));
+  const br = allBr.filter(b => aArea(b) === ADM.zone && (!S.type || shopT[b.code] === S.type) && (!S.shop || b.code === S.shop));
+  const bmap = Object.fromEntries(br.map(b => [b.code, b]));
+  const targets = t => { const raw = (t.branches || '').trim(); if (!raw || /^(all|ทุกสาขา)$/i.test(raw)) return allBr; const set = new Set();
+    raw.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).forEach(tok => { const n = aNorm(tok), ar = allBr.filter(b => aNorm(aArea(b)) === n || aInit(aArea(b)) === n);
+      if (ar.length) ar.forEach(b => set.add(b.code)); else tok.split(/\s+/).forEach(c => { if (bAll[c.toUpperCase()]) set.add(c.toUpperCase()); else if (bAll[c]) set.add(c); }); });
+    return allBr.filter(b => set.has(b.code)); };
+  const stOf = x => /partial|บางส่วน/i.test(x.status || '') ? 'partial' : 'done';
+  const done = {}; d.done.forEach(x => done[x.task_id + '|' + x.branch_code] = stOf(x));
+  const staffBy = {}; d.taskstaff.forEach(x => { if (!x.task_id || !x.name) return; ((staffBy[x.task_id] = staffBy[x.task_id] || {})[x.branch_code] = staffBy[x.task_id][x.branch_code] || []).push({ done: /^y/i.test(x.done || ''), excl: aEXCL.test(x.feedback || ''), name: x.name }); });
+  const staffSt = l0 => { const l = l0.filter(x => !x.excl), n = l.filter(x => x.done).length; return n === l.length ? 'done' : n ? 'partial' : 'pending'; };
+  const per = (t, id, stF) => { const tr = String(t.tracked_branches || '').split(/[,\s]+/).filter(Boolean), sb = staffBy[id];
+    if (sb) return br.filter(b => sb[b.code]).map(b => ({ b, st: staffSt(sb[b.code]), left: sb[b.code].filter(x => !x.excl && !x.done).map(x => x.name) }));
+    return targets(t).filter(b => bmap[b.code] && (!tr.length || tr.includes(b.code))).map(b => ({ b, st: stF(b.code) || 'pending' })); };
+  const tasks = d.tasks.filter(t => t.task_id).map(t => { const due = aDate(t.due), p = per(t, t.task_id, c => done[t.task_id + '|' + c]), pend = p.filter(x => x.st !== 'done'), dl = aLeft(due);
+    return { id: t.task_id, title: t.title, link: t.link, detail: t.detail, due, dl, per: p, pend, done: p.length - pend.length, kind: pend.length ? dl == null ? 'nodue' : dl < 0 ? 'late' : dl <= 1 ? 'soon' : 'open' : 'ok' };
+  }).filter(t => t.per.length).sort((a, b) => ['late', 'soon', 'open', 'nodue', 'ok'].indexOf(a.kind) - ['late', 'soon', 'open', 'nodue', 'ok'].indexOf(b.kind) || (a.due || 9e15) - (b.due || 9e15));
+  const daily = d.daily.filter(x => x.title && !/^(n|no|ไม่|0|false)$/i.test(String(x.active || '').trim()) && aDayMatch(x.days, today)).map(x => {
+    const st = {}; d.done.forEach(r => { if (r.task_id === x.daily_id && String(r.updated || '').slice(0, 10) === tIso) st[r.branch_code] = stOf(r); });
+    const flag = String(x.auto_check || '').trim(), auto = /^(y|yes|✓|true|1|ใช่)$/i.test(flag) || (!flag && String(x.check_tab || '').trim() !== '') || !!staffBy[x.daily_id];
+    const p = per(x, x.daily_id, c => st[c]), pend = p.filter(y => y.st !== 'done'), dl = aHHMM(x.deadline), now = new Date();
+    const late = !!dl && now.getHours() * 60 + now.getMinutes() > +dl.slice(0, 2) * 60 + +dl.slice(3);
+    return { id: x.daily_id, title: x.title, link: x.link, freq: x.frequency || 'Daily', deadline: dl, late, auto, per: p, pend, done: p.length - pend.length };
+  }).filter(x => x.per.length).sort((a, b) => (a.deadline || '99').localeCompare(b.deadline || '99'));
+  return { br, tasks, daily };
+}
+function admBadge(t) {
+  if (t.kind === 'ok') return '<span class="pill ok">ครบทุกสาขา</span>';
+  if (t.dl == null) return '<span class="pill na">ไม่ระบุ Due</span>';
+  if (t.dl < 0) return `<span class="pill bad">เลยกำหนด ${-t.dl} วัน</span>`;
+  return t.dl === 0 ? '<span class="pill warn">ครบกำหนดวันนี้</span>' : t.dl === 1 ? '<span class="pill warn">ครบกำหนดพรุ่งนี้</span>' : `<span class="pill na">อีก ${t.dl} วัน</span>`;
+}
+function admTab() {
+  const box = $('adm');
+  const head = `<p class="sub" style="margin:-4px 0 10px">ข้อมูลสดจาก <a href="../tracker/" target="_blank" rel="noopener">Task Tracker</a> (เฉพาะสาขา Lower North ตามตัวกรองด้านบน)${ADM.at ? ` · โหลดเมื่อ ${String(ADM.at.getHours()).padStart(2, '0')}:${String(ADM.at.getMinutes()).padStart(2, '0')} น.` : ''} <button class="btn" id="admRe" style="margin-left:6px">${ADM.loading ? 'กำลังโหลด…' : '↻ รีเฟรช'}</button> <button class="btn line" id="admMsg">💬 ข้อความตามงาน LINE</button></p>`;
+  if (!ADM.d) { box.innerHTML = head + `<section class="card"><div class="empty">${ADM.err ? esc(ADM.err) : 'กำลังโหลดงานจาก Task Tracker…'}</div></section>`; admWire(); if (!ADM.loading && !ADM.err) admLoad(); return; }
+  const M = admModel(), open = M.tasks.filter(t => t.kind !== 'ok');
+  const kpi = (v, l, c) => `<section class="card" style="margin:0"><div style="font-size:26px;font-weight:700;${c ? `color:var(--${c})` : ''}">${v}</div><div class="sub" style="margin:0">${l}</div></section>`;
+  const dPend = M.daily.filter(x => x.auto).reduce((a, x) => a + x.pend.length, 0);
+  let h = head + (ADM.err ? `<div class="note">${esc(ADM.err)}</div>` : '') + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px">
+    ${kpi(open.length, 'งานที่ยังค้าง')}${kpi(open.filter(t => t.kind === 'late').length, 'เลยกำหนด', 'bad')}${kpi(open.filter(t => t.kind === 'soon').length, 'ครบกำหนดวันนี้ / พรุ่งนี้', 'warn')}${kpi(M.daily.length ? dPend : '—', `งานประจำวันนี้ที่สาขายังไม่ส่ง (${M.daily.length} งาน)`, dPend ? 'warn' : '')}</div>`;
+  // by branch
+  const rows = M.br.map(b => { const ts = open.filter(t => t.pend.some(x => x.b.code === b.code)), ds = M.daily.filter(x => x.auto && x.pend.some(y => y.b.code === b.code));
+    return { b, ts, ds, late: ts.filter(t => t.kind === 'late').length, soon: ts.filter(t => t.kind === 'soon').length }; })
+    .sort((a, b) => b.late - a.late || b.ts.length - a.ts.length || b.ds.length - a.ds.length);
+  const chip = t => `<span class="chip${t.kind === 'late' ? ' z' : ''}" title="${esc(t.title)}" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom">${esc(t.id)} ${esc(t.title)}</span>`;
+  h += `<section class="card"><h2>งานค้างรายสาขา</h2><p class="sub">เรียงสาขาที่มีงานเลยกำหนดมากสุดก่อน · คลิกสาขาเพื่อกรองทั้งหน้า</p><div class="tblwrap"><table id="admBr"><thead><tr><th class="l">สาขา</th><th>งานค้าง</th><th>เลยกำหนด</th><th>ใกล้ครบ</th><th>งานประจำวันนี้</th><th class="l">งานที่ยังไม่ส่ง</th></tr></thead><tbody>${rows.map(r => `<tr class="click${r.b.code === S.shop ? ' sel' : ''}" data-c="${r.b.code}"><td><span class="nm" title="${esc(r.b.name)}">${esc(short(r.b.name))}</span></td><td>${r.ts.length || '<span class="up">✓</span>'}</td><td>${r.late ? `<span class="pill bad">${r.late}</span>` : '—'}</td><td>${r.soon ? `<span class="pill warn">${r.soon}</span>` : '—'}</td><td>${r.ds.length ? `<span class="pill warn">${r.ds.length}</span>` : '—'}</td><td class="l" style="white-space:normal;min-width:340px">${r.ts.map(chip).join(' ')}</td></tr>`).join('') || '<tr><td colspan="6"><div class="empty">ไม่มีสาขาตามตัวกรอง</div></td></tr>'}</tbody></table></div></section>`;
+  // open tasks
+  const prog = t => { const p = t.per.length ? t.done / t.per.length : 1; return `<div style="display:flex;align-items:center;gap:8px;min-width:150px"><div style="flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden"><div style="width:${p * 100}%;height:100%;background:var(--${p >= 1 ? 'ok' : t.kind === 'late' ? 'bad' : 'accent'})"></div></div><span style="font-size:12px;color:var(--muted)">${t.done}/${t.per.length}</span></div>`; };
+  const card = (t, dly) => { const isO = ADM.open.has(t.id);
+    return `<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px${t.kind === 'late' ? ';border-left:4px solid var(--bad)' : t.kind === 'soon' || (dly && t.late && t.pend.length) ? ';border-left:4px solid var(--warn)' : ''}">
+      <div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center"><b style="flex:1 1 260px">${esc(t.title)}</b>${dly ? `${t.deadline ? `<span class="pill ${t.late && t.pend.length ? 'bad' : 'na'}">⏰ ${t.late && t.pend.length ? 'เลยเวลา ' : 'ภายใน '}${t.deadline} น.</span>` : ''}${t.auto ? '' : '<span class="pill na">ไม่ได้ตรวจอัตโนมัติ</span>'}` : `${t.due ? `<span class="pill na">Due ${aTh(t.due)}</span>` : ''}${admBadge(t)}`}${prog(t)}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">${t.pend.length && (!dly || t.auto) ? `<span class="sub" style="margin:0">ยังไม่ส่ง:</span> ${t.pend.map(x => `<span class="chip${x.st === 'partial' ? '' : ' z'}" title="${esc((x.left || []).join(', '))}">${esc(short(x.b.name))}${x.st === 'partial' ? ' (บางส่วน)' : ''}</span>`).join(' ')}` : ''}
+        <span style="margin-left:auto;display:flex;gap:6px">${aLinks(t.link).slice(0, 2).map(u => `<a class="btn" style="text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">เปิดงาน</a>`).join('')}${t.pend.length && (!dly || t.auto) ? `<button class="btn" data-msg="${esc(t.id)}">💬 ตามงานนี้</button>` : ''}</span></div></div>`; };
+  h += `<section class="card"><h2>งานที่สั่งสาขา <span style="font-weight:400;color:var(--muted);font-size:13px">${open.length} งานค้าง · ${M.tasks.length - open.length} งานครบแล้ว</span></h2>${M.tasks.map(t => t.kind === 'ok' ? '' : card(t)).join('') || '<div class="empty">ไม่มีงานค้าง 🎉</div>'}
+    ${M.tasks.length > open.length ? `<details style="margin-top:6px"><summary class="sub" style="cursor:pointer">งานที่ครบทุกสาขาแล้ว (${M.tasks.length - open.length})</summary>${M.tasks.filter(t => t.kind === 'ok').map(t => card(t)).join('')}</details>` : ''}</section>`;
+  h += `<section class="card"><h2>งานประจำวันนี้</h2>${M.daily.map(x => card(x, true)).join('') || '<div class="empty">วันนี้ไม่มีงานประจำ</div>'}</section>`;
+  box.innerHTML = h; ADM.M = M; admWire();
+  box.querySelectorAll('#admBr tr[data-c]').forEach(tr => tr.onclick = () => { S.shop = S.shop === tr.dataset.c ? '' : tr.dataset.c; fillShops(); save(); render(); });
+  box.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => { const id = b.dataset.msg; admLine(admTaskMsg(M.tasks.find(t => t.id === id) || M.daily.find(t => t.id === id)), 'ข้อความตามงานนี้ · แก้ข้อความได้ก่อนส่ง'); });
+}
+function admWire() {
+  if ($('admRe')) $('admRe').onclick = () => admLoad(true);
+  if ($('admMsg')) $('admMsg').onclick = () => { if (ADM.M) admLine(admMsgAll(ADM.M), 'สรุปงานค้างรายสาขา · สาขาตามตัวกรองด้านบน · แก้ข้อความได้ก่อนส่ง'); };
+}
+const aWhen = t => t.dl == null ? '' : t.dl < 0 ? `เลยกำหนด ${-t.dl} วัน` : t.dl === 0 ? 'ครบกำหนดวันนี้' : t.dl === 1 ? 'ครบกำหนดพรุ่งนี้' : `Due ${aTh(t.due)}`;
+function admTaskMsg(t) {
+  const dly = !('dl' in t);
+  return `📌 ติดตามงาน: ${t.title}\n${dly ? (t.deadline ? `⏰ งานประจำวันนี้ ภายใน ${t.deadline} น.` : '📅 งานประจำวันนี้') : aWhen(t) + (t.due && t.dl < 2 ? ` (Due ${aTh(t.due)})` : '')}\nยังไม่ส่ง ${t.pend.length}/${t.per.length} สาขา:\n` +
+    t.pend.map(x => `• ${short(x.b.name)}${x.st === 'partial' ? ' (ทำบางส่วน' + (x.left && x.left.length ? ' ค้าง ' + x.left.join(', ') : '') + ')' : ''}`).join('\n') +
+    (aLinks(t.link).length ? `\n\n🔗 ${aLinks(t.link).join('\n🔗 ')}` : '') + '\n\nรบกวนดำเนินการด้วยครับ 🙏';
+}
+function admMsgAll(M) {
+  const today = new Date(), open = M.tasks.filter(t => t.kind !== 'ok'), dl = M.daily.filter(x => x.auto);
+  let out = `📋 สรุปงานค้าง Lower North ${today.getDate()} ${TH[today.getMonth()]} ${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')} น.\n`;
+  const bs = M.br.map(b => ({ b, ts: open.filter(t => t.pend.some(x => x.b.code === b.code)), ds: dl.filter(x => x.pend.some(y => y.b.code === b.code)) })).filter(r => r.ts.length || r.ds.length)
+    .sort((a, b) => b.ts.filter(t => t.kind === 'late').length - a.ts.filter(t => t.kind === 'late').length || b.ts.length + b.ds.length - a.ts.length - a.ds.length);
+  if (!bs.length) return out + '\n✅ ทุกสาขาส่งงานครบแล้ว ขอบคุณทุกคนครับ 🙏';
+  out += `ค้าง ${bs.length}/${M.br.length} สาขา · งานเลยกำหนด ${open.filter(t => t.kind === 'late').length} งาน\n`;
+  // a task no selected branch has sent yet is listed once, not under every branch
+  const icon = t => t.kind === 'late' ? '🔴' : t.kind === 'soon' ? '🟠' : '⚪', n = M.br.length;
+  const allT = n > 1 ? open.filter(t => t.pend.length === t.per.length && t.per.length === n) : [], allD = n > 1 ? dl.filter(x => x.pend.length === x.per.length && x.per.length === n) : [];
+  if (allT.length || allD.length) out += `\n📢 ทุกสาขายังไม่ส่ง\n` + allT.map(t => `${icon(t)} ${t.title}${aWhen(t) ? ' · ' + aWhen(t) : ''}`).concat(allD.map(x => `📅 ${x.title}${x.deadline ? ' · ภายใน ' + x.deadline + ' น.' : ''}`)).join('\n') + '\n';
+  for (const r of bs) {
+    r.ts = r.ts.filter(t => !allT.includes(t)); r.ds = r.ds.filter(x => !allD.includes(x)); if (!r.ts.length && !r.ds.length) continue;
+    out += `\n🏪 ${short(r.b.name)} (${r.ts.length + r.ds.length} งาน)\n`;
+    out += r.ts.map(t => `${t.kind === 'late' ? '🔴' : t.kind === 'soon' ? '🟠' : '⚪'} ${t.title}${aWhen(t) ? ' · ' + aWhen(t) : ''}${t.pend.find(x => x.b.code === r.b.code).st === 'partial' ? ' (ทำบางส่วน)' : ''}`).join('\n') + (r.ts.length && r.ds.length ? '\n' : '');
+    out += r.ds.map(x => `📅 ${x.title}${x.deadline ? ' · ภายใน ' + x.deadline + ' น.' : ''}`).join('\n') + '\n';
+  }
+  const links = open.filter(t => aLinks(t.link).length && t.pend.some(x => bs.some(r => r.b.code === x.b.code)));
+  if (links.length) out += '\nลิงก์งาน:\n' + links.map(t => `• ${t.title.slice(0, 40)}${t.title.length > 40 ? '…' : ''}\n  ${aLinks(t.link)[0]}`).join('\n') + '\n';
+  return out + '\nรบกวนสาขาที่ยังค้างดำเนินการด้วยครับ 🙏';
+}
+function admLine(t, sub) {
+  $('lineTxt').value = t; $('lineSub').textContent = sub; $('lineImg').hidden = true; $('lineBox').querySelector('h2').textContent = 'ข้อความตามงาน LINE';
+  $('lineSend').href = 'https://line.me/R/share?text=' + encodeURIComponent(t); $('lineBox').hidden = false;
+}
+
 function render() {
   hideTip(); TC.clear(); notes();
   $('splitLab').textContent = splitName(kMonth(S.k));
-  $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war';
-  document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war');
+  $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pAdm').hidden = S.tab !== 'adm';
+  document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'adm');
   if (S.tab === 'ov') { kpis(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); closingOv(); shopTable(); saleList(); }
   else if (S.tab === 'shop') shopCards();
   else if (S.tab === 'stock') stockTab();
   else if (S.tab === 'war') warTab();
+  else if (S.tab === 'adm') admTab();
   else staffTable();
 }
 // ---------- War Room (Nami 2 Dec 2026): focus boards from the uploaded 'War Room' file (state/ln_warroom.json)
@@ -1188,7 +1344,7 @@ async function onePage() {
 
 function segs(id, fn) { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); trackPanel(); }; }
 segs('fTrk', v => { S.trk = v; }); segs('fTrkBy', v => { S.trkBy = v; S.trkSort = null; }); segs('fTrkRes', v => { S.trkRes = v; });
-$('lineBtn').onclick = () => { $('lineSub').textContent = sync() + ' · สาขาตามตัวกรองด้านบน · แก้ข้อความได้ก่อนส่ง'; openLine(); };
+$('lineBtn').onclick = () => { $('lineImg').hidden = false; $('lineBox').querySelector('h2').textContent = 'สรุปยอดส่ง LINE'; $('lineSub').textContent = sync() + ' · สาขาตามตัวกรองด้านบน · แก้ข้อความได้ก่อนส่ง'; openLine(); };
 $('lineImg').onclick = () => lineImage(true);
 $('lineClose').onclick = () => { $('lineBox').hidden = true; };
 $('lineBox').onclick = e => { if (e.target.id === 'lineBox') $('lineBox').hidden = true; };
