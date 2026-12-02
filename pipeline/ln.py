@@ -313,6 +313,94 @@ def _monitor(month, shops, names):
     sp = json.load(open(_p('ln_split.json'))) if os.path.exists(_p('ln_split.json')) else {}
     return {'y0': y0, 'ds': ds, 'ss': ss, 'tgm': tg, 'itg': itg, 'tl': tl, 'split': sp, 'psrc': src}
 
+# ---------- Stock tab (Nami 2 Dec 2026): stock per shop x code, cover weeks vs the last 28 days, out-of-stock days and lost sales
+def _sprod(name):
+    import perf, gia
+    n = str(name).strip(); p = [x.strip().upper() for x in n.split(',')]
+    if 'DEMO' in p: return None
+    if p[0] == 'SIM' and len(p) > 1 and p[1] == 'PRE': return 'R'
+    if perf.is_device(n): return 'D'
+    if gia.group(n): return 'G'
+    return None
+
+def add_stock(st, asof):
+    """every stock_balance_report -> state/ln_stock_hist.csv.gz [asof, shop, code, name, prod, qty] (MAIN_STOCK, no DEMO, Lower North shops; 120 days kept)"""
+    import perf
+    sh = perf.shops()
+    if not sh or not asof: return
+    pn = 'PRODUCT_NAME' if 'PRODUCT_NAME' in st else 'PN'
+    k = st[st.SHOP_CODE.astype(str).str.strip().isin(sh)].copy()
+    if 'LOCATION_NAME' in k: k = k[k.LOCATION_NAME.astype(str).str.strip().str.upper() == 'MAIN_STOCK']
+    k['name'] = k[pn].astype(str).str.strip(); k['prod'] = k.name.map(_sprod); k = k[k['prod'].notna()]
+    k['qty'] = pd.to_numeric(k.AMOUNT, errors='coerce').fillna(1) if 'AMOUNT' in k else 1.0
+    k['shop'] = k.SHOP_CODE.astype(str).str.strip(); k['code'] = k.PRODUCT_CODE.astype(str).str.strip()
+    snap = k.groupby(['shop', 'code', 'name', 'prod'], as_index=False).qty.sum(); snap.insert(0, 'asof', asof)
+    h = _load('ln_stock_hist.csv.gz')
+    out = pd.concat([h[h['asof'] != asof], snap.astype(str)]) if h is not None else snap.astype(str)
+    cut = (pd.Timestamp(asof[:10]) - pd.Timedelta(days=120)).strftime('%Y-%m-%d')
+    out[out['asof'].str[:10] >= cut].sort_values(['asof', 'shop', 'code']).to_csv(_p('ln_stock_hist.csv.gz'), index=False, compression='gzip')
+    print(f'ln: stock {asof}: {len(snap)} shop x code · units', snap.groupby('prod').qty.sum().to_dict())
+
+def _code_sales(months, shops):
+    """sale lines per shop x code x date (Device ln_dev, GIA gia_sales, Prepay sim): DataFrame [shop, code, name, prod, date, q, n]"""
+    out = []
+    for m in months:
+        for fn, prod in ((f'ln_dev_{m}.csv.gz', 'D'), (f'gia_sales_{m}.csv.gz', 'G'), (f'sim_{m}.csv.gz', 'R')):
+            s = _load(fn)
+            if s is None or not len(s): continue
+            s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce'); s = s[bd.notna()]; bd = bd[bd.notna()]
+            net = _num(s.NET_AMOUNT)
+            if prod == 'R':
+                q = s.ORDER_STATUS.map({'Payment': 1, 'CreditNote': -1}).fillna(0).astype(float); net = net * q
+            else: q = _num(s.QTY)
+            if prod == 'G': keep = s.DESCRIPTION.map(_sprod) == 'G'; s, bd, q, net = s[keep], bd[keep], q[keep], net[keep]
+            out.append(pd.DataFrame({'shop': s.SHOP_CODE, 'code': s.PRODUCT_CODE.astype(str).str.strip(), 'name': s.DESCRIPTION.fillna(''), 'prod': prod,
+                                     'date': bd.dt.normalize(), 'q': q.astype(float), 'n': net}))
+    return pd.concat(out) if out else pd.DataFrame(columns=['shop', 'code', 'name', 'prod', 'date', 'q', 'n'])
+
+def _stock_view(y0, last_date, shops):
+    h = _load('ln_stock_hist.csv.gz')
+    if h is None or not len(h): return None
+    h['qty'] = _num(h.qty); snaps = sorted(h['asof'].unique()); cur = snaps[-1]
+    end = pd.Timestamp(last_date); start28 = end - pd.Timedelta(days=27)
+    ms = sorted({d.strftime('%Y-%m') for d in pd.date_range(end - pd.Timedelta(days=120), end, freq='D')})
+    sl = _code_sales(ms, shops); sl = sl[sl.date <= end]
+    k = lambda d: (pd.Timestamp(d).normalize() - pd.Timestamp(y0, 1, 1)).days + 1
+    now = h[h['asof'] == cur].set_index(['shop', 'code'])
+    seen = h[h.qty > 0].groupby(['shop', 'code'])['asof'].max()
+    names = {**{(r.shop, r.code): (r.name, r.prod) for r in h.itertuples()}, **{(r.shop, r.code): (r.name, r.prod) for r in sl.drop_duplicates(['shop', 'code']).itertuples()}}
+    recent_h = set(h[h['asof'].str[:10] >= (end - pd.Timedelta(days=45)).strftime('%Y-%m-%d')].set_index(['shop', 'code']).index)
+    g = sl.groupby(['shop', 'code'])
+    items = []
+    keys = set(now.index) | set(sl[sl.date >= end - pd.Timedelta(days=55)].set_index(['shop', 'code']).index) | recent_h
+    first_sale = sl.groupby('prod').date.min().to_dict()
+    for key in keys:
+        name, prod = names.get(key, ('', None))
+        if not prod: continue
+        stock = float(now.qty.get(key, 0)) if key in now.index else 0.0
+        x = g.get_group(key) if key in g.groups else sl.iloc[0:0]
+        w = x[x.date >= start28]; s28q, s28n = float(w.q.sum()), float(w.n.sum())
+        pos = x[x.q > 0]; last_sale = pos.date.max() if len(pos) else None
+        ls = seen.get(key); last_seen = pd.Timestamp(ls[:10]) if isinstance(ls, str) else None
+        oos = None; lost_q = lost_n = 0.0; rate = price = 0.0
+        if stock <= 0:
+            c = [d for d in (last_sale, last_seen) if d is not None]
+            if c:
+                oos = max(c)
+                base = x[(x.date > oos - pd.Timedelta(days=28)) & (x.date <= oos)]
+                rate = max(0.0, float(base.q.sum())) / 28  # units per day over the 28 days before the stock ran out (conservative where history is shorter)
+                bq = float(base.q.sum()); price = float(base.n.sum()) / bq if bq > 0 else (float(pos.n.sum()) / float(pos.q.sum()) if len(pos) and pos.q.sum() > 0 else 0.0)
+                days = min(28, max(0, (end - oos).days)); lost_q = rate * days; lost_n = lost_q * price  # counted for at most 28 days (older gaps are usually ended models)
+        items.append([key[0], prod, key[1], _slabel(name, prod), stock, round(s28q, 2), round(s28n, 2), k(last_sale) if last_sale is not None else None,
+                      k(last_seen) if last_seen is not None else None, k(oos) if oos is not None else None, round(lost_q, 2), round(lost_n, 2), round(price, 2)])
+    return {'asof': cur, 'snaps': snaps, 'items': items, 'sales_from': {p: k(d) for p, d in first_sale.items()}}
+
+def _slabel(name, prod):
+    p = [x.strip() for x in str(name).split(',')]
+    if prod == 'R': return ' '.join(p[2:]) or name
+    if prod == 'G': return ' '.join(p[1:]) or name
+    return ' '.join(p[1:]) or name
+
 def build():
     t = _load('perf_targets.csv')
     if t is None: print('ln: no target file yet - skipped'); return
@@ -332,6 +420,8 @@ def build():
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     data.update(mon)
+    try: data['stk'] = _stock_view(mon['y0'], asof[:10] or month + '-01', shops)
+    except Exception as e: print('ln: stock view skipped', repr(e)); data['stk'] = None
     os.makedirs(OUT, exist_ok=True)
     json.dump(data, open(os.path.join(OUT, 'ln_data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'ln: built {month} as of {asof}: {len(shops)} shops · Device MTD {dev.n.sum():,.0f} ({dev.q.sum():,.0f} units) · GIA MTD {giad.n.sum():,.0f} · '
