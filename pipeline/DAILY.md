@@ -198,3 +198,10 @@ page `pipeline/perf_page.html` → `performance/index.html` (perf_page.py, built
 ## Stock + Prepay on the Performance page (14 Nov 2026)
 - Stock: update.merge_stock → perf.set_stock (same stock_balance_report as the Prepay Dashboard, every update) → state/perf_stock.csv (our shops, Device / GIA, qty by location). Labels from perf_items.csv (PRODUCT_CODE → model / brand / category, written by merge_allprod). Shown in the best-seller panels (stock พร้อมขาย = MAIN_STOCK without DEMO, days cover).
 - Prepay is the 6th Sale / Staff axis: target targets_all.csv (PRE), individual ind_targets.csv (pu / pn), actual sim_<month>.csv.gz (Payment +1 / CreditNote -1) - all from the Prepay Dashboard state, so it updates with every sales / target file.
+
+## Lower North Sale Monitoring (https://fcaeg.github.io/prepay-dashboard/ln/) — Nami, 2 Dec 2026
+- `pipeline/ln_monitor.html` + `out/ln_data.json` (keys y0, ds, ss, tgm, itg, tl, split) → `ln/index.html`; the earlier page (LINE summary, One Page, Tracking) is `pipeline/ln_page.html` → `ln/v1/index.html`. Both built by `ln_page.py`.
+- Tabs: ภาพรวม (Today default / WOW / MTD / YTD; Today = timeline per shop, other periods = %ACH heatmap), รายสาขา, รายพนักงาน (+ Productivity Per Staff). Product order Postpay, Device, GIA, True Online, Prepay; shop groups Matching Shop, Dtac Hall, Non Matching, Coco; %ACH 2 decimals.
+- Daily target: 8779 (8-7-7-rest days; 30-day month = 8778) with per-product bucket shares from `state/ln_split.json`, or Flat Rate. Shares come from Nami's `Summary_877X <Mon>.xlsx` (sheet per product, AVG column): Drive name containing 877X, or `python3 -I pipeline/update.py --ln-split <xlsx>`.
+- Normal = fixed daily target. Rollover = (month target − actual before the first day of the period) spread over the remaining days by the same weights.
+- YTD history: Device perf_dev / perf_allprod (Jul on), GIA gia_sales, Prepay sim, Postpay / True Online = forms (Dec 2026 on) else perf_post / perf_tol. %ACH counts only days whose month has a target.

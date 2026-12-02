@@ -19,8 +19,8 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ST = os.path.join(HERE, 'state'); OUT = os.path.join(HERE, 'out')
 FMT = '%m/%d/%Y %I:%M:%S %p'
-TYPE = {'matching': 'Matching Shop', 'non_matching': 'Non Matching Shop', 'HALL': 'DTAC Hall', 'COCO': 'DTAC COCO'}
-TYPE_ORDER = ['Matching Shop', 'Non Matching Shop', 'DTAC Hall', 'DTAC COCO']
+TYPE = {'matching': 'Matching Shop', 'non_matching': 'Non Matching', 'HALL': 'Dtac Hall', 'COCO': 'Coco'}
+TYPE_ORDER = ['Matching Shop', 'Dtac Hall', 'Non Matching', 'Coco']  # Nami, 2 Dec 2026
 KEEP = ['key', 'BILL_DATE', 'SHOP_CODE', 'PRODUCT_CODE', 'DESCRIPTION', 'QTY', 'NET_AMOUNT', 'SALE_CODE', 'SALE_NAME']
 DEDUP = ['SHOP_CODE', 'ORDER_ID', 'BILL_NO', 'PRODUCT_CODE', 'SERIAL', 'ORDER_STATUS', 'NET_AMOUNT', 'BILL_DATE']
 
@@ -195,6 +195,118 @@ def _forms(month, shops):
     f['q'] = ((f.closed == 1) & (f.dup == 0)).astype(float); f['n'] = f.rev.where(f.q == 1, 0.0)
     return f
 
+# ---------- Lower North Sale Monitoring (new /ln/ page, Nami 2 Dec 2026): whole-year daily series, targets, 8779 split, staff, sale lines
+SPLIT_SHEETS = {'P': 'POST', 'D': 'Device', 'G': 'GIA', 'T': 'TOL', 'R': 'PREPAID'}
+MONS3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+def merge_split(xlsx, month=None):
+    """'Summary_877X <Mon>' xlsx: one sheet per product, rows = week buckets 8 / 7 / 7 / 9 days, column AVG (3-month average Net) ->
+    state/ln_split.json {month: {P/D/G/T/R: [w1, w2, w3, w4]}} (shares of the month target per bucket; the page uses the latest month <= the one shown)"""
+    import re
+    x = pd.read_excel(xlsx, sheet_name=None, header=None)
+    if month is None:
+        m = re.search(r'(?<![a-z])(' + '|'.join(MONS3) + r')(?![a-z])', os.path.basename(xlsx).lower())
+        now = datetime.date.today(); mo = MONS3.index(m.group(1)) + 1 if m else now.month
+        month = f'{now.year + (mo < now.month - 6)}-{mo:02d}'
+    out = {}
+    for k, sh in SPLIT_SHEETS.items():
+        d = x.get(sh)
+        if d is None: continue
+        hdr = next(i for i in range(len(d)) if 'AVG' in [str(v).strip() for v in d.iloc[i]])
+        col = [str(v).strip() for v in d.iloc[hdr]].index('AVG')
+        v = [float(d.iloc[hdr + 1 + i, col]) for i in range(4)]; t = sum(v)
+        out[k] = [round(a / t, 6) for a in v]
+    allx = json.load(open(_p('ln_split.json'))) if os.path.exists(_p('ln_split.json')) else {}
+    allx[month] = out; json.dump(allx, open(_p('ln_split.json'), 'w'), indent=1)
+    print(f'ln: 8779 split {month}: ' + ' · '.join(f'{k} ' + '/'.join(f'{a:.0%}' for a in v) for k, v in out.items()))
+
+def _months_upto(month):
+    y, m = map(int, month.split('-')); out = [f'{y - 1}-12'] + [f'{y}-{i:02d}' for i in range(1, m + 1)]
+    return out
+
+def _kday(y0, month, day):
+    y, m = map(int, month.split('-')); return (datetime.date(y, m, int(day)) - datetime.date(y0, 1, 1)).days + 1
+
+def _month_targets(month, shops):
+    """{shop: {P/D/G/T/R: [q, n]}} for one month (same sources as _targets)"""
+    t = _targets(month, shops); out = {}
+    for sh, v in t.items():
+        o = {}
+        for k, (a, b) in {'P': ('pq', 'pn'), 'D': ('dq', 'dn'), 'G': ('gq', 'gn'), 'T': ('oq', 'on'), 'R': ('rq', 'rn')}.items():
+            if a in v or b in v: o[k] = [round(v.get(a, 0), 2), round(v.get(b, 0), 2)]
+        if o: out[sh] = o
+    return out
+
+def _hist_dev(month, shops):
+    """Device per shop x day x emp: perf_dev_<month> when kept, else perf_allprod (Jul 2026 on)"""
+    d = _dev_days(month, shops)
+    if len(d): return d[['day', 'shop', 'emp', 'q', 'n']]
+    a = _load('perf_allprod.csv')
+    if a is None: return d
+    a = a[(a['product'] == 'Device') & (a.month == month) & a.shop.isin(shops)].copy()
+    a['day'] = _num(a.day).astype(int); a['q'] = _num(a.q); a['n'] = _num(a.n); a['emp'] = a.emp.fillna('')
+    return a[['day', 'shop', 'emp', 'q', 'n']]
+
+def _hist_raw(month, shops, fn):
+    """Postpay / True Online from HQ rawdata (perf_post / perf_tol) for months without form data"""
+    a = _load(fn)
+    if a is None: return pd.DataFrame(columns=['day', 'shop', 'emp', 'q', 'n'])
+    a = a[(a.month == month) & a.shop.isin(shops)].copy(); a['day'] = _num(a.day).astype(int); a['q'] = _num(a.q); a['n'] = _num(a.n); a['emp'] = ''
+    return a[['day', 'shop', 'emp', 'q', 'n']]
+
+def _monitor(month, shops, names):
+    y0 = int(month[:4]); ms = _months_upto(month); ds, ss, tg, itg, src = [], [], {}, {}, {}
+    it = _load('perf_ind_targets.csv'); ip = _load('ind_targets.csv')
+    staff_months = set(ms[-3:])  # staff detail: the latest 3 months (individual targets exist from Oct 2026)
+    for m in ms:
+        y, mo = map(int, m.split('-'))
+        parts = {'D': _hist_dev(m, shops), 'G': _gia(m, shops), 'R': _prepay(m, shops)}
+        fo = _forms(m, shops)
+        if fo is not None:
+            parts['P'] = fo[(fo.kind == 'P') & (fo.q > 0)]; parts['T'] = fo[(fo.kind == 'T') & (fo.q > 0)]; src[m] = 'form'
+        else:
+            parts['P'] = _hist_raw(m, shops, 'perf_post.csv'); parts['T'] = _hist_raw(m, shops, 'perf_tol.csv'); src[m] = 'raw'
+        for k, d in parts.items():
+            if d is None or not len(d): continue
+            d = d.assign(k=[_kday(y0, m, x) for x in d.day])
+            ds += [[k, *r] for r in daily(d, ['shop', 'k'])]
+            if m in staff_months:
+                e = d[d.emp.fillna('').astype(str) != '']
+                ss += [[k, *r] for r in daily(e, ['shop', 'emp', 'k'])]
+                if 'ename' in e: names.update({a: b for a, b in zip(e.emp, e.ename) if a and isinstance(b, str) and b})
+        mt = _month_targets(m, shops)
+        if mt: tg[m] = mt
+        if m in staff_months:
+            o = {}
+            if it is not None:
+                for r in it[(it.month == m) & it.shop.isin(shops)].itertuples():
+                    k = {'Postpay': 'P', 'Device': 'D', 'GIA': 'G', 'True Online': 'T'}.get(r.product)
+                    if not k: continue
+                    e = o.setdefault(r.emp, {'s': r.shop, 'r': r.role}); e[k] = [float(_num(pd.Series([r.q]))[0]), float(_num(pd.Series([r.n]))[0])]
+                    if isinstance(r.name, str): names.setdefault(r.emp, r.name)
+            if ip is not None:
+                for r in ip[(ip.month == m) & ip.shop.isin(shops)].itertuples():
+                    e = o.setdefault(r.emp, {'s': r.shop, 'r': r.role}); e['R'] = [float(_num(pd.Series([r.pu]))[0]), float(_num(pd.Series([r.pn]))[0])]
+            if o: itg[m] = o
+    # sale lines (current + previous month): [k, 'HH:MM', prod, shop, emp, label, q, n]
+    tl = []
+    for m in ms[-2:]:
+        lines = _dev_lines(m, shops)
+        if lines is not None and len(lines):
+            tl += [[_kday(y0, m, r.day), r.tm, 'D', r.shop, r.emp, (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2)] for r in lines.itertuples()]
+        g = _gia(m, shops)
+        tl += [[_kday(y0, m, r.day), r.tm, 'G', r.shop, r.emp, (r.grp + ' · ' + (str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else str(r.desc))), round(float(r.q), 2), round(float(r.n), 2)] for r in g.itertuples()]
+        pr = _prepay(m, shops)
+        tl += [[_kday(y0, m, r.day), r.tm, 'R', r.shop, r.emp, str(r.desc).split(',', 2)[2] if str(r.desc).count(',') >= 2 else str(r.desc), round(float(r.q), 2), round(float(r.n), 2)] for r in pr.itertuples()]
+        fo = _forms(m, shops)
+        if fo is not None:
+            for r in fo[fo.q > 0].itertuples():
+                lab = (r.ptype or 'Postpay') + (f' · แพ็กเกจ {r.rev:,.0f}' if r.rev else '') if r.kind == 'P' else ('True Online' + (' · ' + r.extra if r.extra else ''))
+                tl.append([_kday(y0, m, r.day), r.tm, r.kind, r.shop, r.emp, lab, 1.0, round(float(r.n), 2)])
+    tl.sort(key=lambda r: (r[0], r[1]))
+    sp = json.load(open(_p('ln_split.json'))) if os.path.exists(_p('ln_split.json')) else {}
+    return {'y0': y0, 'ds': ds, 'ss': ss, 'tgm': tg, 'itg': itg, 'tl': tl, 'split': sp, 'psrc': src}
+
 def build():
     t = _load('perf_targets.csv')
     if t is None: print('ln: no target file yet - skipped'); return
@@ -208,10 +320,17 @@ def build():
     if mp is not None: names.update({r.emp: r.name for r in mp.itertuples() if isinstance(r.name, str)})
     cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
     prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
-    used = {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spre'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
+    mon = _monitor(month, shops, names)
+    used = {r[2] for r in mon['ss']} | {r[4] for r in mon['tl'] if r[4]} | {e for v in mon['itg'].values() for e in v}
+    used |= {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spre'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
+    data.update(mon)
     os.makedirs(OUT, exist_ok=True)
     json.dump(data, open(os.path.join(OUT, 'ln_data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'ln: built {month} as of {asof}: {len(shops)} shops · Device MTD {dev.n.sum():,.0f} ({dev.q.sum():,.0f} units) · GIA MTD {giad.n.sum():,.0f} · '
           f'target {"Device" if cur["has_tdev"] else "-"}/{"GIA" if cur["has_tgia"] else "-"} · model detail {"yes" if cur["models"] else "no"}')
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == '--split': merge_split(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
