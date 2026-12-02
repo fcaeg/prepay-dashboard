@@ -395,6 +395,16 @@ def _brand_sub(code, name, prod, im):
         return [b, _series(' '.join(p[2:4]) if p[1] in ('SS', 'SAMSUNG') else ' '.join(p[1:3]), b)]
     return [b, (gia.group(name) or 'อื่นๆ').upper()]
 
+COLORS = {'BK', 'BL', 'WH', 'SV', 'GD', 'GY', 'GR', 'LV', 'OR', 'PK', 'RD', 'YL', 'PP', 'BLACK', 'WHITE', 'BLUE', 'GREEN', 'GRAY', 'GREY', 'SILVER', 'GOLD', 'PINK', 'PURPLE',
+          'RED', 'ORANGE', 'YELLOW', 'NAVY', 'MINT', 'CREAM', 'TITANIUM', 'VIOLET', 'LAVENDER', 'BROWN', 'BEIGE'}
+def _model(code, name, prod, im):
+    """model without colour (Device / GIA 'by model' view): item master model, else the name minus colour / part-number tokens"""
+    if code in im and isinstance(im[code][0], str) and im[code][0]: return im[code][0].upper()
+    p = [x.strip().upper() for x in str(name).split(',')]
+    if prod == 'R': return _slabel(name, prod)
+    keep = [x for x in p[1:] if x and x.split(' ')[0] not in COLORS and not x.endswith(('ZP/A', 'ZA/A', 'TH/A')) and x not in ('DM', 'SEED', 'M2M')]
+    return ' '.join(keep) or name
+
 def _stock_view(y0, last_date, shops):
     h = _load('ln_stock_hist.csv.gz')
     if h is None or not len(h): return None
@@ -430,7 +440,7 @@ def _stock_view(y0, last_date, shops):
                 bq = float(base.q.sum()); price = float(base.n.sum()) / bq if bq > 0 else (float(pos.n.sum()) / float(pos.q.sum()) if len(pos) and pos.q.sum() > 0 else 0.0)
                 days = min(28, max(0, (end - oos).days)); lost_q = rate * days; lost_n = lost_q * price  # counted for at most 28 days (older gaps are usually ended models)
         items.append([key[0], prod, key[1], _slabel(name, prod), stock, round(s28q, 2), round(s28n, 2), k(last_sale) if last_sale is not None else None,
-                      k(last_seen) if last_seen is not None else None, k(oos) if oos is not None else None, round(lost_q, 2), round(lost_n, 2), round(price, 2), *_brand_sub(key[1], name, prod, im)])
+                      k(last_seen) if last_seen is not None else None, k(oos) if oos is not None else None, round(lost_q, 2), round(lost_n, 2), round(price, 2), *_brand_sub(key[1], name, prod, im), _model(key[1], name, prod, im)])
     return {'asof': cur, 'snaps': snaps, 'items': items, 'sales_from': {p: k(d) for p, d in first_sale.items()}}
 
 def _slabel(name, prod):
