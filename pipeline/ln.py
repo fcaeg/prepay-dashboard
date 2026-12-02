@@ -358,6 +358,43 @@ def _code_sales(months, shops):
                                      'date': bd.dt.normalize(), 'q': q.astype(float), 'n': net}))
     return pd.concat(out) if out else pd.DataFrame(columns=['shop', 'code', 'name', 'prod', 'date', 'q', 'n'])
 
+APPLE_B = {'IPHONE': 'APPLE', 'IPAD': 'APPLE', 'SUPLIFE (PVL)': 'SUPLIFE'}
+BRAND_WORDS = ('OPPO', 'VIVO', 'HONOR', 'HUAWEI', 'REALME', 'TECNO', 'INFINIX', 'NOTHING', 'ALLDOCUBE', 'XIAOMI', 'TRUE', 'SAMSUNG')
+def _series(model, brand):
+    """Device sub brand = series: GALAXY A/S/Z/TAB, IPHONE 17 / 17E, IPAD AIR, RENO, V, Y, X, REDMI NOTE, ..."""
+    import re
+    t = [x for x in str(model).upper().replace('+', ' ').split() if x]
+    if not t: return brand or 'อื่นๆ'
+    if t[0] == 'IPHONE': return 'IPHONE ' + (t[1] if len(t) > 1 else '')
+    if t[0] == 'IPAD': return 'IPAD ' + t[1] if len(t) > 1 and t[1] in ('AIR', 'PRO', 'MINI') else 'IPAD'
+    if t[0] == 'GALAXY' and len(t) > 1: m = re.match(r'[A-Z]+', t[1]); return 'GALAXY ' + (m.group(0) if m else t[1])
+    if t[0] in BRAND_WORDS and len(t) > 1: t = t[1:]
+    if t[0] in ('REDMI', 'RM'): return 'REDMI NOTE' if len(t) > 1 and t[1] == 'NOTE' else 'REDMI'
+    if t[0].startswith('FIND'): return (brand + ' FIND X').strip()
+    m = re.match(r'[A-Z]+', t[0])
+    if brand in ('', 'อื่นๆ'): return t[0]
+    return (brand + ' ' + m.group(0)) if m else (brand + ' ' + re.sub(r'\D', '', t[0])[:2] + ' SERIES' if brand else t[0])
+
+def _brand_sub(code, name, prod, im):
+    """[brand, sub brand] for the Stock tab. Device: brand + series. GIA: brand + item category (Case, Film, Watch ...). Prepay: TrueMove H + package family."""
+    import perf, gia
+    p = [x.strip().upper() for x in str(name).split(',')]
+    if prod == 'R':
+        pk = ' '.join(p[2:]).replace('\xa0', ' ').split('_')[0].replace('TMH2 ', '').strip()
+        return ['TRUEMOVE H', pk.split(' ')[0] if pk else 'อื่นๆ']
+    if code in im:
+        model, b, cat = im[code]; b = APPLE_B.get(b, b) or 'อื่นๆ'
+        if prod == 'D': return [b, _series(model, b)]
+        return [b, (cat.split('/')[-1].strip() if isinstance(cat, str) and cat else gia.group(name) or 'อื่นๆ').upper()]
+    b = next((perf.BRAND_TOK[t] for t in p[1:5] for t in [t.split(' ')[0].split('_')[0]] if t in perf.BRAND_TOK), '')
+    b = APPLE_B.get(b, b) or 'อื่นๆ'
+    if prod == 'D':
+        if p[0] == 'IPAD' or (len(p) > 1 and p[1].startswith('IPAD')): return ['APPLE', 'IPAD']
+        if len(p) > 1 and p[1].startswith('IPH'): return ['APPLE', 'IPHONE ' + (p[1].split(' ')[1] if ' ' in p[1] else '').replace('PROMAX', '').replace('PRO', '').replace('PLUS', '')]
+        if b == 'อื่นๆ' and len(p) > 1: b = p[1].split(' ')[0]
+        return [b, _series(' '.join(p[2:4]) if p[1] in ('SS', 'SAMSUNG') else ' '.join(p[1:3]), b)]
+    return [b, (gia.group(name) or 'อื่นๆ').upper()]
+
 def _stock_view(y0, last_date, shops):
     h = _load('ln_stock_hist.csv.gz')
     if h is None or not len(h): return None
@@ -370,6 +407,7 @@ def _stock_view(y0, last_date, shops):
     seen = h[h.qty > 0].groupby(['shop', 'code'])['asof'].max()
     names = {**{(r.shop, r.code): (r.name, r.prod) for r in h.itertuples()}, **{(r.shop, r.code): (r.name, r.prod) for r in sl.drop_duplicates(['shop', 'code']).itertuples()}}
     recent_h = set(h[h['asof'].str[:10] >= (end - pd.Timedelta(days=45)).strftime('%Y-%m-%d')].set_index(['shop', 'code']).index)
+    it = _load('perf_items.csv'); im = {r.code: (r.model, r.brand, r.cat) for r in it.itertuples()} if it is not None else {}
     g = sl.groupby(['shop', 'code'])
     items = []
     keys = set(now.index) | set(sl[sl.date >= end - pd.Timedelta(days=55)].set_index(['shop', 'code']).index) | recent_h
@@ -392,7 +430,7 @@ def _stock_view(y0, last_date, shops):
                 bq = float(base.q.sum()); price = float(base.n.sum()) / bq if bq > 0 else (float(pos.n.sum()) / float(pos.q.sum()) if len(pos) and pos.q.sum() > 0 else 0.0)
                 days = min(28, max(0, (end - oos).days)); lost_q = rate * days; lost_n = lost_q * price  # counted for at most 28 days (older gaps are usually ended models)
         items.append([key[0], prod, key[1], _slabel(name, prod), stock, round(s28q, 2), round(s28n, 2), k(last_sale) if last_sale is not None else None,
-                      k(last_seen) if last_seen is not None else None, k(oos) if oos is not None else None, round(lost_q, 2), round(lost_n, 2), round(price, 2)])
+                      k(last_seen) if last_seen is not None else None, k(oos) if oos is not None else None, round(lost_q, 2), round(lost_n, 2), round(price, 2), *_brand_sub(key[1], name, prod, im)])
     return {'asof': cur, 'snaps': snaps, 'items': items, 'sales_from': {p: k(d) for p, d in first_sale.items()}}
 
 def _slabel(name, prod):
