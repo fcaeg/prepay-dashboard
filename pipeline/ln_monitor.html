@@ -156,6 +156,19 @@ tr.shop.sel td { background: var(--accent-soft); }
 .wnote { font-size: 12.5px; margin-top: 8px; white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 8px; }
 .howto { font-size: 13px; line-height: 1.7; }
 .howto code { background: var(--soft); padding: 0 5px; border-radius: 4px; }
+.slgrid { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .slgrid { grid-template-columns: 1fr; } }
+.slc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.slc h3 { margin: 0 0 6px; font-size: 13.5px; display: flex; gap: 6px; align-items: baseline; }
+.slc h3 small { color: var(--muted); font-weight: 400; margin-left: auto; font-size: 11.5px; }
+.slr { display: grid; grid-template-columns: 1fr 70px 40px 64px; gap: 2px 8px; align-items: center; font-size: 12.5px; padding: 3px 4px; border-radius: 6px; cursor: pointer; }
+.slr:hover, .slr.on { background: var(--accent-soft); }
+.slr .nm { max-width: 100%; }
+.slr .trk { height: 6px; background: var(--soft); border-radius: 3px; position: relative; }
+.slr .trk b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.slr span:nth-child(n+3) { text-align: right; }
+.slr.hd { cursor: default; color: var(--muted); font-size: 11px; } .slr.hd:hover { background: none; }
+.fchip { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; margin-bottom: 8px; cursor: pointer; }
 footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
 @media (max-width: 640px) { .filters { position: static; } select { max-width: 100%; } h1 { font-size: 21px; } }
 </style>
@@ -215,8 +228,9 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <p class="sub" id="slSub"></p>
       <div class="tools"><div class="seg" id="fSl"><button data-v="" class="on">ทั้งหมด</button><button data-v="P">Postpay</button><button data-v="D">Device</button><button data-v="G">GIA</button><button data-v="T">True Online</button><button data-v="R">Prepay</button></div>
         <input type="search" id="slQ" placeholder="ค้นหา รุ่น / แพ็กเกจ / พนักงาน"></div>
-      <div class="tblwrap"><table id="sl"></table></div>
-      <div style="text-align:center;margin-top:8px"><button class="btn" id="slMore" hidden>แสดงเพิ่ม</button></div>
+      <div class="slgrid"><div id="slCards"></div>
+        <div style="min-width:0"><div id="slFil"></div><div class="tblwrap"><table id="sl"></table></div>
+        <div style="text-align:center;margin-top:8px"><button class="btn" id="slMore" hidden>แสดงเพิ่ม</button></div></div></div>
     </section>
   </div>
 
@@ -313,7 +327,7 @@ const PR = {
   R: { name: 'Prepay', color: 'var(--pre)', uq: 'ซิม' },
 };
 const $ = id => document.getElementById(id);
-const S = { cv: 'D', cvOpen: [], skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', sl: '', slN: 50, sfSort: null, stSort: null };
+const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', sl: '', slN: 50, sfSort: null, stSort: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem('lnmon') || '{}'), { k: null }); } catch (e) {}
 const save = () => { try { const { k, slN, skN, ...x } = S; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
 
@@ -546,16 +560,56 @@ function shopTable() {
 }
 
 // ---------- sale lines
-function saleList() {
+// sale list (Nami 2 Dec 2026): summary cards on the left (by model, by sales method, by price range) - click one to filter the detail list on the right
+const PRANGE = { D: [3000, 6000, 10000, 20000, 30000], G: [300, 600, 1000, 2000], P: [500, 800, 1200], R: [100, 300, 1000] };
+function pRange(r) {
+  const b = PRANGE[r[2]]; if (!b || !r[6]) return null; const v = r[7] / r[6];
+  const f = x => x >= 1000 ? fmt(x / 1000, x % 1000 ? 1 : 0) + 'K' : fmt(x);
+  const i = b.findIndex(x => v < x);
+  return [i < 0 ? b.length : i, i === 0 ? `ต่ำกว่า ${f(b[0])}` : i < 0 ? `${f(b[b.length - 1])} ขึ้นไป` : `${f(b[i - 1])} – ${f(b[i] - 1)}`];
+}
+const slModel = r => r[2] === 'G' ? r[5].split(' · ').slice(1).join(' · ').replace(/^H\/S,/, '').replace(/,(BK|WH|BLACK|WHITE|BLUE|GREEN|PINK|RED|GREY|GRAY|SILVER|GOLD|PURPLE|CLEAR)$/i, '') : r[2] === 'P' ? (r[7] ? 'แพ็กเกจ ' + fmt(r[7]) : 'ไม่ระบุแพ็กเกจ') : r[2] === 'T' ? 'True Online' : r[5];
+const SLDIM = {
+  m: { t: 'ตามรุ่น / สินค้า', key: r => (S.sl ? '' : PR[r[2]].name + ' · ') + slModel(r) },
+  w: { t: 'ตามวิธีการขาย', key: r => r[9] != null ? (S.sl ? '' : PR[r[2]].name + ' · ') + (r[8] ? r[8] + ' · ' : '') + (r[9] || 'ไม่ระบุช่องทาง') : null },
+  p: { t: 'ตามช่วงราคา (บาท / ชิ้น)', key: r => { const x = pRange(r); return x ? (S.sl ? '' : PR[r[2]].name + ' · ') + x[1] : null; }, ord: r => { const x = pRange(r); return x ? 'DGPR'.indexOf(r[2]) * 10 + x[0] : 99; } },
+};
+function slBase() {
   const ks = new Set(periodDays()), codes = new Set(selShops().map(s => s.c)), q = $('slQ').value.trim().toLowerCase();
   let rows = DATA.tl.filter(r => ks.has(r[0]) && codes.has(r[3]) && (!S.sl ? r[2] !== 'R' : r[2] === S.sl));
-  if (q) rows = rows.filter(r => (r[5] + ' ' + (DATA.names[r[4]] || '') + ' ' + r[4] + ' ' + shopName(r[3])).toLowerCase().includes(q));
+  if (q) rows = rows.filter(r => (r[5] + ' ' + (r[8] || '') + ' ' + (r[9] || '') + ' ' + (DATA.names[r[4]] || '') + ' ' + r[4] + ' ' + shopName(r[3])).toLowerCase().includes(q));
+  return rows;
+}
+function slCards(rows) {
+  let h = '';
+  for (const [d, D] of Object.entries(SLDIM)) {
+    const g = new Map();
+    for (const r of rows) { const k = D.key(r); if (k == null) continue; const o = g.get(k) || { k, q: 0, n: 0, o: D.ord ? D.ord(r) : 0, p: r[2] }; o.q += r[6]; o.n += PR[r[2]].qOnly ? 0 : r[7]; g.set(k, o); }
+    let list = [...g.values()];
+    list.sort(D.ord ? (a, b) => a.o - b.o : (a, b) => b.q - a.q || b.n - a.n);
+    const all = list.length, open = S.slOpen === d, top = open ? list : list.slice(0, 8), mx = Math.max(...list.map(o => o.q), 1);
+    const note = d === 'w' && !all ? '<div class="empty" style="padding:6px 0;text-align:left">วิธีการขาย / ช่องทาง มีเฉพาะ Postpay และ True Online (จากฟอร์ม) · ไฟล์ TSM ไม่มีข้อมูลนี้</div>' : '';
+    h += `<div class="slc"><h3>${D.t}<small>${all} กลุ่ม</small></h3>${all ? '<div class="slr hd"><span>กลุ่ม</span><span></span><span>QTY</span><span>Net</span></div>' : ''}` +
+      top.map(o => `<div class="slr${S.slF && S.slF[0] === d && S.slF[1] === o.k ? ' on' : ''}" data-d="${d}" data-k="${esc(o.k)}"><span class="nm" title="${esc(o.k)}">${esc(o.k)}</span><span class="trk"><b style="width:${o.q / mx * 100}%;background:${PR[o.p].color}"></b></span><span>${fmt(o.q)}</span><span>${o.n ? big(o.n) : '—'}</span></div>`).join('') + note +
+      (all > 8 ? `<div style="text-align:center;margin-top:4px"><button class="btn" data-more="${d}" style="font-size:12px;padding:2px 10px">${open ? 'ย่อ' : `ดูทั้งหมด ${all} กลุ่ม`}</button></div>` : '') + '</div>';
+  }
+  $('slCards').innerHTML = h;
+  $('slCards').querySelectorAll('.slr[data-d]').forEach(el => el.onclick = () => { const f = [el.dataset.d, el.dataset.k]; S.slF = S.slF && S.slF[0] === f[0] && S.slF[1] === f[1] ? null : f; S.slN = 50; saleList(); });
+  $('slCards').querySelectorAll('[data-more]').forEach(el => el.onclick = () => { S.slOpen = S.slOpen === el.dataset.more ? null : el.dataset.more; saleList(); });
+}
+function saleList() {
+  const base = slBase(), ks = new Set(periodDays());
+  if (S.slF && !base.some(r => SLDIM[S.slF[0]].key(r) === S.slF[1])) S.slF = null;
+  slCards(base);
+  let rows = S.slF ? base.filter(r => SLDIM[S.slF[0]].key(r) === S.slF[1]) : base;
+  $('slFil').innerHTML = S.slF ? `<span class="fchip" id="slFx">${esc(SLDIM[S.slF[0]].t.replace(/^ตาม/, ''))}: ${esc(S.slF[1])} ✕</span>` : '';
+  if (S.slF) $('slFx').onclick = () => { S.slF = null; saleList(); };
   rows = rows.slice().reverse();
   const first = DATA.tl.length ? DATA.tl[0][0] : null;
-  const sumN = rows.reduce((a, r) => a + (PR[r[2]].qOnly ? 0 : r[7]), 0);
-  $('slSub').textContent = `${PERNAME[S.per]} · ${perLab()} · ${fmt(rows.length)} รายการ · ยอดเงิน ${fmt(sumN)} บาท · ล่าสุดอยู่บน${first && [...ks][0] < first ? ` · รายการรายบิลมีตั้งแต่ ${kLab(first)}` : ''}${!S.sl ? ' · "ทั้งหมด" ไม่รวม Prepay' : ''}`;
+  const sumN = rows.reduce((a, r) => a + (PR[r[2]].qOnly ? 0 : r[7]), 0), sumQ = rows.reduce((a, r) => a + r[6], 0);
+  $('slSub').textContent = `${PERNAME[S.per]} · ${perLab()} · ${fmt(rows.length)} รายการ · QTY ${fmt(sumQ)} · Net Amount ${fmt(sumN)} บาท · คลิกการ์ดด้านซ้ายเพื่อกรองรายการ · ล่าสุดอยู่บน${first && [...ks][0] < first ? ` · รายการรายบิลมีตั้งแต่ ${kLab(first)}` : ''}${!S.sl ? ' · "ทั้งหมด" ไม่รวม Prepay' : ''}`;
   $('sl').innerHTML = `<thead><tr><th class="l">วันที่</th><th class="l">เวลา</th><th class="l">สินค้า</th><th class="l">รุ่น / แพ็กเกจ</th><th>จำนวน</th><th>ยอดเงิน (บาท)</th><th class="l">สาขา</th><th class="l">Staff</th></tr></thead><tbody>` +
-    (rows.length ? rows.slice(0, S.slN).map(r => `<tr><td>${kLab(r[0])}</td><td class="l">${r[1]}</td><td class="l"><span class="sw" style="background:${PR[r[2]].color};margin-right:6px"></span>${PR[r[2]].name}</td><td class="l"><span class="nm" style="max-width:340px" title="${esc(r[5])}">${esc(r[5])}</span></td><td>${fmt(r[6])}</td><td>${PR[r[2]].qOnly ? '—' : fmt(r[7])}</td><td class="l">${esc(shopName(r[3]))}</td><td class="l">${esc(DATA.names[r[4]] || '')} <span style="color:var(--muted)">${esc(r[4] || '')}</span></td></tr>`).join('')
+    (rows.length ? rows.slice(0, S.slN).map(r => `<tr><td>${kLab(r[0])}</td><td class="l">${r[1]}</td><td class="l"><span class="sw" style="background:${PR[r[2]].color};margin-right:6px"></span>${PR[r[2]].name}</td><td class="l"><span class="nm" style="max-width:340px" title="${esc(r[5])}">${esc(r[5])}</span>${r[9] ? ` <span style="color:var(--muted);font-size:11.5px">· ${esc(r[9])}</span>` : ''}</td><td>${fmt(r[6])}</td><td>${PR[r[2]].qOnly ? '—' : fmt(r[7])}</td><td class="l">${esc(shopName(r[3]))}</td><td class="l">${esc(DATA.names[r[4]] || '')} <span style="color:var(--muted)">${esc(r[4] || '')}</span></td></tr>`).join('')
       : '<tr><td colspan="8"><div class="empty">ไม่มีรายการในช่วงนี้</div></td></tr>') + '</tbody>';
   $('slMore').hidden = rows.length <= S.slN;
 }
