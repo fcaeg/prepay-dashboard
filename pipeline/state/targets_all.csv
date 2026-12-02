@@ -3272,3 +3272,292 @@ month,shop,name,region,type,province,dm,target_units,target_net
 2026-11,80101710,True Shop Phuket (D),UPC - Upper South,HALL,ภูเก็ต,Phatnicha Wongpanich,31.83809988684218,45705.15386970138
 2026-11,80101711,True Shop The Mall Korat (D),UPC - Lower Northeast,HALL,นครราชสีมา,Suneerat Sirimontree,18.139140748024147,31074.814268047077
 2026-11,80101712,True Shop Central Plaza Ubon Ratchathani (D),UPC - Central Northeast,HALL,อุบลราชธานี,Pranee Preewat,17.341209272261814,30759.341409062843
+2026-12,10055254,True Shop Lotus's Ladprao,BMA I - North West,Lotus's,กรุงเทพมหานคร,Jirawat Taweesuwannakul,0.8692999847491237,371.8438635564414
+2026-12,10055275,True Shop Lotus's Tiwanon,BMA I - North West,Lotus's,นนทบุรี,Jirawat Taweesuwannakul,0.9928320878450517,399.9369713716864
+2026-12,10055262,True Shop Lotus's Bangkae,BMA II - South West,Lotus's,กรุงเทพมหานคร,Natwalai Thamdej,0.9928320878450517,399.9369713716864
+2026-12,10055258,True Shop Lotus's Charan 70,BMA II - South West,Lotus's,กรุงเทพมหานคร,Natwalai Thamdej,5.293579380814399,2486.7025340167907
+2026-12,10055247,True Shop Lotus's Minburi,BMA III - North East,Lotus's,กรุงเทพมหานคร,Samavee Katekasem,0.0,0.0
+2026-12,10055253,True Shop Lotus's Ban Fah,BMA III - North East,Lotus's,ปทุมธานี,Samavee Katekasem,0.8692999847491237,371.8438635564414
+2026-12,10055273,True Shop Lotus's Liab Klong Song,BMA III - North East,Lotus's,กรุงเทพมหานคร,Samavee Katekasem,0.9928320878450517,399.9369713716864
+2026-12,10055284,True Shop Lotus's Bangkadi,BMA III - North East,Lotus's,ปทุมธานี,Samavee Katekasem,2.643587006252862,2742.442313609042
+2026-12,10055289,True Shop Lotus's Sukhapiban1,BMA III - North East,Lotus's,กรุงเทพมหานคร,Samavee Katekasem,0.8692999847491237,371.8438635564414
+2026-12,10055257,True Shop Onnut 80,BMA IV - South East,Lotus's,กรุงเทพมหานคร,Sorntanit Wangsriprasert,0.9928320878450517,399.9369713716864
+2026-12,10055255,True Shop Lotus's Bang Plee,BMA IV - South East,Lotus's,สมุทรปราการ,Sorntanit Wangsriprasert,2.3333841695897526,1082.2321402015834
+2026-12,10055285,True Shop Lotus's Sriwaree,BMA IV - South East,Lotus's,สมุทรปราการ,Sorntanit Wangsriprasert,0.9928320878450517,399.9369713716864
+2026-12,10055248,True Shop Lotus's Kosumphisai,UPC - Central Northeast,Lotus's,มหาสารคาม,Chiraporn Chalermsawadwong,0.7320420924203146,355.19413832257095
+2026-12,10055265,True Shop Lotus's Khukhan,UPC - Central Northeast,Lotus's,ศรีษะเกษ,Chiraporn Chalermsawadwong,0.7320420924203146,355.19413832257095
+2026-12,10055279,True Shop Lotus's Srisaket,UPC - Central Northeast,Lotus's,ศรีษะเกษ,Chiraporn Chalermsawadwong,0.7320420924203146,355.19413832257095
+2026-12,10055282,True Shop Lotus's Warinchamrab,UPC - Central Northeast,Lotus's,อุบลราชธานี,Chiraporn Chalermsawadwong,0.7320420924203146,355.19413832257095
+2026-12,10055249,True Shop Lotus's Wang NamYen,UPC - East,Lotus's,สระแก้ว,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055256,True Shop Lotus's Sri Mahaphoe,UPC - East,Lotus's,ปราจีนบุรี,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055260,True Shop Lotus's Prachinburi,UPC - East,Lotus's,ปราจีนบุรี,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055287,True Shop Lotus's Chonburi,UPC - East,Lotus's,ชลบุรี,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055259,True Shop Lotus's Kanuworaluk,UPC - Lower North,Lotus's,กำแพงเพชร,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055264,True Shop Lotus's Maesod Tak,UPC - Lower North,Lotus's,ตาก,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055271,True Shop Lotus's Tak,UPC - Lower North,Lotus's,ตาก,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055277,True Shop Lotus's Bueng Samphan,UPC - Lower North,Lotus's,เพชรบูรณ์,Archiraya Jiraakkrapan,0.7320420924203146,355.19413832257095
+2026-12,10055278,True Shop Lotus's Korat,UPC - Lower Northeast,Lotus's,นครราชสีมา,Suneerat Sirimontree,0.7320420924203146,355.19413832257095
+2026-12,10055281,True Shop Lotus's Surin,UPC - Lower Northeast,Lotus's,สุรินทร์,Suneerat Sirimontree,0.7320420924203146,355.19413832257095
+2026-12,10055290,True Shop Lotus's Sikhio,UPC - Lower Northeast,Lotus's,นครราชสีมา,Suneerat Sirimontree,0.7320420924203146,355.19413832257095
+2026-12,10055280,True Shop Lotus's Mae Khri,UPC - Lower South,Lotus's,พัทลุง,Kanlaphat Senabodee,0.7320420924203146,355.19413832257095
+2026-12,10055291,True Shop Lotus's Satun,UPC - Lower South,Lotus's,สตูล,Kanlaphat Senabodee,0.7320420924203146,355.19413832257095
+2026-12,10055263,True Shop Lotus's Nan,UPC - Upper North,Lotus's,น่าน,Kriengsak Chivaprawat,0.7320420924203146,355.19413832257095
+2026-12,10055268,True Shop Lotus's Hangdong,UPC - Upper North,Lotus's,เชียงใหม่,Kriengsak Chivaprawat,0.7320420924203146,355.19413832257095
+2026-12,10055269,True Shop Lotus's Chiang Khong,UPC - Upper North,Lotus's,เชียงใหม่,Kriengsak Chivaprawat,0.7320420924203146,355.19413832257095
+2026-12,10055261,True Shop Lotus's Thabor Nong Khai,UPC - Upper Northeast,Lotus's,หนองคาย,Pranee Preewat,0.7320420924203146,355.19413832257095
+2026-12,10055272,True Shop Lotus's Udonthani-Nadee,UPC - Upper Northeast,Lotus's,อุดรธานี,Pranee Preewat,0.7320420924203146,355.19413832257095
+2026-12,10055274,True Shop Lotus's Loei,UPC - Upper Northeast,Lotus's,เลย,Pranee Preewat,0.7320420924203146,355.19413832257095
+2026-12,10055283,True Shop Lotus's Sakhon Nakorn,UPC - Upper Northeast,Lotus's,สกลนคร,Pranee Preewat,0.7320420924203146,355.19413832257095
+2026-12,10055286,True Shop Lotus's Thatphanom,UPC - Upper Northeast,Lotus's,นครพนม,Pranee Preewat,0.7320420924203146,355.19413832257095
+2026-12,10055266,True Shop Lotus's Samui,UPC - Upper South,Lotus's,สุราษฎร์ธานี,Sirawee Prakarn,0.7320420924203146,355.19413832257095
+2026-12,10055267,True Shop Lotus's Samui - Lamai,UPC - Upper South,Lotus's,สุราษฎร์ธานี,Sirawee Prakarn,0.7320420924203146,355.19413832257095
+2026-12,10055270,True Shop Lotus's Chalong Phuket,UPC - Upper South,Lotus's,ภูเก็ต,Sirawee Prakarn,0.7320420924203146,355.19413832257095
+2026-12,10055252,True Shop Lotus's Tha Yang,UPC - West,Lotus's,เพชรบุรี,Jumrat In-eaim,0.7320420924203146,355.19413832257095
+2026-12,10055251,True Shop Lotus's Supanburi,UPC - West,Lotus's,สุพรรณบุรี,Jumrat In-eaim,0.7320420924203146,355.19413832257095
+2026-12,10055250,True Shop Lotus's Banglen,UPC - West,Lotus's,นครปฐม,Jumrat In-eaim,0.7320420924203146,355.19413832257095
+2026-12,10055276,True Shop Nakornchaisri,UPC - West,Lotus's,นครปฐม,Jumrat In-eaim,0.7320420924203146,355.19413832257095
+2026-12,10055288,True Shop Lotus's Samutsakhon,UPC - West,Lotus's,สมุทรสาคร,Jumrat In-eaim,0.7320420924203146,355.19413832257095
+2026-12,80100477,True Shop Central Ladprao,BMA I - North West,matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,298.3262140529241,123455.33057966076
+2026-12,80100480,True Shop The Mall Ngamwongwan 6Fl.,BMA I - North West,matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,179.2378575118987,101008.90683790426
+2026-12,80101182,True Shop Central Chaengwattana,BMA I - North West,matching,นนทบุรี,Jirawat Taweesuwannakul,107.31610478162143,89785.69496702602
+2026-12,80101185,True Shop Central West Gate,BMA I - North West,matching,นนทบุรี,Jirawat Taweesuwannakul,318.208608223646,123455.33057966076
+2026-12,80101627,True Shop Central Westville,BMA I - North West,matching,นนทบุรี,Jirawat Taweesuwannakul,101.67643265576186,67339.2712252695
+2026-12,80101713,True Shop Central North Ville,BMA I - North West,matching,นนทบุรี,Jirawat Taweesuwannakul,85.24923735773538,67339.2712252695
+2026-12,80100484,True Shop The Mall Bangkae 2Fl.,BMA II - South West,matching,กรุงเทพมหานคร,Natwalai Thamdej,228.2439249031555,148444.15533454748
+2026-12,80100565,True Shop Central Rama 2,BMA II - South West,matching,กรุงเทพมหานคร,Natwalai Thamdej,219.7797880921003,164069.8558960788
+2026-12,80100626,True Shop Central Pinklao 3Fl.,BMA II - South West,matching,กรุงเทพมหานคร,Natwalai Thamdej,367.01093723706276,140631.30505378186
+2026-12,80100566,True Shop Central Rama 2 (H),BMA II - South West,matching,กรุงเทพมหานคร,Natwalai Thamdej,97.08704943172167,62502.80224612527
+2026-12,80100483,True Shop The Mall Thapra,BMA II - South West,matching,กรุงเทพมหานคร,Natwalai Thamdej,190.87576923799534,109379.90393071924
+2026-12,80101340,True Shop Future Park Rangsit,BMA III - North East,matching,ปทุมธานี,Samavee Katekasem,170.0215373774307,97405.35384724921
+2026-12,80100925,True Shop Fashion Island,BMA III - North East,matching,กรุงเทพมหานคร,Samavee Katekasem,234.4664413273946,116622.3739586794
+2026-12,80101341,True Shop Future Park Rangsit (H),BMA III - North East,matching,ปทุมธานี,Samavee Katekasem,99.19553641425841,85669.76904637582
+2026-12,80101066,True Shop Central Bangna,BMA IV - South East,matching,กรุงเทพมหานคร,Sorntanit Wangsriprasert,116.63998586178965,67332.91779501113
+2026-12,80100481,True Shop The Mall Bangkapi,BMA IV - South East,matching,กรุงเทพมหานคร,Sorntanit Wangsriprasert,304.0043838419794,181608.17479351585
+2026-12,80101296,True Shop Paradise Park Srinakarin,BMA IV - South East,matching,กรุงเทพมหานคร,Sorntanit Wangsriprasert,156.04131139846868,75987.91158565525
+2026-12,80101070,True Shop Mega Bangna,BMA IV - South East,matching,สมุทรปราการ,Sorntanit Wangsriprasert,245.39275329505622,193930.53883443293
+2026-12,80101071,True Shop Seacon Square 2,BMA IV - South East,matching,สมุทรปราการ,Sorntanit Wangsriprasert,367.1035607326896,161364.29101200926
+2026-12,80100715,True Shop Fortune Town 1Fl.,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,155.98818088828867,74975.79594685286
+2026-12,80101068,True Shop Central Rama 3,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,340.8472784681317,120455.61942230648
+2026-12,80101363,True Shop at Chamchuri Square 1,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,77.39722068380398,45644.60544456756
+2026-12,80100623,True Shop Central Rama 9,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,376.478815651998,118643.01776205288
+2026-12,80100836,True Shop Central World 4Fl.,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,518.9235626657985,195596.1973382733
+2026-12,80100478,True Shop Terminal 21,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,325.15669000682533,127046.89818686497
+2026-12,80100622,True Shop Central Rama 9 4Fl.,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,379.0100368276438,215370.03363194878
+2026-12,80101269,True Shop Mahboon Krong 4Fl.,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,341.2021207978509,122103.4391134461
+2026-12,80101221,True Shop Emquartier,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,646.6045569306402,247667.29957828537
+2026-12,80101186,True Shop Central Festival East Ville,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,447.96234038073607,167418.4806197857
+2026-12,80101349,True Shop Silom Complex,BMA V - Central,matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,444.84475405266164,155224.61490535253
+2026-12,80100926,True Shop Ayudhaya Park,UPC - Central,matching,พระนครศรีอยุธยา,Watchara Sattayarom,118.43293114941021,95444.33847960399
+2026-12,80101628,True Shop Central Nakhonsawan,UPC - Central,matching,นครสวรรค์,Watchara Sattayarom,106.48170919040355,53444.061305190415
+2026-12,80101358,True shop Central Ayutthaya,UPC - Central,matching,พระนครศรีอยุธยา,Watchara Sattayarom,332.60964328435534,79311.78168413388
+2026-12,80101266,True Shop Central Ubonratchathani,UPC - Central Northeast,matching,อุบลราชธานี,Chiraporn Chalermsawadwong,46.35364622150714,33686.56935844823
+2026-12,80100837,True Shop Central Chonburi,UPC - East,matching,ชลบุรี 1,Archiraya Jiraakkrapan,250.61363330599917,121990.42152618992
+2026-12,80100625,True Shop Central Plaza Rayong,UPC - East,matching,ระยอง,Archiraya Jiraakkrapan,145.49052592783386,110494.84031345473
+2026-12,80100615,True Shop Central Festival Pattaya Beach,UPC - East,matching,ชลบุรี 2,Archiraya Jiraakkrapan,448.00568134999696,154675.618854937
+2026-12,80101189,True shop Central Plaza Si Racha,UPC - East,matching,ชลบุรี 1,Archiraya Jiraakkrapan,88.23784651075806,65198.81881849813
+2026-12,80101391,True Shop Central Chanthaburi,UPC - East,matching,จันทบุรี,Archiraya Jiraakkrapan,128.82544453808063,58850.51277564437
+2026-12,80101198,True Shop Central Phitsanulok,UPC - Lower North,matching,พิษณุโลก,Archiraya Jiraakkrapan,89.153030835047,65431.498563030094
+2026-12,80100487,True Shop The Mall Nakhonratchasima 3Fl.,UPC - Lower Northeast,matching,นครราชสีมา,Suneerat Sirimontree,58.2635509368077,48401.15818410596
+2026-12,80101119,True Shop Central Plaza Nakhonratchasima,UPC - Lower Northeast,matching,นครราชสีมา,Suneerat Sirimontree,55.43061072810528,42351.013411092725
+2026-12,80101222,True Shop Central Festival Hadyai Songkhla,UPC - Lower South,matching,สงขลา,Kanlaphat Senabodee,96.79341124718289,43970.394021973174
+2026-12,80100839,True Shop Central Plaza Nakhonsithammarat,UPC - Lower South,matching,นครศรีธรรมราช,Kanlaphat Senabodee,31.49771755890613,19927.147365084424
+2026-12,80101067,True Shop Central Airport Plaza Chiangmai,UPC - Upper North,matching,เชียงใหม่,Kriengsak Chivaprawat,125.04556429772775,92001.22558067669
+2026-12,80100621,True Shop Central Chiangrai,UPC - Upper North,matching,เชียงราย,Kriengsak Chivaprawat,139.68329524227084,77912.65146811676
+2026-12,80101117,True Shop Central Lampang,UPC - Upper North,matching,ลำปาง,Kriengsak Chivaprawat,159.7649815362847,64107.7399215815
+2026-12,80100486,True Shop Central Festival Chiangmai,UPC - Upper North,matching,เชียงใหม่,Kriengsak Chivaprawat,66.96502456586367,43116.71003575393
+2026-12,80101263,True Shop Maya Chiangmai,UPC - Upper North,matching,เชียงใหม่,Kriengsak Chivaprawat,102.3842358416739,27042.49796102111
+2026-12,80101196,True Shop Central Plaza Udonthani,UPC - Upper Northeast,matching,อุดรธานี,Pranee Preewat,156.98082366352907,110187.13011580548
+2026-12,80101183,True Shop Central Khonkaen,UPC - Upper Northeast,matching,ขอนแก่น,Pranee Preewat,166.7232553029813,110187.13011580548
+2026-12,80100476,True Shop Central Festival Phuket,UPC - Upper South,matching,ภูเก็ต,Sirawee Prakarn,260.57266272307834,169282.750239127
+2026-12,80101115,True Shop Central Suratthani,UPC - Upper South,matching,สุราษฎร์ธานี,Sirawee Prakarn,171.22911476729365,86960.76440304054
+2026-12,80100838,True Shop Central Festival Samui Suratthani,UPC - Upper South,matching,สุราษฎร์ธานี,Sirawee Prakarn,105.28006684936574,55404.00316587407
+2026-12,80101647,True Shop Central Krabi,UPC - Upper South,matching,กระบี่,Sirawee Prakarn,120.81930131686421,26395.30339506264
+2026-12,80101214,True Shop Central Plaza Salaya,UPC - West,matching,นครปฐม,Jumrat In-eaim,196.97650135517307,126397.10212223331
+2026-12,80100840,True Shop Central Plaza Mahachai,UPC - West,matching,สมุทรสาคร,Jumrat In-eaim,130.7548755533063,110053.16348066089
+2026-12,80101629,True Shop Central Nakhonpathom,UPC - West,matching,นครปฐม,Jumrat In-eaim,90.37366431744104,64481.013399780175
+2026-12,80101180,True Shop Wongsawang Town Center,BMA I - North West,non_matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,128.2568919712591,67339.2712252695
+2026-12,80101271,True Shop Big C Chaengwattana,BMA I - North West,non_matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,49.57486700626122,33669.63561263475
+2026-12,80101305,True Shop Robinson Srisaman,BMA I - North West,non_matching,นนทบุรี,Jirawat Taweesuwannakul,105.05818596635287,78562.48309614777
+2026-12,80101264,True Shop Central Plaza Ramindra 1FL.,BMA I - North West,non_matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,134.9838325187632,78562.48309614777
+2026-12,80101223,True Shop Gateway Bangsue,BMA I - North West,non_matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,0.0,0.0
+2026-12,80101217,True Shop Big C Sukhapibal 5,BMA I - North West,non_matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,27.774983722295097,22446.423741756505
+2026-12,80101218,True Shop Big C Sainoi Nonthaburi,BMA I - North West,non_matching,นนทบุรี,Jirawat Taweesuwannakul,13.888720407844396,11223.211870878253
+2026-12,80100807,True Shop Lotus's Nakhon In,BMA I - North West,non_matching,นนทบุรี,Jirawat Taweesuwannakul,14.136331306525577,11223.211870878253
+2026-12,80101584,True Shop Robinson Ratchapruek,BMA I - North West,non_matching,นนทบุรี,Jirawat Taweesuwannakul,65.58175638710271,56116.05935439126
+2026-12,80101623,True Shop Chaeng Watthana Government Complex,BMA I - North West,non_matching,กรุงเทพมหานคร,Jirawat Taweesuwannakul,16.08181449645069,11223.211870878253
+2026-12,80100736,True Shop Lotus's Bangpakok,BMA II - South West,non_matching,กรุงเทพมหานคร,Natwalai Thamdej,47.77326683960878,31251.401123062635
+2026-12,80100928,True Shop Seacon Bangkae,BMA II - South West,non_matching,กรุงเทพมหานคร,Natwalai Thamdej,115.77743704762133,78128.50280765658
+2026-12,80101123,True Shop Lotus's Sukhapibal 3,BMA III - North East,non_matching,กรุงเทพมหานคร,Samavee Katekasem,26.025889032502988,21124.052641572114
+2026-12,80101350,True Shop iPlace Latkrabang,BMA III - North East,non_matching,กรุงเทพมหานคร,Samavee Katekasem,37.18213222506912,17016.59796126643
+2026-12,80100805,True Shop Lotus's Phatthanakan,BMA IV - South East,non_matching,กรุงเทพมหานคร,Sorntanit Wangsriprasert,63.522211358083595,24351.338461812302
+2026-12,80101418,True Shop Imperial World Samrong,BMA IV - South East,non_matching,สมุทรปราการ,Sorntanit Wangsriprasert,105.38445087112494,57944.44995431241
+2026-12,80101632,True Shop Lotus's Bangna-trad,BMA IV - South East,non_matching,สมุทรปราการ,Sorntanit Wangsriprasert,170.13102991606758,46208.865153439016
+2026-12,80101201,True Kiosk The Eight Thonglor,BMA V - Central,non_matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,0.0,0.0
+2026-12,80100729,True Shop Station Lotus's Rama 4,BMA V - Central,non_matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,43.29948449130766,26200.333089120017
+2026-12,80101630,Kiosk Lotus's Ramindra,BMA V - Central,non_matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,6.250472107013779,4613.895135190945
+2026-12,80101633,True Shop Makro Sri Ayutthaya,BMA V - Central,non_matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,44.42619422977994,10381.264054179628
+2026-12,80101347,True Shop U Chu Liang Building,BMA V - Central,non_matching,กรุงเทพมหานคร,Piyawan Teachaboonpisal,0.0,0.0
+2026-12,80100841,True Move Shop Taweekit Complex Saraburi,UPC - Central,non_matching,สระบุรี,Watchara Sattayarom,0.0,0.0
+2026-12,80100725,True Shop Lotus's Bang Pa-In Ayudhaya,UPC - Central,non_matching,พระนครศรีอยุธยา,Watchara Sattayarom,15.183052839019348,7430.512612691901
+2026-12,80100763,True Shop The Walk Nakornsawan,UPC - Central,non_matching,นครสวรรค์,Watchara Sattayarom,75.26666225987783,36993.621617198725
+2026-12,80100856,True Shop Uthaithani,UPC - Central,non_matching,อุทัยธานี,Watchara Sattayarom,11.637981804137263,6993.423635474731
+2026-12,80101307,True Shop Robinson Lopburi,UPC - Central,non_matching,ลพบุรี,Watchara Sattayarom,69.29745315460434,47245.344901019635
+2026-12,80101329,True Shop Big C Nongbua Nakhonsawan,UPC - Central,non_matching,นครสวรรค์,Watchara Sattayarom,3.532773401018183,4092.742241215325
+2026-12,80100796,True Shop Lotus's Khok Samrong Lopburi,UPC - Central,non_matching,ลพบุรี,Watchara Sattayarom,9.801605409080931,8622.573459647821
+2026-12,80101351,True Shop Lotus's Keangkoi Saraburi,UPC - Central,non_matching,สระบุรี,Watchara Sattayarom,13.905118067434055,11086.165876690058
+2026-12,80101626,Kiosk Lotus's Sena Ayutthaya,UPC - Central,non_matching,พระนครศรีอยุธยา,Watchara Sattayarom,9.420015513839827,5761.627426953613
+2026-12,80101227,True Shop Lotus's Ubonratchathani,UPC - Central Northeast,non_matching,อุบลราชธานี,Chiraporn Chalermsawadwong,20.633041953171883,16843.284679224114
+2026-12,80100847,True Shop Mini Senangkhanikhom Amnatcharoen,UPC - Central Northeast,non_matching,อำนาจเจริญ,Chiraporn Chalermsawadwong,14.891643518134295,13100.332528285424
+2026-12,80100852,True Shop Khamcha-I Mukdahan,UPC - Central Northeast,non_matching,มุกดาหาร,Chiraporn Chalermsawadwong,9.692524733387668,11228.856452816075
+2026-12,80101303,True Shop Robinson Roi-Et,UPC - Central Northeast,non_matching,ร้อยเอ็ด,Chiraporn Chalermsawadwong,45.25725081229488,29943.617207509535
+2026-12,80100771,True Shop Lotus's Chiangyuen Mahasarakham,UPC - Central Northeast,non_matching,มหาสารคาม,Chiraporn Chalermsawadwong,173.37423380715293,11228.856452816075
+2026-12,80100778,True Shop Lotus's Yasothon,UPC - Central Northeast,non_matching,ยโสธร,Chiraporn Chalermsawadwong,29.65116674455508,22457.71290563215
+2026-12,80101309,True Shop Robinson Mukdahan,UPC - Central Northeast,non_matching,มุกดาหาร,Chiraporn Chalermsawadwong,58.07550690548042,28072.14113204019
+2026-12,80100783,True Shop Lotus's Phonthong Roiet,UPC - Central Northeast,non_matching,ร้อยเอ็ด,Chiraporn Chalermsawadwong,23.409796011108636,18714.76075469346
+2026-12,80100790,True Shop Lotus's Phibunmangsahan Ubonratchathani,UPC - Central Northeast,non_matching,อุบลราชธานี,Chiraporn Chalermsawadwong,26.879726171651612,18714.76075469346
+2026-12,80100797,True Shop Lotus's Trakan Phuet Phon Ubonratchathani,UPC - Central Northeast,non_matching,อุบลราชธานี,Chiraporn Chalermsawadwong,17.769628677877392,20586.23683016281
+2026-12,80100861,True Shop Kasetwisai Roiet,UPC - Central Northeast,non_matching,ร้อยเอ็ด,Chiraporn Chalermsawadwong,19.063162617167738,11977.446883003815
+2026-12,80100802,True Shop Lotus's Borabue Mahasarakham,UPC - Central Northeast,non_matching,มหาสารคาม,Chiraporn Chalermsawadwong,24.44398627906638,11228.856452816075
+2026-12,80100864,True Shop Buntharik Ubonratchathan,UPC - Central Northeast,non_matching,อุบลราชธานี,Chiraporn Chalermsawadwong,12.536578141927492,11228.856452816075
+2026-12,80100832,True Shop Lotus's Det Udom Ubonratchathani,UPC - Central Northeast,non_matching,อุบลราชธานี,Chiraporn Chalermsawadwong,24.253653706958502,20211.941615068932
+2026-12,80101378,True Shop South Pattaya,UPC - East,non_matching,ชลบุรี 2,Archiraya Jiraakkrapan,79.41943517335599,71032.39734436377
+2026-12,80101184,True Shop Chonburi,UPC - East,non_matching,ชลบุรี 1,Archiraya Jiraakkrapan,33.42325795154927,19559.64564554944
+2026-12,80100859,True Shop Trad,UPC - East,non_matching,ตราด,Archiraya Jiraakkrapan,30.49874579599193,21618.555713502014
+2026-12,80100479,True Shop Terminal 21 Pattaya,UPC - East,non_matching,ชลบุรี 2,Archiraya Jiraakkrapan,320.32683821513683,95481.95440130055
+2026-12,80100854,True Shop Mini Lomsak Phetchabun,UPC - Lower North,non_matching,เพชรบูรณ์,Archiraya Jiraakkrapan,27.171009917933063,20518.258942453078
+2026-12,80101306,True Shop Robinson Mae Sot,UPC - Lower North,non_matching,ตาก,Archiraya Jiraakkrapan,83.31822574320499,86989.85358090705
+2026-12,80101308,True Shop Robinson Khamphaengphet,UPC - Lower North,non_matching,กำแพงเพชร,Archiraya Jiraakkrapan,24.70958913391563,17019.753961481816
+2026-12,80100782,True Shop Lotus's Thaluang Phichit,UPC - Lower North,non_matching,พิจิตร,Archiraya Jiraakkrapan,45.42761727872908,45480.5647526264
+2026-12,80100865,True Shop Taphan Hin Phichit,UPC - Lower North,non_matching,พิจิตร,Archiraya Jiraakkrapan,18.745001839179054,15034.115999308937
+2026-12,80101225,True Shop Kao Yai Market Village,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,39.94553840949469,30250.72386506623
+2026-12,80101377,True Shop Big C Chaiyaphum,UPC - Lower Northeast,non_matching,ชัยภูมิ,Suneerat Sirimontree,10.444728383414397,12100.28954602649
+2026-12,80101345,True Shop Down Town Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,29.66478587129578,12100.28954602649
+2026-12,80100758,True Shop Lotus's Buayai Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,0.0,0.0
+2026-12,80100872,True Shop Chatturat Chaiyaphum,UPC - Lower Northeast,non_matching,ชัยภูมิ,Suneerat Sirimontree,10.444728383414397,12100.28954602649
+2026-12,80100845,True Shop Kaset Sombun Chaiyaphum,UPC - Lower Northeast,non_matching,ชัยภูมิ,Suneerat Sirimontree,24.588504965370966,18150.434319039738
+2026-12,80101265,True Shop Chumphuang Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,105.52822205836267,18150.434319039738
+2026-12,80100851,True Shop Nongbunmak Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,57.10771531093581,18150.434319039738
+2026-12,80100764,True Shop Lotus's Sungkha Surin,UPC - Lower Northeast,non_matching,สุรินทร์,Suneerat Sirimontree,36.137333087449555,18150.434319039738
+2026-12,80101304,True Shop Robinson Buriram,UPC - Lower Northeast,non_matching,บุรีรัมย์,Suneerat Sirimontree,39.234459797557804,24200.57909205298
+2026-12,80100765,True Shop Lotus's Prasat Surin,UPC - Lower Northeast,non_matching,สุรินทร์,Suneerat Sirimontree,17.70027960931594,15125.361932533115
+2026-12,80100769,True Shop Lotus's Thatum Surin,UPC - Lower Northeast,non_matching,สุรินทร์,Suneerat Sirimontree,12.759480490096013,12100.28954602649
+2026-12,80100772,True Shop Lotus's Kaengkhro Chaiyaphum,UPC - Lower Northeast,non_matching,ชัยภูมิ,Suneerat Sirimontree,27.676139336431287,18150.434319039738
+2026-12,80100860,True Shop Sikhoraphum Surin,UPC - Lower Northeast,non_matching,สุรินทร์,Suneerat Sirimontree,17.335852947727748,18150.434319039738
+2026-12,80100774,True Shop Lotus's Phimai Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,20.646666154445114,18150.434319039738
+2026-12,80100776,True Shop Lotus's JorHor Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,22.68042719021661,12100.28954602649
+2026-12,80100842,True Shop Terminal 21 Korat,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,31.170969095845944,18150.434319039738
+2026-12,80101290,True Shop Big C Korat 2,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,7.5845651294187055,6050.144773013245
+2026-12,80100780,True Shop Lotus's Prakonchai Buriram,UPC - Lower Northeast,non_matching,บุรีรัมย์,Suneerat Sirimontree,33.44825195549053,21175.506705546362
+2026-12,80100781,True Shop Lotus's Lamplaimat Buriram,UPC - Lower Northeast,non_matching,บุรีรัมย์,Suneerat Sirimontree,40.84634849942417,18150.434319039738
+2026-12,80101331,True Shop Big C Nongki Buriram,UPC - Lower Northeast,non_matching,บุรีรัมย์,Suneerat Sirimontree,15.667092575121599,18150.434319039738
+2026-12,80100793,True Shop Lotus's Satuek Buriram,UPC - Lower Northeast,non_matching,บุรีรัมย์,Suneerat Sirimontree,14.716333523005888,12100.28954602649
+2026-12,80100794,True Shop Lotus's Nonthai Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,19.345067182899825,12100.28954602649
+2026-12,80101313,True Shop Robinson Chaiyaphum,UPC - Lower Northeast,non_matching,ชัยภูมิ,Suneerat Sirimontree,27.94446870775553,24200.57909205298
+2026-12,80100862,True Shop Pakthongchai Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,38.07181020729054,12100.28954602649
+2026-12,80100863,True Shop Huai Thalaeng Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,9.891729089622121,6050.144773013245
+2026-12,80100867,True Shop Dan Khun Thot Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,19.345067182899825,12100.28954602649
+2026-12,80100869,True Shop Khon Buri Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,19.345067182899825,12100.28954602649
+2026-12,80100870,True Shop Soeng Sang Nakhonratchasima,UPC - Lower Northeast,non_matching,นครราชสีมา,Suneerat Sirimontree,5.222364191707198,6050.144773013245
+2026-12,80100853,True Shop Mini Mueang Satun,UPC - Lower South,non_matching,สตูล,Kanlaphat Senabodee,19.7487922031931,8820.21276815212
+2026-12,80101281,True Shop Big C Chiangmai,UPC - Upper North,non_matching,เชียงใหม่,Kriengsak Chivaprawat,110.0754862362054,46331.552450700496
+2026-12,80100750,True Shop Lotus's Fang Chiangmai,UPC - Upper North,non_matching,เชียงใหม่,Kriengsak Chivaprawat,52.3281905606756,51815.695393844646
+2026-12,80100754,True Shop Lotus's Ruamchok Chiangmai,UPC - Upper North,non_matching,เชียงใหม่,Kriengsak Chivaprawat,74.37020293907038,26853.38958367131
+2026-12,80100849,True Shop Mini Mueang Phayao,UPC - Upper North,non_matching,พะเยา,Kriengsak Chivaprawat,64.97043493832528,17019.753961481816
+2026-12,80101013,True Shop Mini Mueang Maehongson,UPC - Upper North,non_matching,แม่ฮ่องสอน,Kriengsak Chivaprawat,39.03225407888457,11724.719395687473
+2026-12,80100858,True Shop Mini Mae Sai ChiangRai,UPC - Upper North,non_matching,เชียงราย,Kriengsak Chivaprawat,93.35260847188864,45386.01056395152
+2026-12,80100792,True Shop Lotus's Phayao,UPC - Upper North,non_matching,พะเยา,Kriengsak Chivaprawat,32.75184071405093,21180.13826317737
+2026-12,80100798,True Shop Lotus's Chiangkham Phayao,UPC - Upper North,non_matching,พะเยา,Kriengsak Chivaprawat,22.638629643224025,23071.22203667535
+2026-12,80100804,True Shop Lotus's Jomthong Chiangmai,UPC - Upper North,non_matching,เชียงใหม่,Kriengsak Chivaprawat,48.39388259369372,31391.99064006646
+2026-12,80101348,True Shop Asawann Shopping Complex Nongkhai,UPC - Upper Northeast,non_matching,หนองคาย,Pranee Preewat,380.7990711606492,108254.02256991417
+2026-12,80100727,True Shop Lotus's Udonthani,UPC - Upper Northeast,non_matching,อุดรธานี,Pranee Preewat,64.40564224387909,54127.01128495709
+2026-12,80100749,True Shop Lotus's Kalasin,UPC - Upper Northeast,non_matching,กาฬสินธ์,Pranee Preewat,21.448862335390505,15464.860367130595
+2026-12,80100756,True Shop Lotus's Nongbualamphu,UPC - Upper Northeast,non_matching,หนองบัวลำภู,Pranee Preewat,43.670598135705,38662.15091782649
+2026-12,80100848,True Shop Wangsaphung Loei,UPC - Upper Northeast,non_matching,เลย,Pranee Preewat,8.420256325500104,7732.430183565298
+2026-12,80100628,True Shop Regional Office Khonkaen,UPC - Upper Northeast,non_matching,ขอนแก่น,Pranee Preewat,0.0,0.0
+2026-12,80100760,True Shop Lotus's Nakhonphanom,UPC - Upper Northeast,non_matching,นครพนม,Pranee Preewat,46.72135562764533,54127.01128495709
+2026-12,80100873,True Shop Mueang Loei,UPC - Upper Northeast,non_matching,เลย,Pranee Preewat,19.117464255456756,15464.860367130595
+2026-12,80100770,True Shop Lotus's Buengkan,UPC - Upper Northeast,non_matching,บึงกาฬ,Pranee Preewat,92.68524923287657,38662.15091782649
+2026-12,80101289,True Shop Big C Banphai Khon Kaen,UPC - Upper Northeast,non_matching,ขอนแก่น,Pranee Preewat,38.48489668930373,15464.860367130595
+2026-12,80101292,True Shop Big C Bandung Udonthani,UPC - Upper Northeast,non_matching,อุดรธานี,Pranee Preewat,15.586528730483709,15464.860367130595
+2026-12,80101327,True Shop Big C Phangkhon Sakonnakhon,UPC - Upper Northeast,non_matching,สกลนคร,Pranee Preewat,13.348958750755807,15464.860367130595
+2026-12,80101328,True Shop Big C Khamtakla Sakonnakhon,UPC - Upper Northeast,non_matching,สกลนคร,Pranee Preewat,23.635226211597143,15464.860367130595
+2026-12,80100786,True Shop Lotus's Somdet Kalasin,UPC - Upper Northeast,non_matching,กาฬสินธ์,Pranee Preewat,95.95618785307104,15464.860367130595
+2026-12,80100799,True Shop Lotus's Phon Khonkaen,UPC - Upper Northeast,non_matching,ขอนแก่น,Pranee Preewat,12.364724823659614,7732.430183565298
+2026-12,80100801,True Shop Lotus's Banphue Udonthani,UPC - Upper Northeast,non_matching,อุดรธานี,Pranee Preewat,8.15367200040512,7732.430183565298
+2026-12,80101346,True Shop Asawann Phonphisai Nong Khai,UPC - Upper Northeast,non_matching,หนองคาย,Pranee Preewat,12.36204975254281,7732.430183565298
+2026-12,80100803,True Shop Lotus's Nongruea  Khonkaen,UPC - Upper Northeast,non_matching,ขอนแก่น,Pranee Preewat,12.867786433187522,7732.430183565298
+2026-12,80101293,True Shop Big C Khonkaen 2,UPC - Upper Northeast,non_matching,ขอนแก่น,Pranee Preewat,119.38919730394515,7732.430183565298
+2026-12,80101294,True Shop Big C Loei,UPC - Upper Northeast,non_matching,เลย,Pranee Preewat,64.17403101557639,38662.15091782649
+2026-12,80101648,True Shop UD Town Udonthani,UPC - Upper Northeast,non_matching,อุดรธานี,Pranee Preewat,38.298750091128994,7732.430183565298
+2026-12,80100822,True Shop Lotus's Ranong,UPC - Upper South,non_matching,ระนอง,Sirawee Prakarn,11.135901781711171,6664.160758159381
+2026-12,80101122,True Shop  Ocean Complex Chumphon,UPC - Upper South,non_matching,ชุมพร,Sirawee Prakarn,11.604771754556245,10192.24586542023
+2026-12,80100627,True Shop Hua Hin,UPC - West,non_matching,ประจวบคีรีขันธ์,Jumrat In-eaim,25.865515594962122,22726.42562933973
+2026-12,80100721,True Shop Lotus's Nakhonpathom,UPC - West,non_matching,นครปฐม,Jumrat In-eaim,35.67965814430821,15747.444530566112
+2026-12,80100821,True Shop Station Lotus's Pranburi Prachuapkhirikhan,UPC - West,non_matching,ประจวบคีรีขันธ์,Jumrat In-eaim,23.196894815804736,14852.703364056673
+2026-12,80100733,True Shop Lotus's Sampran Nakhonpathom,UPC - West,non_matching,นครปฐม,Jumrat In-eaim,19.676585209533094,16821.133930377437
+2026-12,80100784,True Shop Lotus's U-Thong Suphanburi,UPC - West,non_matching,สุพรรณบุรี,Jumrat In-eaim,17.966914881820873,14077.261019748492
+2026-12,80101312,True Shop Robinson Kanchanaburi,UPC - West,non_matching,กาญจนบุรี,Jumrat In-eaim,81.20964562088948,50045.85591342791
+2026-12,80100806,True Shop Lotus's Samchuk Suphanburi,UPC - West,non_matching,สุพรรณบุรี,Jumrat In-eaim,11.155010829087626,11750.933986823953
+2026-12,80101650,True Shop Lotus's Pakthongchai (D),UPC - Lower Northeast,COCO,นครราชสีมา,Suneerat Sirimontree,5.9367027280307845,6050.144773013245
+2026-12,80101651,True Shop Lotus's Banphue (D),UPC - Upper Northeast,COCO,อุดรธานี,Pranee Preewat,11.167314965659127,7732.430183565298
+2026-12,80101652,True Shop Big C Kranuan (D),UPC - Upper Northeast,COCO,ขอนแก่น,Pranee Preewat,3.337239687688952,3866.215091782649
+2026-12,80101653,True Shop Robinson Chaiyaphum (D),UPC - Lower Northeast,COCO,ชัยภูมิ,Suneerat Sirimontree,140.121910746369,9075.217159519869
+2026-12,80101654,True Shop Lotus's Bua Yai (D),UPC - Lower Northeast,COCO,นครราชสีมา,Suneerat Sirimontree,9.047854831174563,6050.144773013245
+2026-12,80101655,True Shop Lotus's Fang Chiangmai (D),UPC - Upper North,COCO,เชียงใหม่,Kriengsak Chivaprawat,18.19425128987027,15979.657886057925
+2026-12,80101656,True Shop Lotus's Pitsanulok (D),UPC - Lower North,COCO,พิษณุโลก,Archiraya Jiraakkrapan,21.527325345637916,19194.50030100449
+2026-12,80101657,True Shop Assawan Phonpisai (D),UPC - Upper Northeast,COCO,หนองคาย,Pranee Preewat,5.856974916470344,3866.215091782649
+2026-12,80101658,True Shop Lotus's Lomsak (D),UPC - Lower North,COCO,เพชรบูรณ์,Archiraya Jiraakkrapan,12.72575795775958,8509.876980740908
+2026-12,80101659,True Shop Robinson Mae Sot (D),UPC - Lower North,COCO,ตาก,Archiraya Jiraakkrapan,15.864551908416592,10873.73169761338
+2026-12,80101660,True Shop Lotus's Phimai Nakhon (D),UPC - Lower Northeast,COCO,นครราชสีมา,Suneerat Sirimontree,8.905054092046177,9075.217159519869
+2026-12,80101661,True Shop Lotus's Chom Thong (D),UPC - Upper North,COCO,เชียงใหม่,Kriengsak Chivaprawat,15.31709159693474,12292.044527736865
+2026-12,80101662,True Shop Ocean Shopping Mall (D),UPC - Upper South,COCO,ชุมพร,Sirawee Prakarn,5.921557901366934,6860.165486340539
+2026-12,80101663,True Shop Lotus's Muang Sam Sib (D),UPC - Central Northeast,COCO,อุบลราชธานี,Chiraporn Chalermsawadwong,9.515323839322576,6363.018656595777
+2026-12,80101664,True Shop Big C Loei (D),UPC - Upper Northeast,COCO,เลย,Pranee Preewat,5.378212647045262,3866.215091782649
+2026-12,80101665,True Shop Salokbat Kamphaengphet (D),UPC - Lower North,COCO,กำแพงเพชร,Archiraya Jiraakkrapan,23.05510960526056,8415.322792066008
+2026-12,80101666,True Shop Lotus's Sangkha (D),UPC - Lower Northeast,COCO,สุรินทร์,Suneerat Sirimontree,13.01855623608781,6050.144773013245
+2026-12,80101667,True Shop Supreme Complex (D),BMA V - Central,COCO,กรุงเทพมหานคร,Piyawan Teachaboonpisal,30.71971880974479,16478.196911396233
+2026-12,80101668,True Shop Lotus's Nong Ruea (D),UPC - Upper Northeast,COCO,ขอนแก่น,Pranee Preewat,5.781577992491686,3866.215091782649
+2026-12,80101669,True Shop Lotus's Sam Chuk (D),UPC - West,COCO,สุพรรณบุรี,Jumrat In-eaim,33.96976163312917,10796.543409213886
+2026-12,80101670,True Shop Lotus's Ruam Choke (D),UPC - Upper North,COCO,เชียงใหม่,Kriengsak Chivaprawat,21.09355169968408,8037.106037366415
+2026-12,80101671,True Shop Lotus's Sawandandin (D),UPC - Upper Northeast,COCO,สกลนคร,Pranee Preewat,9.870117050586213,3866.215091782649
+2026-12,80101672,True Shop Big C Korat 2 (D),UPC - Lower Northeast,COCO,นครราชสีมา,Suneerat Sirimontree,14.309516288918228,6050.144773013245
+2026-12,80101673,True Shop Lotus's Prasat (D),UPC - Lower Northeast,COCO,สุรินทร์,Suneerat Sirimontree,7.884631459922384,6050.144773013245
+2026-12,80101674,True Shop Lotus's Nakhon Phanom (D),UPC - Upper Northeast,COCO,นครพนม,Pranee Preewat,4.701260985629969,3866.215091782649
+2026-12,80101675,True Shop Big C Ranong (D),UPC - Upper South,COCO,ระนอง,Sirawee Prakarn,12.612207847623683,7578.849489671452
+2026-12,80101676,True Shop Big C Phibun Mangsahan (D),UPC - Central Northeast,COCO,อุบลราชธานี,Chiraporn Chalermsawadwong,9.04635641782849,10480.266022628339
+2026-12,80101677,True Shop Lotus's Ubon Ratchathani (D),UPC - Central Northeast,COCO,อุบลราชธานี,Chiraporn Chalermsawadwong,13.703288239528002,8234.494732065123
+2026-12,80101678,True Shop Big C Market Puwieng (D),UPC - Upper Northeast,COCO,ขอนแก่น,Pranee Preewat,9.62404911002334,3866.215091782649
+2026-12,80101679,True Shop Seacon Bangkae (D),BMA II - South West,COCO,กรุงเทพมหานคร,Natwalai Thamdej,110.81128261435326,46877.101684593945
+2026-12,80101680,True Shop Lotus's Talad Khunhan (D),UPC - Central Northeast,COCO,ศรีษะเกษ,Chiraporn Chalermsawadwong,12.31394849794686,8234.494732065123
+2026-12,80101681,True Shop Lotus's Trakan Phuet Phon (D),UPC - Central Northeast,COCO,อุบลราชธานี,Chiraporn Chalermsawadwong,7.754019786710136,8983.08516225286
+2026-12,80101682,True Shop Lotus's Pran Buri (D),UPC - West,COCO,ประจวบคีรีขันธ์,Jumrat In-eaim,55.67826386228254,21950.983285031547
+2026-12,80101683,True Shop Big C Nong Khai (D),UPC - Upper Northeast,COCO,หนองคาย,Pranee Preewat,22.695470574354662,3866.215091782649
+2026-12,80101684,True Shop Lotus's Kantharalak (D),UPC - Central Northeast,COCO,ศรีษะเกษ,Chiraporn Chalermsawadwong,10.984861364506026,12726.037313191555
+2026-12,80101685,True Shop Lotus's Det Udom (D),UPC - Central Northeast,COCO,อุบลราชธานี,Chiraporn Chalermsawadwong,28.364636887309885,10105.970807534466
+2026-12,80101686,True Shop Lotus's Amphur U-Thong (D),UPC - West,COCO,สุพรรณบุรี,Jumrat In-eaim,18.910473274522484,12645.675153333392
+2026-12,80101687,True Shop Ampur Ranot Songkhla (D),UPC - Lower South,COCO,สงขลา,Kanlaphat Senabodee,16.321610199172916,17771.095355091682
+2026-12,80101688,True Shop Lotus's Chaiya (D),UPC - Upper South,COCO,สุราษฎร์ธานี,Sirawee Prakarn,123.07055205135508,7970.85894603377
+2026-12,80101689,True Shop Big C Sukhaphiban 5 (D),BMA I - North West,COCO,กรุงเทพมหานคร,Jirawat Taweesuwannakul,38.3358527161663,33669.63561263475
+2026-12,80101690,True Shop Big Chiang Nongkhai (D),UPC - Upper Northeast,COCO,หนองคาย,Pranee Preewat,12.164486364976868,3866.215091782649
+2026-12,80101691,True Shop Ayutthaya (D),UPC - Central,HALL,พระนครศรีอยุธยา,Watchara Sattayarom,518.5880954429408,40927.42241215325
+2026-12,80101692,True Shop Central Nakorn Sithammarat (D),UPC - Lower South,HALL,นครศรีธรรมราช,Kanlaphat Senabodee,45.90342076182679,29858.053592929777
+2026-12,80101693,True Shop Central Plaza Mahachai (D),UPC - West,HALL,สมุทรสาคร,Jumrat In-eaim,82.62321819565543,50165.15473562916
+2026-12,80101694,True Shop Central Rama 9 (D),BMA V - Central,HALL,กรุงเทพมหานคร,Piyawan Teachaboonpisal,0.0,0.0
+2026-12,80101695,True Shop Central Rayong (D),UPC - East,HALL,ระยอง,Archiraya Jiraakkrapan,27.398655238861465,31741.530214268827
+2026-12,80101696,True Shop Central Salaya (D),UPC - West,HALL,นครปฐม,Jumrat In-eaim,97.6310945225937,53982.71704606943
+2026-12,80101697,True Shop Central Udon Thani (D),UPC - Upper Northeast,HALL,อุดรธานี,Pranee Preewat,8.883800179533266,7732.430183565298
+2026-12,80101698,True Shop Central West Gate (D),BMA I - North West,HALL,นนทบุรี,Jirawat Taweesuwannakul,212.21618954665632,89785.69496702602
+2026-12,80101699,True Shop Central Festival Hat Yai (D),UPC - Lower South,HALL,สงขลา,Kanlaphat Senabodee,54.42457925628132,42467.69110591762
+2026-12,80101700,True Shop Central Festival Pattaya (D),UPC - East,HALL,ชลบุรี 2,Archiraya Jiraakkrapan,195.57585841484862,107234.89937252982
+2026-12,80101701,True Shop Central Festival Samui (D),UPC - Upper South,HALL,สุราษฎร์ธานี,Sirawee Prakarn,135.8222889622077,35803.53034775824
+2026-12,80101702,True Shop Central Plaza Chaengwattana (D),BMA I - North West,HALL,นนทบุรี,Jirawat Taweesuwannakul,73.78522588569606,56116.05935439126
+2026-12,80101703,True Shop Central Plaza Khon Kaen (D),UPC - Upper Northeast,HALL,ขอนแก่น,Pranee Preewat,20.716810839916935,7732.430183565298
+2026-12,80101704,True Shop Central Plaza Phitsanulok (D),UPC - Lower North,HALL,พิษณุโลก,Archiraya Jiraakkrapan,28.321198977925896,32810.303470189945
+2026-12,80101705,True Shop Central Plaza Suratthani (D),UPC - Upper South,HALL,สุราษฎร์ธานี,Sirawee Prakarn,51.753952999623856,32928.79433443459
+2026-12,80101706,True Shop Fashion Island (D),BMA III - North East,HALL,กรุงเทพมหานคร,Samavee Katekasem,183.22315655495407,150362.1802611904
+2026-12,80101707,True Shop Future Park Rangsit (2 nd.) (D),BMA III - North East,HALL,ปทุมธานี,Samavee Katekasem,147.71848011714283,99899.1656174348
+2026-12,80101708,True Shop Future Park Rangsit (G Fl.) (D),BMA III - North East,HALL,ปทุมธานี,Samavee Katekasem,28.213070636295257,28752.18276213983
+2026-12,80101709,True Shop Mega Bangna (D),BMA IV - South East,HALL,สมุทรปราการ,Sorntanit Wangsriprasert,53.322245112354224,41367.93642307873
+2026-12,80101710,True Shop Phuket (D),UPC - Upper South,HALL,ภูเก็ต,Sirawee Prakarn,57.89614146693355,44493.073297122915
+2026-12,80101711,True Shop The Mall Korat (D),UPC - Lower Northeast,HALL,นครราชสีมา,Suneerat Sirimontree,32.716692524542026,30250.72386506623
+2026-12,80101712,True Shop Central Plaza Ubon Ratchathani (D),UPC - Central Northeast,HALL,อุบลราชธานี,Chiraporn Chalermsawadwong,47.79026890266537,29943.617207509535

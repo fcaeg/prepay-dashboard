@@ -880,5 +880,29 @@
   "kind": "sales",
   "at": "2026-12-01 21:00",
   "ok": true
+ },
+ "1TPkONno0By6Y0xn2p1BoSnphMXKioOV9": {
+  "name": "12 Retail WW Target of Dec 26_20261201 V.1.zip",
+  "kind": "target",
+  "at": "2026-12-02 08:30",
+  "ok": true
+ },
+ "1xhrfLUA6iwJHxjmBt7RdjJkcuzG7oa8r": {
+  "name": "202612_Target by Brand Dec'26 V.1.zip",
+  "kind": "mixtarget",
+  "at": "2026-12-02 08:30",
+  "ok": true
+ },
+ "1ZeOZU2srwvMjPztkkiJ8lB0J6nKmQg_y": {
+  "name": "12 Retail WW Individual Target of Dec 26_20261101 V.1.zip",
+  "kind": "indtarget",
+  "at": "2026-12-02 08:30",
+  "ok": true
+ },
+ "1LlZ87W8JhCgXHIJ1BW3bfCJgIHYuMi6I": {
+  "name": "202612_Target GIA by CATEGORY Dec'26 V.1.zip",
+  "kind": "mixtarget",
+  "at": "2026-12-02 08:30",
+  "ok": true
  }
 }
