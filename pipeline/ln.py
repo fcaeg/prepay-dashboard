@@ -199,6 +199,59 @@ def _forms(month, shops):
 SPLIT_SHEETS = {'P': 'POST', 'D': 'Device', 'G': 'GIA', 'T': 'TOL', 'R': 'PREPAID'}
 MONS3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
+# ---------- War Room (Nami 2 Dec 2026): focus boards (Battle products, loans, game plans) from an uploaded 'War Room' xlsx / Google Sheet
+WAR_COLS = [('board', ('board', 'บอร์ด', 'กระดาน', 'หมวด')), ('title', ('หัวข้อ', 'title', 'topic', 'ชื่อ')), ('prod', ('สินค้า', 'product')),
+            ('match', ('คำค้น', 'match', 'keyword', 'รุ่น')), ('start', ('เริ่ม', 'start', 'from')), ('end', ('สิ้นสุด', 'ถึง', 'end', 'to')),
+            ('target', ('เป้า', 'target')), ('actual', ('ยอดทำได้', 'actual', 'ทำได้')), ('unit', ('หน่วย', 'unit')), ('shops', ('สาขา', 'shop')),
+            ('owner', ('ผู้รับผิดชอบ', 'owner', 'ผู้ดูแล')), ('status', ('สถานะ', 'status')), ('note', ('หมายเหตุ', 'note', 'game plan', 'แผน'))]
+
+def merge_warroom(fp):
+    """'War Room*.xlsx' (sheet 'WarRoom', else the first sheet; header row = first row) -> state/ln_warroom.json {asof, file, items: [...]}.
+    Battle rows with สินค้า Device / GIA and a คำค้นรุ่น are counted from the sales lines on the page; other rows use ยอดทำได้ typed in the file."""
+    x = pd.read_excel(fp, sheet_name=None, dtype=object) if str(fp).lower().endswith(('.xlsx', '.xlsm', '.xls')) else {'csv': pd.read_csv(fp, dtype=object)}
+    name = next((n for n in x if n.replace(' ', '').lower() == 'warroom'), next(iter(x)))
+    d = x[name].dropna(how='all'); cols = {}
+    for c in d.columns:
+        lc = str(c).strip().lower()
+        for k, keys in WAR_COLS:
+            if k not in cols.values() and any(lc.startswith(w) for w in keys): cols[c] = k; break
+    d = d.rename(columns=cols)
+    def txt(v):
+        if v is None: return ''
+        if isinstance(v, str): return v.strip()
+        if isinstance(v, float) and v.is_integer(): v = int(v)
+        try: return '' if pd.isna(v) else str(v).strip()
+        except (TypeError, ValueError): return str(v).strip()
+    def day(v):
+        if txt(v) == '': return ''
+        if isinstance(v, (datetime.date, pd.Timestamp)): t = pd.Timestamp(v)
+        else:
+            import re
+            v = txt(v); m = re.match(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$', v)  # d/m/y as typed in Thailand (Buddhist years allowed)
+            if m:
+                y = int(m.group(3)); y = y + 2000 if y < 100 else y; y = y - 543 if y > 2400 else y
+                try: t = pd.Timestamp(y, int(m.group(2)), int(m.group(1)))
+                except ValueError: t = pd.NaT
+            else: t = pd.to_datetime(v, errors='coerce')
+        if pd.isna(t): return ''
+        if t.year > 2400: t = t.replace(year=t.year - 543)
+        return t.strftime('%Y-%m-%d')
+    def num(v):
+        t = pd.to_numeric(pd.Series([v]), errors='coerce')[0]
+        return None if pd.isna(t) else float(t)
+    items = []
+    for r in d.to_dict('records'):
+        title = txt(r.get('title'))
+        if not title: continue
+        pr = txt(r.get('prod')).lower(); pr = 'D' if pr.startswith(('device', 'h/s', 'มือถือ')) else 'G' if pr.startswith('gia') else ''
+        items.append({'board': txt(r.get('board')) or 'Game Plan', 'title': title, 'prod': pr, 'match': txt(r.get('match')), 'start': day(r.get('start')), 'end': day(r.get('end')),
+                      'target': num(r.get('target')), 'actual': num(r.get('actual')), 'unit': txt(r.get('unit')),
+                      'shops': [s.strip() for s in txt(r.get('shops')).replace(';', ',').split(',') if s.strip()], 'owner': txt(r.get('owner')),
+                      'status': txt(r.get('status')), 'note': txt(r.get('note'))})
+    out = {'asof': (datetime.datetime.utcnow() + datetime.timedelta(hours=7)).strftime('%Y-%m-%d %H:%M'), 'file': os.path.basename(str(fp)), 'items': items}
+    json.dump(out, open(_p('ln_warroom.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'ln: war room {len(items)} items from {out["file"]} ({", ".join(sorted({i["board"] for i in items}))})')
+
 def merge_split(xlsx, month=None):
     """'Summary_877X <Mon>' xlsx: one sheet per product, rows = week buckets 8 / 7 / 7 / 9 days, column AVG (3-month average Net) ->
     state/ln_split.json {month: {P/D/G/T/R: [w1, w2, w3, w4]}} (shares of the month target per bucket; the page uses the latest month <= the one shown)"""
@@ -476,6 +529,9 @@ def build():
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     data.update(mon)
+    data['war'] = json.load(open(_p('ln_warroom.json'), encoding='utf-8')) if os.path.exists(_p('ln_warroom.json')) else None
+    # the LINE summary / One Page / Tracking buttons on the new page reuse the earlier page's month blocks (only the keys they read)
+    data['m1'] = [{k: b.get(k) for k in ('month', 'dim', 'last', 'tg', 'dev', 'gia', 'pre', 'post', 'tol', 'models', 'flines', 'has_forms')} for b in (cur, prev)]
     try: data['stk'] = _stock_view(mon['y0'], asof[:10] or month + '-01', shops)
     except Exception as e: print('ln: stock view skipped', repr(e)); data['stk'] = None
     os.makedirs(OUT, exist_ok=True)
@@ -485,4 +541,5 @@ def build():
 
 if __name__ == '__main__':
     import sys
+    if len(sys.argv) > 2 and sys.argv[1] == '--warroom': merge_warroom(sys.argv[2])
     if len(sys.argv) > 2 and sys.argv[1] == '--split': merge_split(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
