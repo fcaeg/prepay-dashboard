@@ -257,6 +257,7 @@ def _allprod_lines(month):
     p = _load('perf_allprod.csv')
     if p is None: return {}
     p = p[(p.month == month) & ~p.sim_status.fillna('').str.upper().str.contains('SUSPEND|TERMINATE')].copy()
+    if not len(p): return {}  # month not in the all-product file yet (first days of a month)
     for c in ('q', 'n'): p[c] = pd.to_numeric(p[c])
     p['day'] = month + '-' + p.day.astype(int).map('{:02d}'.format); p['emp'] = p.emp.fillna('')
     p['flag'] = p['flag'].fillna('') if 'flag' in p else ''
