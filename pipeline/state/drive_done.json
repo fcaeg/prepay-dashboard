@@ -904,5 +904,11 @@
   "kind": "mixtarget",
   "at": "2026-12-02 08:30",
   "ok": true
+ },
+ "1pIff49XsBYT5ixtSEbkRsKS4EttLZCey": {
+  "name": "daily_sales - 2026-12-02T120304.617.zip",
+  "kind": "sales",
+  "at": "2026-12-02 12:04",
+  "ok": true
  }
 }
