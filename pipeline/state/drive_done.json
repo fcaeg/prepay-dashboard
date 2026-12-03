@@ -958,5 +958,11 @@
   "kind": "sales",
   "at": "2026-12-03 15:44",
   "ok": true
+ },
+ "1kR0m8I93-oLFOdVzqHo0mF7et0FkmcIg": {
+  "name": "daily_sales (1).zip",
+  "kind": "sales",
+  "at": "2026-12-03 17:55",
+  "ok": true
  }
 }
