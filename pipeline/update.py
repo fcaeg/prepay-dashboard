@@ -382,7 +382,12 @@ def build():
 MP_SALES_ROLES = {'RR_Sales_OS', 'RR_Multi', 'Ret_chpn_1', 'Ret_chpn_1_OS', 'ITF', 'ITF_Apple', 'ITF_OS', 'ITF_Apple_OS', 'RR_Sales'}  # ASST_Sales excluded: assistants rarely sell SIM
 def merge_manpower(fp):
     """Manpower roster (current staff) -> state/manpower.csv (only the columns the dashboard needs; no personal details)"""
-    d = pd.read_excel(fp, dtype=str); d.columns = [re.sub(r'\s+', ' ', str(c)).strip() for c in d.columns]
+    # the roster is the first sheet of Manpower_Update_*.xlsx, or sheet 'Name list_Retail' of HR's headcount workbook (Headcount vs Existing_data, Nami 3 Dec 2026)
+    xl = pd.ExcelFile(fp); norm = lambda c: re.sub(r'\s+', ' ', str(c)).strip()
+    def is_roster(sh): cs = [norm(c) for c in xl.parse(sh, nrows=0).columns]; return 'Employee ID' in cs and any(c.startswith('Role Report') for c in cs)
+    names = sorted(xl.sheet_names, key=lambda sh: 0 if 'retail' in sh.lower() else 1)
+    sheet = xl.sheet_names[0] if len(xl.sheet_names) == 1 else next(sh for sh in names if is_roster(sh))
+    d = xl.parse(sheet, dtype=str); d.columns = [norm(c) for c in d.columns]
     col = lambda pre: next(c for c in d.columns if c.startswith(pre))
     out = pd.DataFrame({'emp': d['Employee ID'].str.strip(), 'name': (d[col('First Name [TH]')].fillna('') + ' ' + d[col('Last Name [TH]')].fillna('')).str.strip(),
         'company': d[col('Company')], 'role': d[col('Role Report')], 'shop': d[col('shop code WW')].fillna(d[col('shop code TUC')]), 'shop_name': d[col('ชื่อสาขา')],
@@ -391,11 +396,12 @@ def merge_manpower(fp):
     out = out[out.emp.notna() & (out.emp != '')].drop_duplicates('emp')
     out['sales_role'] = out.role.isin(MP_SALES_ROLES).map({True: 1, False: 0})
     save(out, 'manpower.csv')
-    m = re.search(r'(\d{1,2})[ _-]?([A-Za-z]{3})[a-z]*[ _-]?(\d{4})', os.path.basename(fp)); meta = json.load(open(os.path.join(ST, 'meta.json')))
+    m = re.search(r'(\d{1,2})[ _-]?([A-Za-z]{3})[a-z]*[ _-]?(\d{4}|\d{2})(?!\d)', os.path.basename(fp)); meta = json.load(open(os.path.join(ST, 'meta.json')))
     MON = {k: i + 1 for i, k in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])}
-    meta['manpower_asof'] = f"{m.group(3)}-{MON[m.group(2).title()]:02d}-{int(m.group(1)):02d}" if m else ''
+    m = m if m and m.group(2).title() in MON else None; y = m and (int(m.group(3)) + 2000 if len(m.group(3)) == 2 else int(m.group(3)))
+    meta['manpower_asof'] = f"{y}-{MON[m.group(2).title()]:02d}-{int(m.group(1)):02d}" if m else ''
     json.dump(meta, open(os.path.join(ST, 'meta.json'), 'w'), indent=1)
-    print('manpower:', len(out), 'staff,', int(out.sales_role.sum()), 'in sales roles, as of', meta['manpower_asof'])
+    print('manpower:', len(out), 'staff from sheet', repr(sheet) + ',', int(out.sales_role.sum()), 'in sales roles, as of', meta['manpower_asof'])
 
 def merge_indtarget(fp):
     """Individual target file (sheet 'Indy Target') -> state/ind_targets.csv (PRE unit + PRE revenue per employee x shop, by month)"""
