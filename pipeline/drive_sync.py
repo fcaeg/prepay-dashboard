@@ -9,7 +9,7 @@ Files are recognised by name (zip, csv or xlsx; zips are unpacked):
   stock_balance_report*                -> stock (newest only)
   *Individual Target of <Mon> <yy>*    -> individual targets
   *Target of <Mon> <yy>*               -> shop targets
-  Manpower*                            -> staff roster
+  Manpower* / *Headcount*              -> staff roster (Headcount workbook: sheet 'Name list_Retail')
   *Serial*Expire* / SN sim* / แจ้งเตือนซิม*  -> expiring-SIM watch lists (SN expiry snapshot from HQ)
   Master Prepaid*                      -> matcode master
   Summary_877X* / *877X*.xlsx          -> Lower North Sale Monitoring: 8779 target split per product (ln.merge_split)
@@ -104,7 +104,7 @@ def kind(name):
     if n.startswith('stock_balance_report'): return 'stock'
     if re.search(r'individual[ _]target[ _]of', n): return 'indtarget'
     if re.search(r'target[ _]of[ _][a-z]{3}', n): return 'target'
-    if n.startswith('manpower'): return 'manpower'
+    if n.startswith('manpower') or 'headcount' in n: return 'manpower'
     if re.search(r'serial.*expir|expir.*serial|^sn[ _]?sim|แจ้งเตือนซิม|ซิม.*หมดอายุ', n): return 'snexpiry'
     if re.match(r'^prepaid[ _]sales[ _]by[ _]store', n): return 'mom2750'
     if n.startswith('master prepaid') or n.startswith('master_prepaid'): return 'master'

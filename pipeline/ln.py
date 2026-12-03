@@ -510,6 +510,8 @@ def _slabel(name, prod):
     if prod == 'G': return ' '.join(p[1:]) or name
     return ' '.join(p[1:]) or name
 
+LN_AREA = 'UPC - Lower North'  # column 'เขต 1' of the roster
+MP_HIDE = {'RM', 'ASST_Sales', 'Ret_master', 'FRM', 'Rescue'}  # roster roles not shown as Staff on the page (Nami 3 Dec 2026)
 def build():
     t = _load('perf_targets.csv')
     if t is None: print('ln: no target file yet - skipped'); return
@@ -526,9 +528,18 @@ def build():
     mon = _monitor(month, shops, names)
     used = {r[2] for r in mon['ss']} | {r[4] for r in mon['tl'] if r[4]} | {r[2] for r in mon['fc'] if r[2]} | {e for v in mon['itg'].values() for e in v}
     used |= {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spre'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
+    # staff roster (HR headcount, Nami 3 Dec 2026): Lower North staff of the page's shops + the role of anyone else on the page;
+    # the Staff tab hides MP_HIDE roles (RM, Assist Sale, Retention Master, FRM, Rescue)
+    ros = {}
+    if mp is not None:
+        mp = mp.fillna('')
+        for r in mp.itertuples():
+            if (r.area == LN_AREA and r.shop in shops) or r.emp in used: ros[r.emp] = [r.shop if r.shop in shops else '', r.role, 1 if r.area == LN_AREA and r.shop in shops else 0]
+    used |= set(ros)
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     data.update(mon)
+    data.update({'mp': ros, 'mp_asof': meta.get('manpower_asof', ''), 'mp_hide': sorted(MP_HIDE)})
     data['war'] = json.load(open(_p('ln_warroom.json'), encoding='utf-8')) if os.path.exists(_p('ln_warroom.json')) else None
     # the LINE summary / One Page / Tracking buttons on the new page reuse the earlier page's month blocks (only the keys they read)
     data['m1'] = [{k: b.get(k) for k in ('month', 'dim', 'last', 'tg', 'dev', 'gia', 'pre', 'post', 'tol', 'models', 'flines', 'has_forms')} for b in (cur, prev)]

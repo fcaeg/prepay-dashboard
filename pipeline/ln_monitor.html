@@ -614,8 +614,14 @@ function saleList() {
   $('slMore').hidden = rows.length <= S.slN;
 }
 
+// ---------- staff roster (HR headcount, Nami 3 Dec 2026): DATA.mp[e] = [shop on this page or '', role, 1 = Lower North staff of a page shop]
+// roles in DATA.mp_hide (RM, Assist Sale, Retention Master, FRM, Rescue) are not shown as Staff
+const MP = DATA.mp || {}, MP_HIDE = new Set(DATA.mp_hide || []);
+const mpHidden = e => !!(MP[e] && MP_HIDE.has(MP[e][1]));
+const MP_HIDE_LAB = 'RM, Assist Sale, Retention Master, FRM, Rescue';
+
 // ---------- Shops tab: one scorecard per shop
-function staffOf(m, c) { const o = (DATA.itg || {})[m] || {}; return Object.keys(o).filter(e => o[e].s === c && !/^dummy/i.test(DATA.names[e] || '')); }
+function staffOf(m, c) { const o = (DATA.itg || {})[m] || {}; return Object.keys(o).filter(e => o[e].s === c && !/^dummy/i.test(DATA.names[e] || '') && !mpHidden(e)); }
 function shopCards() {
   const ks = periodDays(), m = kMonth(S.k), lanes = SHOPS.filter(s => (!S.type || s.type === S.type) && (!S.shop || s.c === S.shop));
   $('shSub').textContent = `${PERNAME[S.per]} · ${perLab()} · เป้ารายสาขาจากไฟล์ Retail WW Target / Target Prepay / GIA ที่อัปโหลด · พนักงาน = คนที่มีเป้ารายบุคคลเดือน ${mLab(m)} · เส้นแนวตั้ง = 100%`;
@@ -643,8 +649,9 @@ function staffList() {
   const kset = new Set(ks);
   for (const [p, sh, e, k] of DATA.ss) if (kset.has(k) && codes.has(sh) && !em.has(e)) em.set(e, { s: sh, r: '' });
   for (const mm of [m]) { const o = (DATA.itg || {})[mm] || {}; for (const e of em.keys()) if (o[e]) em.set(e, { s: o[e].s, r: o[e].r }); }
+  for (const [e, o] of Object.entries(MP)) if (o[2] && codes.has(o[0]) && !em.has(e)) em.set(e, { s: o[0], r: '' });  // on the roster, no target / sale yet
   const dummy = e => /^dummy/i.test(DATA.names[e] || '');
-  return [...em.entries()].filter(([e]) => !dummy(e)).map(([e, o]) => { const src = staffSrc(e), r = { e, s: o.s, role: o.r, name: DATA.names[e] || '' , rev: 0 };
+  return [...em.entries()].filter(([e]) => !dummy(e) && !mpHidden(e)).map(([e, o]) => { const src = staffSrc(e), r = { e, s: o.s, role: (MP[e] && MP[e][1]) || o.r, name: DATA.names[e] || '' , rev: 0 };
     for (const p of PK) { r[p] = groupStats(p, mi(p), ks, src); if (!PR[p].qOnly) r.rev += groupStats(p, 1, ks, src).a; r[p + 'q'] = groupStats(p, 0, ks, src).a; }
     r.hasT = PK.some(p => r[p].t != null); return r; });
 }
@@ -688,7 +695,7 @@ function staffTable() {
   $('sf').innerHTML = h + '</tbody>';
   $('sf').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; S.sfSort = S.sfSort && S.sfSort[0] === k ? (S.sfSort[1] === -1 ? [k, 1] : null) : [k, -1]; staffTable(); });
   const ms = Object.keys(DATA.itg || {}).sort();
-  $('sfSub').textContent = `${PERNAME[S.per]} · ${perLab()} · เป้ารายบุคคลจากไฟล์ Individual Target (Prepay จาก Individual Target Prepay) กระจายรายวันแบบเดียวกับสาขา · ข้อมูลรายพนักงานมีตั้งแต่ ${ms.length ? mLab(ms[0]) : '—'} · Postpay / True Online รายคนจากฟอร์ม · เทียบค่าเฉลี่ย = ยอดเงินรวม ÷ ค่าเฉลี่ยพนักงานในตาราง · คลิกหัวคอลัมน์เพื่อเรียง`;
+  $('sfSub').textContent = `${PERNAME[S.per]} · ${perLab()} · เป้ารายบุคคลจากไฟล์ Individual Target (Prepay จาก Individual Target Prepay) กระจายรายวันแบบเดียวกับสาขา · ข้อมูลรายพนักงานมีตั้งแต่ ${ms.length ? mLab(ms[0]) : '—'} · Postpay / True Online รายคนจากฟอร์ม · เทียบค่าเฉลี่ย = ยอดเงินรวม ÷ ค่าเฉลี่ยพนักงานในตาราง · รายชื่อและตำแหน่งตาม Headcount ${DATA.mp_asof ? kLab(dateK(...DATA.mp_asof.split('-').map(Number))) : '—'} (ไม่แสดง ${MP_HIDE_LAB}) · คลิกหัวคอลัมน์เพื่อเรียง`;
 }
 
 // ---------- sale closing from the forms (Nami 2 Dec 2026): offered = every entry (repeated numbers once), closed / not closed, reasons
@@ -716,7 +723,7 @@ function closingStaff() {
   $('fsSub').textContent = `${PERNAME[S.per]} · ${perLab()} · จากฟอร์มที่พนักงานบันทึก (เบอร์ซ้ำนับครั้งเดียว) · มีข้อมูลตั้งแต่ ${f0 ? kLab(f0) : '—'} · เรียงตามจำนวนที่เสนอขาย`;
   const em = new Map();
   for (const r of rows) { const e = r[2] || '(ไม่ระบุ)'; if (!em.has(e)) em.set(e, { e, s: r[1], P: [], T: [] }); em.get(e)[r[0]].push(r); }
-  const list = [...em.values()].map(o => ({ ...o, P: fcAgg(o.P), T: fcAgg(o.T), all: fcAgg(o.P.concat(o.T)) })).sort((a, b) => b.all.of - a.all.of || b.all.cl - a.all.cl);
+  const list = [...em.values()].filter(o => !mpHidden(o.e)).map(o => ({ ...o, P: fcAgg(o.P), T: fcAgg(o.T), all: fcAgg(o.P.concat(o.T)) })).sort((a, b) => b.all.of - a.all.of || b.all.cl - a.all.cl);
   const cell = a => `<td class="sep">${a.of ? fmt(a.of) : '—'}</td><td class="up">${a.of ? fmt(a.cl) : '—'}</td><td class="down">${a.of ? fmt(a.lo) : '—'}</td><td class="${fcCls(a.cv)}">${pct(a.cv)}</td>`;
   const top = a => { const r = Object.entries(a.rs).sort((x, y) => y[1] - x[1]).slice(0, 2); return r.length ? r.map(([k, n]) => `${esc(k)} (${n})`).join(', ') : '—'; };
   let h = `<thead><tr class="grp"><th colspan="2"></th>${FCK.map(p => `<th colspan="4" class="sep" style="border-bottom-color:${PR[p].color}">${PR[p].name}</th>`).join('')}<th colspan="2" class="sep">รวม</th></tr><tr><th class="l">พนักงาน</th><th class="l">สาขา</th>` +
@@ -1001,7 +1008,7 @@ function trackPanel() {
   }
   // branches with no entry still show (tracking = who hasn't logged anything)
   if (by === 'shop') for (const s of DATA.shops) if (sh.has(s.c) && !G[s.c]) G[s.c] = { k: s.c, shop: s.c, of: 0, cl: 0, lo: 0, dup: 0, rev: 0, rs: {}, last: null, rows: [] };
-  let list = Object.values(G);
+  let list = Object.values(G).filter(o => by === 'shop' || !mpHidden(o.k));
   const isDay = S.period === 'day', d = isDay ? S.day : m.last;
   for (const o of list) {
     o.conv = o.of ? o.cl / o.of : null; o.val = p === 'P' && S.metric === 'n' ? o.rev : o.cl;
