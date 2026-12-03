@@ -934,5 +934,11 @@
   "kind": "stock",
   "at": "2026-12-03 09:03",
   "ok": true
+ },
+ "1INGZJWolgolKMw7pN7AjukS9QjnRcSYk": {
+  "name": "daily_sales (30).zip",
+  "kind": "sales",
+  "at": "2026-12-03 11:13",
+  "ok": true
  }
 }
