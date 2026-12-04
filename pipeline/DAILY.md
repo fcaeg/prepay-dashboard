@@ -66,6 +66,8 @@ Same inputs as Prepay — every daily_sales / stock_balance_report run also keep
 (`pipeline/vivo.py`, hooked into update.py; a Vivo error never stops the Prepay update):
 - sales → `state/vivo_sales_<YYYY-MM>.csv.gz` (same de-dup key as SIM rows) · stock → `state/vivo_stock.csv.gz` (qty = BALANCE; names with ",DEMO" become location "<LOC> (DEMO)"; page counts MAIN_STOCK only by default)
 - `VIVO Target*.xlsx` (sheet TARGET_FOR_OPERATION, brand VIVO) → `python3 -I pipeline/update.py --vivo-target <file>` (Drive: any name with "vivo" + "target")
+  Since Dec 2026 the VIVO target comes from `<yyyymm>_Target by Brand ...` (same sheet, CUSTOM_BRAND = VIVO): `--mix-target` now also loads it.
+  The month in the file name wins over START_DATE (Dec'26 V.1 still had START_DATE 1 Nov 2026; loaded as 2026-12 on 4 Dec 2026).
 - `* PC Brand Update*.xlsx` (newest sheet "PC <MON> <yy>", column VIVO by CODE WW) → `--pc <file>` (Drive: name contains "PC Brand")
 - Central-system Vivo sales (`VIVO Sale*.xlsx`, WW_FLAG = WW, sale day = YEAR/MONTH/DAY because TRANSACTION_DATE is the month end) →
   `--vivo-hist <file>` (Drive: name contains "vivo" + "sale") → `state/vivo_hist.csv.gz`. The page uses these figures up to DATA_ASOF_DATE

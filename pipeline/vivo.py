@@ -133,6 +133,12 @@ def merge_target(fp):
     t = pd.read_excel(fp, sheet_name=0, dtype=str)
     t = t[t.CUSTOM_BRAND.str.upper().str.strip() == 'VIVO'].copy()
     t['month'] = pd.to_datetime(t.START_DATE).dt.strftime('%Y-%m')
+    # '<yyyymm>_Target by Brand ...' files: the month in the name wins (Dec'26 V.1 still had START_DATE = Nov 2026; Nami, 4 Dec 2026)
+    mm = re.search(r'(20\d{2})(\d{2})_', os.path.basename(str(fp)))
+    if mm and len(t):
+        fm = f'{mm.group(1)}-{mm.group(2)}'
+        if set(t.month) != {fm}: print(f'vivo target: START_DATE says {sorted(set(t.month))}, file name says {fm} -> using {fm}')
+        t['month'] = fm
     out = pd.DataFrame({'month': t.month, 'shop': t.SHOP_CODE.str.strip(), 'name': t.SHOP_NAME.str.strip(), 'zone': t.ZONE_AREA, 'area': t.REGION.str.strip(),
                         'size': t.SIZE_SHOP, 'type': t.SHOP_TYPE, 'location': t.LOCATION, 'submodel': t.CUSTOM_SUBMODEL.str.strip(), 'assort': t.ASSORTMENT,
                         'pc': t.PC, 'total_pc': t.TOTAL_PC, 'qty': pd.to_numeric(t.OPERATION_TARGET_QTY, errors='coerce').fillna(0),
