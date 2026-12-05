@@ -109,10 +109,12 @@ def main():
     sys.path.insert(0, HERE); import perf, drive_sync as ds
     shops = set(perf.shops())
     if not shops: print('forms: no shop list'); return
-    s = ds.session(); c = cfg(); parts = []; raw = {}
+    s = ds.session(); c = cfg(); parts = []; raw = {}; nat = []
+    import pdt; every = pdt.all_shops()
     for k, kind in (('post', 'P'), ('tol', 'T')):
         try:
             rows = fetch(s, c[k]['id'], c[k]['gid']); raw[k] = rows; d = parse(rows, kind, shops); parts.append(d)
+            if every: nat.append(parse(rows, kind, every))  # all areas, for the PDT benchmarks (Nami 5 Dec 2026)
             print(f"forms: {c[k]['name']}: {len(rows) - 1} rows in sheet · Lower North {len(d)} (closed {int(d.closed.sum())}, dup {int(d.dup.sum())})")
         except Exception as e: print(f'forms: WARNING {k}:', repr(e)[:300])
     # War Room main battles (Postpay / TOL area ranking + remarks from all areas' responses), Nami 5 Dec 2026
@@ -127,6 +129,9 @@ def main():
     df = pd.concat(parts)
     # a month is replaced as a whole, so only when BOTH sheets were read
     changed = store(df) if len(parts) == 2 else False
+    if len(nat) == 2:
+        try: changed = pdt.store_forms(pd.concat(nat)) or changed; print(f'forms: all areas {len(nat[0])} Postpay + {len(nat[1])} True Online rows')
+        except Exception as e: print('pdt: WARNING', repr(e)[:300])
     meta_fp = os.path.join(ST, 'meta.json'); meta = json.load(open(meta_fp)) if os.path.exists(meta_fp) else {}
     if len(df) and df.ts.max()[:16] != meta.get('forms_asof'):
         meta['forms_asof'] = df.ts.max()[:16]; changed = True

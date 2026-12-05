@@ -125,6 +125,9 @@ svg text { font-family: var(--font); fill: var(--muted); font-size: 11px; }
 .hm.dt td small { display: block; font-size: 9.5px; font-weight: 500; opacity: .85; line-height: 1.05; }
 .hm tr.sec td { background: transparent; color: var(--muted); font-size: 12px; padding-top: 6px; border: 0; }
 .hm tr.tot td:first-child { font-weight: 700; }
+.pbh { font-size: 14px; margin: 16px 0 6px; display: flex; align-items: center; gap: 6px; }
+.pbt td { min-width: 64px; padding: 0 6px; }
+.pbt th { min-width: 64px; }
 .hmleg { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
 .hmleg b { width: 26px; height: 12px; border-radius: 3px; display: inline-block; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
@@ -286,6 +289,13 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <div class="tblwrap"><table id="pp"></table></div>
     </section>
     <section class="card">
+      <h2>PDT ต่อคน เทียบ Area · UPC I · UPC · Retail</h2>
+      <p class="sub" id="pbSub"></p>
+      <div class="tools"><span style="color:var(--muted);font-size:12.5px">เทียบกับ</span><div class="seg" id="fPb"><button data-v="LN">Area (Lower North)</button><button data-v="UPC I">UPC I</button><button data-v="UPC">UPC</button><button data-v="Retail">Retail</button></div>
+        <span style="color:var(--muted);font-size:12.5px">ตำแหน่ง</span><select id="fPbR"></select><div class="hmleg" id="pbLeg"></div></div>
+      <div id="pb"></div>
+    </section>
+    <section class="card">
       <h2>การปิดการขายรายพนักงาน · Postpay · True Online</h2>
       <p class="sub" id="fsSub"></p>
       <div class="tblwrap"><table id="fs"></table></div>
@@ -408,7 +418,7 @@ const PR = {
   R: { name: 'Prepay', color: 'var(--pre)', uq: 'ซิม' },
 };
 const $ = id => document.getElementById(id);
-const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
+const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], pb: 'UPC I', pbR: '*', pbG: 'b', skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem('lnmon') || '{}'), { k: null }); } catch (e) {}
 const save = () => { try { const { k, slN, skN, ...x } = S; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
 
@@ -524,7 +534,7 @@ function initFilters() {
   S.k = LAST; $('fDay').value = LAST;
   $('fHm').innerHTML = PK.map(p => `<button data-v="${p}">${PR[p].name}</button>`).join('');
   $('fDtS').innerHTML = $('fDtE').innerHTML = PK.map(p => `<button data-v="${p}">${PR[p].name}</button>`).join('');
-  for (const [id, key, num] of [['fPer', 'per'], ['fMet', 'met', 1], ['fSplit', 'split'], ['fRoll', 'roll'], ['fHm', 'hm'], ['fDtS', 'dt'], ['fDtE', 'dt'], ['fDtvS', 'dtv'], ['fDtvE', 'dtv'], ['fSl', 'sl'], ['tabs', 'tab'], ['fSkP', 'skP'], ['fSkS', 'skS'], ['fCv', 'cv']]) {
+  for (const [id, key, num] of [['fPer', 'per'], ['fMet', 'met', 1], ['fSplit', 'split'], ['fRoll', 'roll'], ['fHm', 'hm'], ['fDtS', 'dt'], ['fDtE', 'dt'], ['fDtvS', 'dtv'], ['fDtvE', 'dtv'], ['fSl', 'sl'], ['tabs', 'tab'], ['fSkP', 'skP'], ['fSkS', 'skS'], ['fCv', 'cv'], ['fPb', 'pb']]) {
     const el = $(id); [...el.children].forEach(b => b.classList.toggle('on', b.dataset.v == S[key]));
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; [...el.children].forEach(x => x.classList.toggle('on', x === b)); S[key] = num ? +b.dataset.v : b.dataset.v; if (key === 'skP') { S.skB = ''; S.skSB = ''; } S.slN = 50; save(); render(); };
   }
@@ -876,8 +886,52 @@ function productivity(list) {
   $('pp').innerHTML = h;
   $('ppSub').textContent = `${PERNAME[S.per]} · ${perLab()} (${days} วัน) · พนักงาน = คนที่มีเป้ารายบุคคล (ไฟล์ Individual Target) · ยอดเงินรวม = Postpay + Device + GIA + Prepay · จำนวนต่อคน = จำนวนชิ้น/เลขหมาย/Register ÷ พนักงาน`;
 }
+// ---------- PDT per staff vs benchmarks (Nami 5 Dec 2026): DATA.pdt from pdt.py (nationwide, MTD of the current month)
+const PB_SC = { LN: 'Area (Lower North)', 'UPC I': 'UPC I', UPC: 'UPC', Retail: 'Retail' };
+const PB_P = ['P', 'D', 'T', 'G', 'R'];
+function pdtBench() {
+  const B = DATA.pdt; if (!B || !B.v) { $('pbSub').textContent = 'ยังไม่มีข้อมูล Benchmark'; $('pb').innerHTML = ''; return; }
+  const sc = PB_SC[S.pb] ? S.pb : 'UPC I', role = S.pbR || '*', hc = (x, r = role) => ((B.hc || {})[x] || {})[r] || 0;
+  [...$('fPb').children].forEach(b => b.classList.toggle('on', b.dataset.v === sc));
+  $('fPbR').innerHTML = [['*', 'ทุกตำแหน่ง']].concat((B.roles || []).filter(([r]) => hc('LN', r) > 0).map(([r]) => [r, r])).map(([v, t]) => `<option value="${esc(v)}"${v === role ? ' selected' : ''}>${esc(t)}${v === '*' ? '' : ' (LN ' + hc('LN', v) + ' คน)'}</option>`).join('');
+  $('fPbR').onchange = () => { S.pbR = $('fPbR').value; save(); pdtBench(); };
+  const lanes = SHOPS.filter(s => (!S.type || s.type === S.type) && (!S.shop || s.c === S.shop));
+  const [y, m] = (B.month || '').split('-').map(Number), dl = d => d ? `${+d.slice(8)} ${TH[+d.slice(5, 7) - 1]}` : '—';
+  $('pbSub').textContent = `MTD ${TH[m - 1] || ''} ${y ? y + 543 : ''} (ไม่ขึ้นกับช่วงเวลาที่เลือกด้านบน) · ต่อคน = ยอดขายของกลุ่ม ÷ จำนวนพนักงานขายตาม HR Headcount (ไม่รวม ${(DATA.mp_hide || []).join(', ')} และคนที่ลาอยู่) · ยอดนับตามสาขา/ตำแหน่งของพนักงานที่ขาย · สี = เทียบกับ ${PB_SC[sc]} ในคอลัมน์เดียวกัน · วัดผลด้วย ${S.met ? 'Net Amount' : 'QTY'} (True Online นับจำนวน) · ข้อมูลถึง Postpay/TOL ${dl((B.asof || {}).P)} · Device ${dl((B.asof || {}).D)} · GIA ${dl((B.asof || {}).G)} · Prepay ${dl((B.asof || {}).R)} · True Visions ยังไม่มีข้อมูลทั้งประเทศรายพนักงาน`;
+  $('pbLeg').innerHTML = [['h0', '< 70%'], ['h1', '70–85%'], ['h2', '85–100%'], ['h3', '100–115%'], ['h4', '115–130%'], ['h5', '≥ 130%']].map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:4px"><b style="background:var(--${c})"></b>${t}</span>`).join('') + ` <span>ของ ${esc(PB_SC[sc])}</span>`;
+  let h = '';
+  for (const p of PB_P) {
+    const dims = (B.v || {})[p]; if (!dims) { h += `<h3 class="pbh"><span class="sw" style="background:${PR[p].color}"></span>${PR[p].name}</h3><div class="empty" style="padding:6px 0 14px">ยังไม่มีข้อมูลทั้งประเทศ${p === 'D' ? ' (เริ่มเก็บจากไฟล์ TSM รอบถัดไป)' : ''}</div>`; continue; }
+    const dm = p === 'G' ? (S.pbG === 't' ? 't' : 'b') : 'c', V = dims[dm] || {}, money = S.met && !PR[p].qOnly, ix = money ? 1 : 0;
+    const val = (x, c) => { const n = hc(x); const a = (((V[x] || {})[role] || {})[c] || [0, 0])[ix]; return n ? { v: a / n, a, n } : null; };
+    const ref = (V.Retail || {})['*'] || {};
+    let cats = Object.keys(ref).filter(c => c !== 'ALL');
+    cats = p === 'P' ? cats.sort((a, b) => (b === 'เบอร์มงคล') - (a === 'เบอร์มงคล') || ref[b][0] - ref[a][0]) : cats.sort((a, b) => (a === 'อื่นๆ') - (b === 'อื่นๆ') || ref[b][ix] - ref[a][ix]);
+    if (p === 'T') cats = [];
+    const cols = ['ALL', ...cats], lab = c => c === 'ALL' ? 'รวม' : p === 'D' || (p === 'G' && dm === 'b') ? (LOGO[brandOf(c)] ? logo(brandOf(c)) : esc(c === 'อื่นๆ' ? c : brandOf(c))) : esc(/^[A-Z0-9 /().-]+$/.test(c) ? c.split(' ').map(titleCase).join(' ') : c);
+    const fv = o => o == null ? '—' : money ? big(o.v) : fmt(o.v, 2);
+    const cell = (x, c, name) => { const o = val(x, c), b = val(sc, c); const r = o && b && b.v > 0 ? o.v / b.v : o && b && o.v > 0 ? 9 : null, [bg, fg] = o ? hcol(r) : ['var(--soft)', 'var(--muted)'];
+      const tip = `${name} · ${c === 'ALL' ? 'รวม' : c}<br>ต่อคน ${fv(o)} (${o ? (money ? big(o.a) : fmt(o.a)) : '—'} ÷ ${o ? o.n : 0} คน)<br>${PB_SC[sc]} ต่อคน ${fv(b)}${r != null && r !== 9 ? `<br>${r >= 1 ? 'มากกว่า' : 'น้อยกว่า'} ${pct(Math.abs(r - 1))}` : ''}`;
+      return `<td style="background:${bg};color:${fg}" data-tip="${esc(tip)}">${fv(o)}</td>`; };
+    const plain = (x, cls, name) => `<tr class="${cls}"><td>${name}</td>${cols.map(c => { const o = val(x, c); return `<td style="background:${x === sc ? 'var(--accent-soft)' : 'transparent'};color:var(--fg);font-weight:${x === sc ? 700 : 500}" data-tip="${esc(`${name} · ${c === 'ALL' ? 'รวม' : c}<br>ต่อคน ${fv(o)} (${o ? (money ? big(o.a) : fmt(o.a)) : '—'} ÷ ${o ? o.n : 0} คน)`)}">${fv(o)}</td>`; }).join('')}</tr>`;
+    h += `<h3 class="pbh"><span class="sw" style="background:${PR[p].color}"></span>${PR[p].name} <span style="font-weight:400;color:var(--muted);font-size:12px">ต่อคน (${money ? 'บาท' : unit(p)}) · ${p === 'P' ? 'ตามประเภทการขาย' : p === 'D' ? 'ตาม Brand' : p === 'G' ? (dm === 'b' ? 'ตาม Brand' : 'ตามประเภทสินค้า') : p === 'R' ? 'ตามประเภทซิม' : 'Register'}</span>${p === 'G' ? `<span class="seg pbg" style="margin-left:10px"><button data-v="b" class="${dm === 'b' ? 'on' : ''}">Brand</button><button data-v="t" class="${dm === 't' ? 'on' : ''}">ประเภท</button></span>` : ''}</h3>
+      <div class="tblwrap"><table class="hm pbt"><thead><tr><th class="l">สาขา</th><th>คน</th>${cols.map(c => `<th title="${esc(c)}">${lab(c)}</th>`).join('')}</tr></thead><tbody>`;
+    const hcCell = x => `<td style="color:var(--muted);font-weight:500">${hc(x) || '—'}</td>`;
+    for (const t of TYPES.concat([...new Set(lanes.map(s => s.type))].filter(t => !TYPES.includes(t)))) {
+      const g = lanes.filter(s => s.type === t); if (!g.length) continue;
+      h += `<tr class="sec"><td colspan="${cols.length + 2}">${esc(t)}</td></tr>` + g.map(s => `<tr><td><span class="nm" title="${esc(s.name)}">${esc(short(s.name))}</span></td>${hcCell(s.c)}${cols.map(c => cell(s.c, c, short(s.name))).join('')}</tr>`).join('');
+    }
+    h += `<tr class="tot"><td>Lower North</td>${hcCell('LN')}${cols.map(c => sc === 'LN' ? `<td style="background:var(--accent-soft);font-weight:700">${fv(val('LN', c))}</td>` : cell('LN', c, 'Lower North')).join('')}</tr>`;
+    h += `<tr class="sec"><td colspan="${cols.length + 2}">Benchmark ต่อคน</td></tr>` + ['UPC I', 'UPC', 'Retail'].map(x => plain(x, '', PB_SC[x]).replace('</td>', `</td>${hcCell(x)}`)).join('');
+    h += '</tbody></table></div>';
+  }
+  $('pb').innerHTML = h;
+  $('pb').querySelectorAll('td[data-tip]').forEach(td => { td.onmousemove = e => showTip(e, td.dataset.tip); td.onmouseleave = hideTip; });
+  $('pb').querySelectorAll('.pbg button').forEach(b => b.onclick = () => { S.pbG = b.dataset.v; save(); pdtBench(); });
+}
+
 function staffTable() {
-  const list = staffList(); productivity(list); closingStaff(); dailyTrendStaff(list);
+  const list = staffList(); productivity(list); pdtBench(); closingStaff(); dailyTrendStaff(list);
   const q = $('sfQ').value.trim().toLowerCase();
   let rows = list.filter(r => !q || (r.name + ' ' + r.e).toLowerCase().includes(q));
   const avg = rows.length ? rows.reduce((a, r) => a + r.rev, 0) / rows.length : 0;

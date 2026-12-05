@@ -34,7 +34,7 @@ jobs:
         run: |
           git config user.name "prepay-dashboard-bot"
           git config user.email "prepay-dashboard-bot@users.noreply.github.com"
-          git add -A pipeline/state/ln_forms* pipeline/state/ln_battle* pipeline/state/ln_tol_install* pipeline/state/meta.json ln
+          git add -A pipeline/state/ln_forms* pipeline/state/ln_battle* pipeline/state/ln_tol_install* pipeline/state/nat_forms* pipeline/state/meta.json ln
           git diff --cached --quiet && exit 0
           git commit -m "Form responses $(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M')"
           git pull --rebase -q origin main

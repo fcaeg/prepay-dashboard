@@ -15,7 +15,7 @@ Then rebuilds pipeline/out/*.json + sales_daily.csv, and pipeline/build_page.py 
 import argparse, glob, io, json, os, re, sys, zipfile
 import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import vivo, perf, tecno, ln, battle
+import vivo, perf, tecno, ln, battle, pdt
 import gia
 
 def _vivo(fn, *a):
@@ -156,7 +156,7 @@ def merge_sales(paths):
     old = load_sim(); changed = set()
     for path in paths:
         raw, label = read_csv_any(path)
-        watch_hits(raw); _vivo(vivo.add_sales, raw); _vivo(tecno.add_sales, raw); _vivo(gia.add_sales, raw); _vivo(perf.add_sales, raw); _vivo(ln.add_sales, raw); _vivo(battle.add_sales, raw)
+        watch_hits(raw); _vivo(vivo.add_sales, raw); _vivo(tecno.add_sales, raw); _vivo(gia.add_sales, raw); _vivo(perf.add_sales, raw); _vivo(ln.add_sales, raw); _vivo(battle.add_sales, raw); _vivo(pdt.add_sales, raw)
         new = sim_rows(raw); n0 = 0 if old is None else len(old)
         add = new if old is None else new[~new.key.isin(set(old.key))]
         changed |= set(_month(add))
