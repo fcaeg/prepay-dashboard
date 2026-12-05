@@ -974,7 +974,7 @@ function xtTab() {
     card('↘️ Downsell', ds ? big(ds[0] + ds[1] + ds[2]) : '—', 'บาท (เพดาน)', ds ? [['TMH', fmt(ds[0])], ['TOL', fmt(ds[1])], ['TVS', fmt(ds[2])]] : [])].join('');
   const head = first => `<thead><tr class="grp"><th colspan="${first.length}"></th><th colspan="2">Apple Sheep</th><th colspan="4">Extended Service</th><th colspan="3">Mobile Care</th><th colspan="4">Churn Cap (บาท)</th><th colspan="3">Downsell (บาท)</th></tr>
     <tr>${first.map(h => `<th class="l">${h}</th>`).join('')}<th>ชิ้น</th><th>Net</th><th>สัญญา</th><th>Net</th><th>ทำได้</th><th>%ACH</th><th>เครื่อง</th><th>ทำได้</th><th>%ACH</th><th>TMH</th><th>TOL</th><th>TVS</th><th>รวม</th><th>TMH</th><th>TOL</th><th>TVS</th></tr></thead>`;
-  const v = x => x == null ? '—' : fmt(x, x % 1 ? 1 : 0);
+  const v = x => x == null ? '—' : fmt(x);
   const cells = (o, aE, aT) => { const g = (p, i) => o[p] ? o[p][i] : null, c = o.CHURN, d = o.DSELL;
     return `<td>${v(g('AS', 0))}</td><td>${v(g('AS', 1))}</td><td class="sep">${v(g('EXT', 0))}</td><td>${v(g('EXT', 1))}</td><td>${v(aE)}</td><td>${aE == null || !g('EXT', 1) ? '—' : pct(aE / g('EXT', 1))}</td>
       <td class="sep">${v(g('TMC', 0))}</td><td>${v(aT)}</td><td>${aT == null || !g('TMC', 0) ? '—' : pct(aT / g('TMC', 0))}</td>
