@@ -210,7 +210,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
     <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button></span></div>
   </header>
-  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="prod">สินค้าหลัก</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="xt">Target เพิ่มเติม</button></nav>
+  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="prod">Product KPI</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="xt">Target เพิ่มเติม</button></nav>
 
   <div class="filters">
     <div class="fld nostk"><span>ช่วงเวลา</span><div class="seg" id="fPer"><button data-v="today" class="on">Today</button><button data-v="wow">WOW</button><button data-v="mtd">MTD</button><button data-v="ytd">YTD</button></div></div>
@@ -360,7 +360,8 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 
   <!-- ===== Main products (Nami 5 Dec 2026): one product at a time - area cards, shops, daily sales, staff ===== -->
   <div id="pProd" hidden>
-    <div class="tools"><div class="fld"><span>สินค้าหลัก</span><div class="seg" id="fMp"></div></div></div>
+    <div class="tools"><div class="fld"><span>สินค้า</span><div class="seg" id="fMp"></div></div></div>
+    <div class="tools" id="mpSubBar"><div class="fld"><span id="mpSubLab">เลือกย่อย</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="fMpGd" hidden><button data-v="b">Brand</button><button data-v="t">ประเภท</button></div><div class="seg" id="fMps" style="flex-wrap:wrap"></div></div></div></div>
     <p class="sub" id="mpSub"></p>
     <div class="kgrid" id="mpK"></div>
     <section class="card">
@@ -418,7 +419,7 @@ const PR = {
   R: { name: 'Prepay', color: 'var(--pre)', uq: 'ซิม' },
 };
 const $ = id => document.getElementById(id);
-const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], pb: 'UPC I', pbR: '*', pbG: 'b', skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
+const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], mpS: {}, mpGd: 'b', pb: 'UPC I', pbR: '*', pbG: 'b', skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem('lnmon') || '{}'), { k: null }); } catch (e) {}
 const save = () => { try { const { k, slN, skN, ...x } = S; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
 
@@ -1643,6 +1644,56 @@ function rrOf(p, i, src, ks = rrDays()) {
 }
 const rrLab = () => S.per === 'today' ? 'ยอดวันนี้ × วันในเดือน' : S.per === 'ytd' ? 'เฉลี่ยต่อวัน MTD × วันในเดือน' : `เฉลี่ยต่อวัน${S.per === 'wow' ? 'ของสัปดาห์' : ' MTD'} × วันในเดือน`;
 const gapTxt = (st, p) => st.t == null ? '—' : `<span class="${st.aT >= st.t ? 'up' : 'down'}">${st.aT >= st.t ? '+' : '−'}${vP(Math.abs(st.aT - st.t), p)}</span>`;
+// ---------- sub-selection (Nami 5 Dec 2026): Postpay by type, Device by brand, GIA by brand or type, True Online by channel, Prepay by SIM type.
+// Sales from the bill lines (DATA.tl, current + previous month); targets: Device = HQ Target by Brand, GIA = Target GIA by category (brand / type);
+// staff target of a brand / type = the staff's product target × the shop's share of that brand / type; Postpay / True Online / Prepay have no split target.
+const SUBNAME = { IPHONE: 'iPhone', IPAD: 'iPad', TPLINK: 'TP-Link', TRUEX: 'TrueX', 'TRUE BRAND': 'True Brand', IMOO: 'imoo' };
+const subLab = k => SUBNAME[k] || (/^[A-Z0-9 /().&-]+$/.test(k) ? k.split(' ').map(w => w.length <= 3 ? w : titleCase(w)).join(' ') : k);
+const P_ORD = ['New', 'เบอร์มงคล', 'Migrate', 'MNP', 'Device Bundle'];
+function subKeys(p) {
+  if (p === 'P') return r => { const t = r[8] || '', k = [/^migrate/i.test(t) ? 'Migrate' : /^mnp/i.test(t) ? 'MNP' : /bundl/i.test(t) ? 'Device Bundle' : /sim only|new/i.test(t) ? 'New' : (t || 'อื่นๆ')]; if (/มงคล|เบอร์สวย/.test(t)) k.push('เบอร์มงคล'); return k; };
+  if (p === 'D') return r => [r[10] || 'อื่นๆ'];
+  if (p === 'G') return S.mpGd === 't' ? r => [r[11] || 'OTHERS'] : r => [r[10] || 'อื่นๆ'];
+  if (p === 'T') return r => [r[9] || 'ไม่ระบุช่องทาง'];
+  return r => [preCls(r[5])];
+}
+const subDim = p => p === 'D' ? 'D' : p === 'G' ? (S.mpGd === 't' ? 'Gt' : 'Gb') : null;
+const mpSel = () => (S.mpS || {})[S.mp + (S.mp === 'G' ? S.mpGd : '')] || '';
+let SUBC = null;
+function subCache() {
+  const p = S.mp, sel = mpSel(), key = [p, S.mpGd, sel].join('|');
+  if (SUBC && SUBC.key === key && SUBC.tl === DATA.tl) return SUBC;
+  const f = subKeys(p), sh = {}, em = {}, add = (o, id, r) => { const a = o[id] || (o[id] = new Float64Array(2 * (OFF + 400))); a[2 * (r[0] + OFF)] += r[6]; a[2 * (r[0] + OFF) + 1] += PR[p].qOnly ? r[6] : r[7]; };
+  for (const r of DATA.tl) if (r[2] === p && f(r).includes(sel)) { add(sh, r[3], r); if (r[4]) add(em, r[4], r); }
+  return SUBC = { key, tl: DATA.tl, sh, em };
+}
+const subT = (m, c, p, i) => { const d = subDim(p), o = (((DATA.ptg || {})[m] || {})[c] || {})[d]; return d && o ? (o[mpSel()] || [0, 0])[i] : null; };
+function mpSrc(codes) {
+  const sel = mpSel(); if (!sel) return shopSrc(codes);
+  const C = subCache();
+  return { id: 'ss:' + C.key + ':' + codes.join(','), sub: true,
+    target: (m, p, i) => { let v = 0, any = false; for (const c of codes) { const t = subT(m, c, p, i); if (t != null) { v += t; any = true; } } return any ? v : null; },
+    act: (p, k, i) => { let v = 0; for (const c of codes) v += act(C.sh[c], k, i); return v; } };
+}
+function mpStaffSrc(e, shop) {
+  const sel = mpSel(); if (!sel) return staffSrc(e);
+  const C = subCache();
+  return { id: 'se:' + C.key + ':' + e, sub: true,
+    target: (m, p, i) => { const t = staffT(m, e, p, i), st = subT(m, shop, p, i), all = shopT(m, shop, p, i); return t == null || st == null || !all ? null : t * st / all; },
+    act: (p, k, i) => act(C.em[e], k, i) };
+}
+function mpSubBar() {
+  const p = S.mp, f = subKeys(p), g = new Map();
+  for (const r of DATA.tl) if (r[2] === p && r[6] > 0) for (const k of f(r)) g.set(k, (g.get(k) || 0) + (PR[p].qOnly || !S.met ? r[6] : r[7]));
+  const d = subDim(p); if (d) for (const m in DATA.ptg || {}) for (const c in DATA.ptg[m]) for (const k in (DATA.ptg[m][c][d] || {})) if (!g.has(k)) g.set(k, 0);
+  let ks = [...g.keys()].sort((a, b) => g.get(b) - g.get(a));
+  if (p === 'P') ks = ks.sort((a, b) => ((P_ORD.indexOf(a) + 99) % 99) - ((P_ORD.indexOf(b) + 99) % 99) || g.get(b) - g.get(a));
+  if (p === 'R') ks = ks.sort((a, b) => ((PRE_ORD.indexOf(a) + 99) % 99) - ((PRE_ORD.indexOf(b) + 99) % 99));
+  const sel = mpSel(); if (sel && !ks.includes(sel)) ks.unshift(sel);
+  $('mpSubLab').textContent = p === 'P' ? 'ประเภทการขาย' : p === 'D' ? 'Brand' : p === 'G' ? 'Brand / ประเภท' : p === 'T' ? 'ช่องทาง' : 'ประเภทซิม';
+  $('fMpGd').hidden = p !== 'G'; [...$('fMpGd').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.mpGd));
+  $('fMps').innerHTML = `<button data-v="" class="${sel ? '' : 'on'}">ทั้งหมด</button>` + ks.map(k => `<button data-v="${esc(k)}" class="${k === sel ? 'on' : ''}">${esc(subLab(k))}</button>`).join('');
+}
 let mpInit = false;
 function prodTab() {
   if (!mpInit) {
@@ -1650,15 +1701,19 @@ function prodTab() {
     $('fMp').innerHTML = PK.map(p => `<button data-v="${p}"><span class="sw" style="background:${PR[p].color};margin-right:6px"></span>${PR[p].name}</button>`).join('');
     $('fMp').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mp = b.dataset.v; S.mpSort = null; save(); prodTab(); };
     $('mpQ').oninput = () => mpStaff();
+    $('fMps').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mpS = { ...(S.mpS || {}), [S.mp + (S.mp === 'G' ? S.mpGd : '')]: b.dataset.v }; S.mpSort = null; save(); TC.clear(); prodTab(); };
+    $('fMpGd').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mpGd = b.dataset.v; save(); TC.clear(); prodTab(); };
   }
+  mpSubBar();
   [...$('fMp').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.mp));
-  const p = S.mp, m = kMonth(S.k);
-  $('mpSub').textContent = `${PR[p].name} · ${PERNAME[S.per]} · ${perLab()} · หน่วย ${unit(p)}${PR[p].qOnly ? ' (True Online นับจำนวน Register เท่านั้น)' : ''} · เป้า${S.split === 'flat' ? ' Flat Rate' : ' ' + splitName(m)} · ${S.roll === 'roll' ? 'Rollover' : 'Normal'} · RR = ${rrLab()} (${dim(m)} วัน) · RR %ACH = RR ÷ เป้าทั้งเดือน ${mLab(m)}`;
-  ['mpShT', 'mpDT', 'mpStT'].forEach(id => $(id).textContent = '· ' + PR[p].name);
+  const p = S.mp, m = kMonth(S.k), sel = mpSel(), d = subDim(p), first = DATA.tl.length ? DATA.tl[0][0] : null;
+  const subTxt = !sel ? '' : ` · เลือกย่อย: ${subLab(sel)} (ยอดจากรายการรายบิล${first ? ' ตั้งแต่ ' + kLab(first) : ''}) · ` + (d ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ (เป้ารายคน = เป้าสินค้าของคน × สัดส่วนเป้า${S.mpGd === 't' && p === 'G' ? 'ประเภท' : ' Brand'}นี้ของสาขา)` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย');
+  ['mpShT', 'mpDT', 'mpStT'].forEach(id => $(id).textContent = '· ' + PR[p].name + (sel ? ' · ' + subLab(sel) : ''));
+  $('mpSub').textContent = `${PR[p].name}${sel ? ' · ' + subLab(sel) : ''} · ${PERNAME[S.per]} · ${perLab()} · หน่วย ${unit(p)}${PR[p].qOnly ? ' (True Online นับจำนวน Register เท่านั้น)' : ''} · เป้า${S.split === 'flat' ? ' Flat Rate' : ' ' + splitName(m)} · ${S.roll === 'roll' ? 'Rollover' : 'Normal'} · RR = ${rrLab()} (${dim(m)} วัน) · RR %ACH = RR ÷ เป้าทั้งเดือน ${mLab(m)}${subTxt}`;
   mpCards(); mpShops(); mpDaily(); mpStaff();
 }
 function mpCards() {
-  const p = S.mp, i = mi(p), codes = selShops().map(s => s.c), src = shopSrc(codes), ks = periodDays(), st = groupStats(p, i, ks, src), rr = rrOf(p, i, src), cp = compDays();
+  const p = S.mp, i = mi(p), codes = selShops().map(s => s.c), src = mpSrc(codes), ks = periodDays(), st = groupStats(p, i, ks, src), rr = rrOf(p, i, src), cp = compDays();
   const c = cp ? groupStats(p, i, cp.ks, src).a : null, g = c ? st.a / c - 1 : null;
   const m = kMonth(S.k), D = dim(m), dd = kDay(Math.min(S.k, LAST)), mtd = groupStats(p, i, range(S.k - kDay(S.k) + 1, Math.min(S.k, LAST)), src).a;
   const left = D - dd, need = rr.M != null && left > 0 ? Math.max(0, rr.M - mtd) / left : null;
@@ -1680,7 +1735,7 @@ function mpCards() {
 function mpShops() {
   const p = S.mp, i = mi(p), ks = periodDays(), rks = rrDays(), m = kMonth(S.k), lanes = SHOPS.filter(s => !S.type || s.type === S.type);
   const row = (name, codes, cls, c) => {
-    const src = shopSrc(codes), st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), hc = codes.reduce((x, cc) => x + staffOf(m, cc).length, 0);
+    const src = mpSrc(codes), st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), hc = codes.reduce((x, cc) => x + staffOf(m, cc).length, 0);
     return `<tr class="${cls}" ${c ? `data-c="${c}"` : ''}><td>${name}</td><td class="sep">${st.t == null ? '—' : vP(st.t, p)}</td><td>${vP(st.a, p)}</td><td>${pill(st.ach)}</td><td>${gapTxt(st, p)}</td>
       <td class="sep">${rr.M == null ? '—' : vP(rr.M, p)}</td><td>${rr.rr == null ? '—' : vP(rr.rr, p)}</td><td>${pill(rr.r)}</td><td class="sep">${hc || '—'}</td><td>${hc ? vP(st.a / hc, p) : '—'}</td></tr>`;
   };
@@ -1698,7 +1753,7 @@ function mpShops() {
   $('mpShSub').textContent = `${unit(p)} · คน = พนักงานที่มีเป้ารายบุคคลเดือน ${mLab(m)} (ไม่แสดง ${MP_HIDE_LAB}) · คลิกสาขาเพื่อกรองทั้งหน้า`;
 }
 function mpDaily() {
-  const p = S.mp, i = mi(p), src = shopSrc(selShops().map(s => s.c)), m = kMonth(S.k), D = dim(m), k1 = S.k - kDay(S.k) + 1, pset = new Set(periodDays());
+  const p = S.mp, i = mi(p), src = mpSrc(selShops().map(s => s.c)), m = kMonth(S.k), D = dim(m), k1 = S.k - kDay(S.k) + 1, pset = new Set(periodDays());
   const M = src.target(m, p, i), rows = [];
   let ca = 0;
   for (let d = 1; d <= D; d++) {
@@ -1739,7 +1794,8 @@ function mpDaily() {
 }
 function mpStaff() {
   const p = S.mp, i = mi(p), m = kMonth(S.k), rks = rrDays(), q = $('mpQ').value.trim().toLowerCase();
-  let rows = staffList().map(r => { const rr = rrOf(p, i, staffSrc(r.e), rks); return { ...r, st: r[p], rr }; })
+  const sub = !!mpSel(), ks0 = periodDays();
+  let rows = staffList().map(r => { const src = mpStaffSrc(r.e, r.s), rr = rrOf(p, i, src, rks); return { ...r, st: sub ? groupStats(p, i, ks0, src) : r[p], rr }; })
     .filter(r => !q || (r.name + ' ' + r.e).toLowerCase().includes(q));
   const avg = rows.length ? rows.reduce((a, r) => a + r.st.a, 0) / rows.length : 0;
   const cols = [['name', 'พนักงาน', 1], ['s', 'สาขา', 1], ['role', 'ตำแหน่ง', 1], ['t', 'Target'], ['a', 'Actual'], ['ach', '%ACH'], ['gap', 'ขาด / เกิน'], ['M', 'เป้าทั้งเดือน'], ['rr', 'RR Actual'], ['r', 'RR %ACH'], ['idx', 'เทียบค่าเฉลี่ย']];
