@@ -121,6 +121,8 @@ svg text { font-family: var(--font); fill: var(--muted); font-size: 11px; }
 .hm td:first-child { padding: 0 8px; text-align: left; font-weight: 500; font-size: 12.5px; min-width: 0; border: 0; border-bottom: 1px solid var(--line); }
 .hm th { padding: 4px 2px; text-align: center; font-weight: 500; font-size: 11px; }
 .hm th.we { color: var(--bad); }
+.hm.dt td { min-width: 44px; font-size: 10.5px; font-weight: 600; } .hm.dt td.tc { min-width: 64px; border-left: 2px solid var(--line); } .hm.dt th.tc { border-left: 2px solid var(--line); }
+.hm.dt td small { display: block; font-size: 9.5px; font-weight: 500; opacity: .85; line-height: 1.05; }
 .hm tr.sec td { background: transparent; color: var(--muted); font-size: 12px; padding-top: 6px; border: 0; }
 .hm tr.tot td:first-child { font-weight: 700; }
 .hmleg { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
@@ -268,6 +270,12 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <p class="sub" id="stSub"></p>
       <div class="tblwrap"><table id="st"></table></div>
     </section>
+    <section class="card">
+      <h2>Daily Trend รายสาขา <span id="dtTS" style="font-weight:400;color:var(--muted);font-size:13px"></span></h2>
+      <p class="sub" id="dtSubS"></p>
+      <div class="tools"><div class="seg" id="fDtS"></div><div class="seg" id="fDtvS"><button data-v="a">ตัวเลขยอดขาย</button><button data-v="r">%ACH</button></div><div class="hmleg" id="dtLegS"></div></div>
+      <div class="tblwrap"><table class="hm dt" id="dtS"></table></div>
+    </section>
   </div>
 
   <!-- ===== Staff ===== -->
@@ -287,6 +295,12 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <p class="sub" id="sfSub"></p>
       <div class="tools"><input type="search" id="sfQ" placeholder="ค้นหาชื่อ / รหัสพนักงาน"></div>
       <div class="tblwrap"><table id="sf"></table></div>
+    </section>
+    <section class="card">
+      <h2>Daily Trend รายพนักงาน <span id="dtTE" style="font-weight:400;color:var(--muted);font-size:13px"></span></h2>
+      <p class="sub" id="dtSubE"></p>
+      <div class="tools"><div class="seg" id="fDtE"></div><div class="seg" id="fDtvE"><button data-v="a">ตัวเลขยอดขาย</button><button data-v="r">%ACH</button></div><div class="hmleg" id="dtLegE"></div></div>
+      <div class="tblwrap"><table class="hm dt" id="dtE"></table></div>
     </section>
   </div>
 
@@ -394,7 +408,7 @@ const PR = {
   R: { name: 'Prepay', color: 'var(--pre)', uq: 'ซิม' },
 };
 const $ = id => document.getElementById(id);
-const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
+const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
 try { Object.assign(S, JSON.parse(localStorage.getItem('lnmon') || '{}'), { k: null }); } catch (e) {}
 const save = () => { try { const { k, slN, skN, ...x } = S; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
 
@@ -509,7 +523,8 @@ function initFilters() {
   fillDays();
   S.k = LAST; $('fDay').value = LAST;
   $('fHm').innerHTML = PK.map(p => `<button data-v="${p}">${PR[p].name}</button>`).join('');
-  for (const [id, key, num] of [['fPer', 'per'], ['fMet', 'met', 1], ['fSplit', 'split'], ['fRoll', 'roll'], ['fHm', 'hm'], ['fSl', 'sl'], ['tabs', 'tab'], ['fSkP', 'skP'], ['fSkS', 'skS'], ['fCv', 'cv']]) {
+  $('fDtS').innerHTML = $('fDtE').innerHTML = PK.map(p => `<button data-v="${p}">${PR[p].name}</button>`).join('');
+  for (const [id, key, num] of [['fPer', 'per'], ['fMet', 'met', 1], ['fSplit', 'split'], ['fRoll', 'roll'], ['fHm', 'hm'], ['fDtS', 'dt'], ['fDtE', 'dt'], ['fDtvS', 'dtv'], ['fDtvE', 'dtv'], ['fSl', 'sl'], ['tabs', 'tab'], ['fSkP', 'skP'], ['fSkS', 'skS'], ['fCv', 'cv']]) {
     const el = $(id); [...el.children].forEach(b => b.classList.toggle('on', b.dataset.v == S[key]));
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; [...el.children].forEach(x => x.classList.toggle('on', x === b)); S[key] = num ? +b.dataset.v : b.dataset.v; if (key === 'skP') { S.skB = ''; S.skSB = ''; } S.slN = 50; save(); render(); };
   }
@@ -681,6 +696,48 @@ function heatmap() {
   $('hm').querySelectorAll('td[data-t]').forEach(td => { td.onmousemove = e => showTip(e, `<b>${td.dataset.t}</b><br>ยอด ${fmt(+td.dataset.a)} ${unit(p)}<br>เป้า ${td.dataset.g === '' ? '—' : fmt(+td.dataset.g)}<br>%ACH ${td.dataset.r === '' ? '—' : pct(+td.dataset.r)}`); td.onmouseleave = hideTip; });
   $('hmLeg').innerHTML = [['h0', '< 70%'], ['h1', '70–85%'], ['h2', '85–100%'], ['h3', '100–115%'], ['h4', '115–130%'], ['h5', '≥ 130%']].map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:4px"><b style="background:var(--${c})"></b>${t}</span>`).join('');
 }
+// ---------- Daily Trend (Nami 5 Dec 2026): every day of the selected month per shop / per staff, colour = %ACH vs that day's target, number = sales (or %ACH)
+function dailyTrend(sfx, lanes) {
+  const p = PK.includes(S.dt) ? S.dt : 'P', i = mi(p), k = S.k, m = kMonth(k), d0 = k - kDay(k) + 1, ks = range(d0, d0 + dim(m) - 1), vr = S.dtv === 'r';
+  [...$('fDt' + sfx).children].forEach(b => b.classList.toggle('on', b.dataset.v === p)); [...$('fDtv' + sfx).children].forEach(b => b.classList.toggle('on', b.dataset.v === (vr ? 'r' : 'a')));
+  const mtd = ks.filter(x => x <= Math.min(k, LAST));
+  $('dtT' + sfx).textContent = `· ${PR[p].name} · ${mLab(m)}`;
+  $('dtSub' + sfx).textContent = `วันที่ 1–${dim(m)} ${mLab(m)} · สี = %ACH เทียบเป้าวันนั้น (${S.split === 'flat' ? 'Flat' : splitName(m)} · ${S.roll === 'roll' ? 'Rollover' : 'Normal'}) · ตัวเลข = ${vr ? '%ACH' : 'ยอดขาย (' + unit(p) + ')'} · รวม = 1–${kDay(Math.min(k, LAST))} ${mLab(m)} · ชี้ช่องเพื่อดูยอด / เป้า`;
+  const cv = (st, money) => { if (vr) return st.ach == null ? '—' : fmt(st.ach * 100, 0) + '%'; return PR[p].qOnly || !money ? fmt(st.a) : big(st.a); };
+  const cell = (src, x, tip) => {
+    if (x > LAST) return '<td style="background:var(--soft)"></td>';
+    const st = groupStats(p, i, [x], src), [bg, fg] = hcol(st.t ? st.ach : null), sel = x === k ? ';outline:2px solid var(--fg);outline-offset:-2px' : '';
+    return `<td style="background:${bg};color:${fg}${sel}" data-t="${esc(tip)}" data-a="${st.a}" data-g="${st.t ?? ''}" data-r="${st.ach ?? ''}">${cv(st, 1)}</td>`; };
+  const tot = (src, tip) => { const st = groupStats(p, i, mtd, src), [bg, fg] = hcol(st.t ? st.ach : null);
+    return `<td class="tc" style="background:${bg};color:${fg}" data-t="${esc(tip)}" data-a="${st.a}" data-g="${st.t ?? ''}" data-r="${st.ach ?? ''}">${vr ? cv(st) : `${PR[p].qOnly ? fmt(st.a) : big(st.a)}<small>${st.ach == null ? '—' : pct(st.ach)}</small>`}</td>`; };
+  let h = `<thead><tr><th class="l">${sfx === 'E' ? 'พนักงาน' : 'สาขา'}</th>${ks.map(x => `<th class="${[0, 6].includes(kDate(x).getUTCDay()) ? 'we' : ''}" title="${DOW[kDate(x).getUTCDay()]} ${kLab(x)}">${kDay(x)}<br>${DOW[kDate(x).getUTCDay()]}</th>`).join('')}<th class="tc">รวม</th></tr></thead><tbody>`;
+  for (const l of lanes) {
+    if (l.sec) { h += `<tr class="sec"><td colspan="${ks.length + 2}">${esc(l.sec)}</td></tr>`; continue; }
+    h += `<tr class="${l.cls || ''}"><td>${l.lab}</td>${ks.map(x => cell(l.src, x, `${l.name} · ${DOW[kDate(x).getUTCDay()]} ${kLab(x)}`)).join('')}${tot(l.src, `${l.name} · รวม 1–${kDay(Math.min(k, LAST))} ${mLab(m)}`)}</tr>`;
+  }
+  $('dt' + sfx).innerHTML = h + '</tbody>';
+  $('dt' + sfx).querySelectorAll('td[data-t]').forEach(td => { td.onmousemove = e => showTip(e, `<b>${td.dataset.t}</b><br>ยอด ${fmt(+td.dataset.a)} ${unit(p)}<br>เป้า ${td.dataset.g === '' ? '—' : fmt(+td.dataset.g)}<br>%ACH ${td.dataset.r === '' ? '—' : pct(+td.dataset.r)}`); td.onmouseleave = hideTip; });
+  $('dtLeg' + sfx).innerHTML = [['h0', '< 70%'], ['h1', '70–85%'], ['h2', '85–100%'], ['h3', '100–115%'], ['h4', '115–130%'], ['h5', '≥ 130%']].map(([c, t]) => `<span style="display:inline-flex;align-items:center;gap:4px"><b style="background:var(--${c})"></b>${t}</span>`).join('') + '<span style="display:inline-flex;align-items:center;gap:4px"><b style="background:var(--soft)"></b>ไม่มีเป้า / ยังไม่ถึง</span>';
+}
+function dailyTrendShops() {
+  const lanes = SHOPS.filter(s => (!S.type || s.type === S.type) && (!S.shop || s.c === S.shop)), out = []; let prev = null;
+  for (const t of TYPES.concat([...new Set(lanes.map(s => s.type))].filter(t => !TYPES.includes(t)))) {
+    const g = lanes.filter(s => s.type === t); if (!g.length) continue;
+    if (!S.shop) out.push({ sec: `${t} · ${g.length} สาขา` });
+    for (const s of g) out.push({ lab: `<span class="nm" title="${esc(s.name)}">${esc(short(s.name))}</span>`, name: short(s.name), src: shopSrc([s.c]) });
+  }
+  if (lanes.length > 1) out.push({ lab: `รวม ${S.type ? esc(S.type) : 'Lower North'}`, name: 'รวม ' + (S.type || 'Lower North'), src: shopSrc(lanes.map(s => s.c)), cls: 'tot' });
+  dailyTrend('S', out);
+}
+function dailyTrendStaff(list) {
+  const rows = list.filter(r => r.hasT || r.rev > 0).slice().sort((a, b) => typeOrder((DATA.shops.find(s => s.c === a.s) || {}).type) - typeOrder((DATA.shops.find(s => s.c === b.s) || {}).type) || shopName(a.s).localeCompare(shopName(b.s)) || (a.name || a.e).localeCompare(b.name || b.e));
+  const out = []; let prev = null;
+  for (const r of rows) {
+    if (r.s !== prev) out.push({ sec: shopName(r.s) }); prev = r.s;
+    out.push({ lab: `<span class="nm" style="max-width:190px" title="${esc(r.name || r.e)} · ${esc(r.e)}">${esc(r.name || r.e)}</span>`, name: r.name || r.e, src: staffSrc(r.e) });
+  }
+  dailyTrend('E', out);
+}
 function splitName(m) { const b = BUCKETS(dim(m)); return b.join(''); }
 
 // ---------- shop table (grouped Matching Shop, Dtac Hall, Non Matching, Coco + subtotals)
@@ -819,7 +876,7 @@ function productivity(list) {
   $('ppSub').textContent = `${PERNAME[S.per]} · ${perLab()} (${days} วัน) · พนักงาน = คนที่มีเป้ารายบุคคล (ไฟล์ Individual Target) · ยอดเงินรวม = Postpay + Device + GIA + Prepay · จำนวนต่อคน = จำนวนชิ้น/เลขหมาย/Register ÷ พนักงาน`;
 }
 function staffTable() {
-  const list = staffList(); productivity(list); closingStaff();
+  const list = staffList(); productivity(list); closingStaff(); dailyTrendStaff(list);
   const q = $('sfQ').value.trim().toLowerCase();
   let rows = list.filter(r => !q || (r.name + ' ' + r.e).toLowerCase().includes(q));
   const avg = rows.length ? rows.reduce((a, r) => a + r.rev, 0) / rows.length : 0;
@@ -1008,7 +1065,7 @@ function render() {
   $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pXt').hidden = S.tab !== 'xt'; $('pProd').hidden = S.tab !== 'prod';
   document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt');
   if (S.tab === 'ov') { kpis(); kbreak(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); closingOv(); shopCards(); saleList(); }
-  else if (S.tab === 'shop') shopTable();
+  else if (S.tab === 'shop') { shopTable(); dailyTrendShops(); }
   else if (S.tab === 'stock') stockTab();
   else if (S.tab === 'war') warTab();
   else if (S.tab === 'xt') xtTab();
