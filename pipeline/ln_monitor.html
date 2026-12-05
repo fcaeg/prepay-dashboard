@@ -1736,31 +1736,49 @@ function prodTab() {
   mpCards(); mpBrands(); mpNoSale(); mpShops(); mpDaily(); mpStaff();
 }
 // ---------- 'ทั้งหมด' selected (Nami 5 Dec 2026): Lower North by Brand / type / category - target vs actual, click a row for its branches
+// Device + one brand selected (Nami 5 Dec 2026): the same table by model, HQ Target by Brand at model level (tl[11] / ptg Dm = 'BRAND|MODEL')
+const MODC = new Map();
+function modSrc(codes, key) {
+  let C = MODC.get(key);
+  if (!C || C.tl !== DATA.tl) { const sh = {}; for (const r of DATA.tl) if (r[2] === 'D' && r[11] === key) { const a = sh[r[3]] || (sh[r[3]] = new Float64Array(2 * (OFF + 400))); a[2 * (r[0] + OFF)] += r[6]; a[2 * (r[0] + OFF) + 1] += r[7]; }
+    C = { tl: DATA.tl, sh }; MODC.set(key, C); }
+  return { id: 'sm:' + key + ':' + codes.join(','),
+    target: (m, p, i) => { let v = 0, any = false; for (const c of codes) { const o = ((((DATA.ptg || {})[m] || {})[c] || {}).Dm || {}); if (o[key]) { v += o[key][i]; any = true; } else if ((((DATA.ptg || {})[m] || {})[c] || {}).Dm) any = true; } return any ? v : null; },
+    act: (p, k, i) => { let v = 0; for (const c of codes) v += act(C.sh[c], k, i); return v; } };
+}
+function modList(b) {
+  const g = new Map(), pre = b + '|';
+  for (const r of DATA.tl) if (r[2] === 'D' && r[11] && r[11].startsWith(pre)) g.set(r[11], (g.get(r[11]) || 0) + (S.met ? r[7] : r[6]));
+  for (const m in DATA.ptg || {}) for (const c in DATA.ptg[m]) for (const k in (DATA.ptg[m][c].Dm || {})) if (k.startsWith(pre) && !g.has(k)) g.set(k, 0);
+  return [...g.keys()].sort((a, c) => g.get(c) - g.get(a));
+}
 function mpBrands() {
-  const p = S.mp, show = !mpSel(); $('mpBxCard').hidden = !show; if (!show) return;
+  const byModel = S.mp === 'D' && !!mpSel();
+  const p = S.mp, show = !mpSel() || byModel; $('mpBxCard').hidden = !show; if (!show) return;
   const i = mi(p), ks = periodDays(), rks = rrDays(), m = kMonth(S.k), codes = selShops().map(s => s.c), lanes = SHOPS.filter(s => codes.includes(s.c)), hasT = !!subDim(p);
-  const lab = p === 'D' ? 'Brand' : p === 'G' ? (S.mpGd === 't' ? 'ประเภท' : 'Brand') : p === 'P' ? 'ประเภทการขาย' : p === 'T' ? 'ช่องทาง' : 'ประเภทซิม';
-  $('mpBxH').textContent = (hasT ? 'Target ราย ' : 'ยอดขายราย ') + lab + ' · Lower North';
-  $('mpBxT').textContent = '· ' + PR[p].name;
+  const lab = byModel ? 'รุ่น' : p === 'D' ? 'Brand' : p === 'G' ? (S.mpGd === 't' ? 'ประเภท' : 'Brand') : p === 'P' ? 'ประเภทการขาย' : p === 'T' ? 'ช่องทาง' : 'ประเภทซิม';
+  $('mpBxH').textContent = (hasT ? 'Target ราย ' : 'ยอดขายราย ') + (byModel ? 'Model' : lab) + ' · Lower North';
+  $('mpBxT').textContent = '· ' + PR[p].name + (byModel ? ' · ' + subLab(mpSel()) : '');
   const open = S.mpBo || (S.mpBo = new Set());
   const cp = compDays(), cmpL = S.per === 'mtd' ? 'MoM' : S.per === 'wow' ? 'WoW' : S.per === 'today' ? 'WoW' : '';  // Nami 5 Dec 2026: %WoW on WOW, %MoM on MTD
   const gTxt = (a, c) => { if (!c) return a ? '<span class="up">ใหม่</span>' : '—'; const g = a / c - 1; return `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${pct(Math.abs(g))}</span>`; };
   const cells = src => { const st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), q = i ? groupStats(p, 0, ks, src).a : null, c = cp ? groupStats(p, i, cp.ks, src).a : null;
     return { st, rr, html: `<td class="sep">${st.t == null ? '—' : vP(st.t, p)}</td><td>${vP(st.a, p)}</td>${i ? `<td>${fmt(q)}</td>` : ''}<td>${pill(st.ach)}</td><td>${gapTxt(st, p)}</td>${cp ? `<td title="${esc(cp.lab)}: ${vP(c, p)}">${gTxt(st.a, c)}</td>` : ''}<td class="sep">${rr.M == null ? '—' : vP(rr.M, p)}</td><td>${rr.rr == null ? '—' : vP(rr.rr, p)}</td><td>${pill(rr.r)}</td>` }; };
-  const rows = subList().map(k => ({ k, ...cells(mpSrc(codes, k)) })).filter(r => r.st.a || (r.st.t || 0) > 0 || (r.rr.M || 0) > 0);
-  const tot = cells(shopSrc(codes)); let shr = 0; for (const r of rows) shr += r.st.a;
+  const srcOf = (cc, k) => byModel ? modSrc(cc, k) : mpSrc(cc, k), name = k => byModel ? k.split('|').slice(1).join('|') : subLab(k);
+  const rows = (byModel ? modList(mpSel()) : subList()).map(k => ({ k, ...cells(srcOf(codes, k)) })).filter(r => r.st.a || (r.st.t || 0) > 0 || (r.rr.M || 0) > 0);
+  const tot = cells(byModel ? mpSrc(codes) : shopSrc(codes)); let shr = 0; for (const r of rows) shr += r.st.a;
   let h = `<thead><tr class="grp"><th></th><th colspan="${(i ? 5 : 4) + (cp ? 1 : 0)}" class="sep">${PERNAME[S.per]} · ${perLab()}</th><th colspan="3" class="sep">Run Rate เดือน ${mLab(m)}</th><th class="sep"></th></tr>
     <tr><th class="l">${lab}</th><th class="sep">Target</th><th>Actual</th>${i ? `<th>${PR[p].uq}</th>` : ''}<th>%ACH</th><th>ขาด / เกิน</th>${cp ? `<th title="${esc(cp.lab)}">%${cmpL}</th>` : ''}<th class="sep">เป้าทั้งเดือน</th><th>RR Actual</th><th>RR %ACH</th><th class="sep">สัดส่วนยอด</th></tr></thead><tbody>`;
   for (const r of rows) {
     const o = open.has(r.k);
-    h += `<tr class="click${o ? ' sel' : ''}" data-k="${esc(r.k)}"><td><b>${o ? '▾' : '▸'} ${esc(subLab(r.k))}</b></td>${r.html}<td class="sep">${shr ? pct(r.st.a / shr) : '—'}</td></tr>`;
-    if (o) for (const s of lanes) { const c = cells(mpSrc([s.c], r.k));
+    h += `<tr class="click${o ? ' sel' : ''}" data-k="${esc(r.k)}"><td><b>${o ? '▾' : '▸'} ${esc(name(r.k))}</b></td>${r.html}<td class="sep">${shr ? pct(r.st.a / shr) : '—'}</td></tr>`;
+    if (o) for (const s of lanes) { const c = cells(srcOf([s.c], r.k));
       h += `<tr class="sub2"><td style="padding-left:26px"><span class="nm" title="${esc(s.name)}">${esc(short(s.name))}</span></td>${c.html}<td class="sep">${r.st.a ? pct(c.st.a / r.st.a) : '—'}</td></tr>`; }
   }
-  h += `<tr class="tot"><td>รวม ${PR[p].name}</td>${tot.html}<td class="sep"></td></tr></tbody>`;
+  h += `<tr class="tot"><td>รวม ${byModel ? subLab(mpSel()) : PR[p].name}</td>${tot.html}<td class="sep"></td></tr></tbody>`;
   $('mpBx').innerHTML = h;
   $('mpBx').querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { const k = tr.dataset.k; open.has(k) ? open.delete(k) : open.add(k); mpBrands(); });
-  $('mpBxSub').textContent = `${unit(p)} · ${hasT ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ กระจายรายวันแบบเดียวกับเป้าสินค้า · ` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย · '}${cp ? `%${cmpL} = ${cp.lab}${S.per === 'wow' ? ' (สัปดาห์ที่ยังไม่ครบใช้ RR)' : ''} · ` : ''}คลิกแถวเพื่อดูรายสาขา · สัดส่วนยอด = ยอด ${lab} ÷ ยอดรวมทุก ${lab} (สาขา: ÷ ยอด ${lab} นั้นทั้งพื้นที่)`;
+  $('mpBxSub').textContent = `${unit(p)} · ${byModel ? 'เป้า = Target by Brand ของ HQ ระดับรุ่น (ชื่อรุ่นตาม Item Master) กระจายรายวันแบบเดียวกับเป้าสินค้า · ' : hasT ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ กระจายรายวันแบบเดียวกับเป้าสินค้า · ` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย · '}${cp ? `%${cmpL} = ${cp.lab}${S.per === 'wow' ? ' (สัปดาห์ที่ยังไม่ครบใช้ RR)' : ''} · ` : ''}คลิกแถวเพื่อดูรายสาขา · สัดส่วนยอด = ยอด ${lab} ÷ ยอดรวมทุก ${lab} (สาขา: ÷ ยอด ${lab} นั้นทั้งพื้นที่)`;
 }
 // ---------- No Sale (Nami 5 Dec 2026): shops and staff with no sale (quantity) of the selected product / sub-selection in the period
 function nsModel() {
