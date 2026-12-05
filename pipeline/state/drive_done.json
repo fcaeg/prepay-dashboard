@@ -1090,5 +1090,17 @@
   "kind": "sales",
   "at": "2026-12-05 16:20",
   "ok": true
+ },
+ "1yCKvZuTNg8Wq_Kw2u55uYfXP-n30KVbB": {
+  "name": "Self Refresh All Product Rawdata Latest 2 Months For DB.zip",
+  "kind": "allprod",
+  "at": "2026-12-05 16:35",
+  "ok": true
+ },
+ "1qylafDNnarmSwS4PVZ4xK0hSTq_XaXCM": {
+  "name": "daily_sales - 2026-12-05T163150.185.zip",
+  "kind": "sales",
+  "at": "2026-12-05 16:35",
+  "ok": true
  }
 }
