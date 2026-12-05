@@ -102,6 +102,7 @@ def kind(name):
     if re.search(r'pc[ _]?brand', n) or re.search(r'\bpc\b', n.replace('_', ' ')) and 'vivo' in n: return 'pc'
     if n.startswith('gia') and n.endswith(('.xlsx', '.xlsm', '.zip')): return 'giatarget'
     if n.startswith('stock_balance_report'): return 'stock'
+    if re.search(r'retail[ _]ww', n) and re.search(r'apple ?sheep|extended service|mobile care|churn cap', n): return 'xtarget'
     if re.search(r'individual[ _]target[ _]of', n): return 'indtarget'
     if re.search(r'target[ _]of[ _][a-z]{3}', n): return 'target'
     if n.startswith('manpower') or 'headcount' in n: return 'manpower'
@@ -159,9 +160,9 @@ def main():
                 elif kx == 'mixtarget': args += ['--mix-target', x]
                 elif kx == 'mongkol': args += ['--mongkol', x]
             continue
-        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp]}[k]
+        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'xtarget': ['--xtarget', fp]}[k]
     # update.py takes several --sales / --target values as one list each
-    merged, lists = [], {'--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': []}
+    merged, lists = [], {'--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': [], '--xtarget': []}
     for i in range(0, len(args), 2):
         if args[i] in lists: lists[args[i]].append(args[i + 1])
         else: merged += args[i:i + 2]

@@ -510,6 +510,33 @@ def _slabel(name, prod):
     if prod == 'G': return ' '.join(p[1:]) or name
     return ' '.join(p[1:]) or name
 
+# ---------- extra targets (Nami 5 Dec 2026): Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap per shop and staff (xtarget.py)
+XT_PRODS = ('AS', 'EXT', 'TMC', 'CHURN', 'DSELL')
+def _xtargets(shops):
+    t = _load('x_targets.csv')
+    if t is None or not len(t): return None
+    month = t.month.max(); t = t[(t.month == month) & t.shop.isin(shops)].copy(); t['q'] = _num(t.q); t['n'] = _num(t.n)
+    def pack(g):
+        o = {}
+        for p in XT_PRODS:
+            x = g[g['prod'] == p]
+            if not len(x): continue
+            o[p] = [round(float(x[x['sub'] == k].n.sum()), 2) for k in ('TMH', 'TOL', 'TVS')] if p in ('CHURN', 'DSELL') else [round(float(x.q.sum()), 2), round(float(x.n.sum()), 2)]
+        return o
+    sh = {c: pack(g) for c, g in t[t.level == 'shop'].groupby('shop')}
+    em = {}
+    for e, g in t[t.level == 'emp'].groupby('emp'):
+        em[e] = {'s': g.shop.mode().iat[0], **pack(g)}
+    ver = {p: t[t['prod'] == p].ver.iat[0] for p in XT_PRODS if (t['prod'] == p).any()}
+    act = {}   # shop-level actuals of the KPI files (perf_lon): TMC units, Extended baht (latest file of the month)
+    lon = _load('perf_lon.csv')
+    if lon is not None:
+        lon = lon[(lon.month == month) & lon.shop.isin(shops) & lon.kpi.isin(['TMC', 'EXTW'])]
+        for k, g in lon.groupby('kpi'):
+            g = g[g.asof == g.asof.max()]; key = 'TMC' if k == 'TMC' else 'EXT'
+            act[key] = {'asof': g.asof.iat[0], 'v': {r.shop: float(r.num or 0) for r in g.itertuples()}}
+    return {'m': month, 'ver': ver, 's': sh, 'e': em, 'a': act}
+
 LN_AREA = 'UPC - Lower North'  # column 'เขต 1' of the roster
 MP_HIDE = {'RM', 'ASST_Sales', 'Ret_master', 'FRM', 'Rescue'}  # roster roles not shown as Staff on the page (Nami 3 Dec 2026)
 def build():
@@ -526,6 +553,7 @@ def build():
     cur, dev, giad = _block(month, shops, int(asof[8:10]) if asof else 1, names)
     prev, _, _ = _block(pm, shops, calendar.monthrange(*map(int, pm.split('-')))[1], names)
     mon = _monitor(month, shops, names)
+    xt = _xtargets(shops)
     used = {r[2] for r in mon['ss']} | {r[4] for r in mon['tl'] if r[4]} | {r[2] for r in mon['fc'] if r[2]} | {e for v in mon['itg'].values() for e in v}
     used |= {r[1] for b in (cur, prev) for r in b['sdev'] + b['sgia'] + b['spre'] + b['spost'] + b['stol']} | {r[1] for b in (cur, prev) for r in b['flines'] if r[1]}
     # staff roster (HR headcount, Nami 3 Dec 2026): Lower North staff of the page's shops + the role of anyone else on the page;
@@ -535,11 +563,12 @@ def build():
         mp = mp.fillna('')
         for r in mp.itertuples():
             if (r.area == LN_AREA and r.shop in shops) or r.emp in used: ros[r.emp] = [r.shop if r.shop in shops else '', r.role, 1 if r.area == LN_AREA and r.shop in shops else 0]
-    used |= set(ros)
+    used |= set(ros) | set((xt or {}).get('e', {}))
     data = {'asof': asof, 'forms_asof': meta.get('forms_asof', ''), 'forms_fetched': meta.get('forms_fetched', ''), 'months': [cur, prev], 'names': {e: names.get(e, '') for e in used},
             'shops': [{'c': c, 'name': info[c][0], 'type': info[c][1]} for c in sorted(shops, key=lambda c: (TYPE_ORDER.index(info[c][1]) if info[c][1] in TYPE_ORDER else 9, info[c][0]))]}
     data.update(mon)
     data.update({'mp': ros, 'mp_asof': meta.get('manpower_asof', ''), 'mp_hide': sorted(MP_HIDE)})
+    data['xt'] = xt
     data['war'] = json.load(open(_p('ln_warroom.json'), encoding='utf-8')) if os.path.exists(_p('ln_warroom.json')) else None
     # the LINE summary / One Page / Tracking buttons on the new page reuse the earlier page's month blocks (only the keys they read)
     data['m1'] = [{k: b.get(k) for k in ('month', 'dim', 'last', 'tg', 'dev', 'gia', 'pre', 'post', 'tol', 'models', 'flines', 'has_forms')} for b in (cur, prev)]

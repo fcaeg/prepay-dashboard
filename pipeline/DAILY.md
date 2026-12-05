@@ -209,3 +209,14 @@ page `pipeline/perf_page.html` → `performance/index.html` (perf_page.py, built
 - YTD history: Device perf_dev / perf_allprod (Jul on), GIA gia_sales, Prepay sim, Postpay / True Online = forms (Dec 2026 on) else perf_post / perf_tol. %ACH counts only days whose month has a target.
 - Stock tab (Nami, 2 Dec 2026): every stock_balance_report also goes to `ln.add_stock` → `state/ln_stock_hist.csv.gz` (asof, shop, code, name, prod D/G/R, qty; MAIN_STOCK, no DEMO, Lower North shops, 120 days). Backfilled from the Drive stock files of 10 Nov – 1 Dec 2026.
   Cover Week = stock ÷ (sales of the last 28 days ÷ 4); 4 weeks = enough. Out of stock since = later of the last sale and the last stock file that still had the item (recall / transfer case). Lost sales = units per day over the 28 days before that date × days out (max 28) × average price.
+
+## Extra targets: Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap (Nami, 5 Dec 2026)
+- HQ files `<n> Retail WW Apple Sheep Target <Mon> <yy>_...`, `... Target Extended Service of ...`, `... Target Mobile Care of ...`, `... Retention Churn Cap of ...`
+  (zip or xlsx) → Drive kind `xtarget` → `update.py --xtarget <files>` → `pipeline/xtarget.py` → `state/x_targets.csv`
+  [month, prod AS/EXT/TMC/CHURN/DSELL, level shop|emp, shop, emp, sub, q, n, ver]. A newer file of the same product + month replaces it (V.1 → V.2 ...).
+- Sheets: Apple Sheep TARGET_BOTTOMUP (shop x CASE/OTHERS: Target QTY / Target NET AMOUNT) + Individual Target (APPLE SHEEP QTY / REV);
+  Extended / Mobile Care Target by Store (SHOP_WW, QTY, NET_AMOUNT; Mobile Care has no amount) + Individual Target (QTY / NET_AMOUNT);
+  Churn Cap: Shop Target (Churn Value) / (Downsell) cols 9-11 = TMH/TOL/TVS, Indy Target (header row 4) cols 12-14 Downsell, 15-17 Churn Value
+  (block order read from the label rows; Dec'26 V.2 sums checked: LN Churn TMH 670,348 · Downsell TMH 1,320,337).
+- Page: Lower North tab "Target เพิ่มเติม" (ln.py `_xtargets` → DATA.xt): cards, shop table, staff table (search). Actual only for Mobile Care (units)
+  and Extended (baht) from the latest True_Mobile_Care_Shops / Extended_W_Shops KPI file of the same month (perf_lon). Apple Sheep / Churn actuals: pending.

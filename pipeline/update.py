@@ -419,6 +419,7 @@ if __name__ == '__main__':
     ap.add_argument('--watch', help='CSV/XLSX of serials to track (column Serial)'); ap.add_argument('--watch-label', default='ซิมหมดอายุ'); ap.add_argument('--mom2750', help='HQ Prepaid_Sales_By_Store_<ddmmyyyy>.xlsx (2,750 SIM %MoM by shop)'); ap.add_argument('--snexpiry', help='SN expiry snapshot xlsx from HQ (replaces the expiring-SIM lists)'); ap.add_argument('--manpower', help='Manpower roster xlsx (current staff)'); ap.add_argument('--indtarget', help='Individual target xlsx (sheet Indy Target)')
     ap.add_argument('--vivo-target', nargs='*', default=[], help='VIVO Target xlsx (sheet TARGET_FOR_OPERATION)'); ap.add_argument('--pc', help='PC Brand Update xlsx (Vivo PC per shop)'); ap.add_argument('--vivo-hist', nargs='*', default=[], help='central-system VIVO sales xlsx'); ap.add_argument('--vivo-rrp', help='Vivo RRP xlsx (Model | RRP) for the Gross unit')
     ap.add_argument('--mongkol', nargs='*', default=[], help='Mongkol_Indi_Staff_MONGKOL_QTY_<yyyymm>.csv'); ap.add_argument('--mix-target', nargs='*', default=[], help='<yyyymm>_Target by Brand / Target GIA by CATEGORY xlsx'); ap.add_argument('--longevity', nargs='*', default=[], help='True_Mobile_Care / Extended_W / Trade_In / Downsell csv'); ap.add_argument('--service', nargs='*', default=[], help='ServiceLevel_Shops / OnTime_by_Shop / iCSAT_by_Shop csv'); ap.add_argument('--retention', nargs='*', default=[], help='Retention_Shops_<date> <product>.csv'); ap.add_argument('--pl', help='Performance Report (Model WW) xlsb/xlsx: P&L per shop'); ap.add_argument('--allprod', help='All Product Rawdata (latest 2 months, with SALE_ID)'); ap.add_argument('--tol-raw', help='TrueOnline Rawdata xlsx'); ap.add_argument('--tvs-raw', help='TrueVision Rawdata xlsx'); ap.add_argument('--postpay', help='Postpaid Rawdata xlsx (sheet Rawdata) for the Shop Performance page'); ap.add_argument('--gia-target', help="Nami's GIA report xlsx (GIA_North_<Mon>_<d>.xlsx: shops + month targets)"); ap.add_argument('--ln-split', help='Summary_877X <Mon> xlsx: 8779 target split per product for the Lower North page'); ap.add_argument('--ln-warroom', help='War Room xlsx: focus boards (Battle / loans / game plans) for the Lower North page')
+    ap.add_argument('--xtarget', nargs='*', default=[], help='Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap target xlsx (xtarget.py)')
     a = ap.parse_args()
     if a.watch: add_watch(a.watch, a.watch_label)
     if a.snexpiry: load_snexpiry(a.snexpiry)
@@ -438,6 +439,9 @@ if __name__ == '__main__':
         _vivo(perf.merge_mix_target, fp); _vivo(tecno.merge_target, fp)
         if 'gia' not in os.path.basename(fp).lower(): _vivo(vivo.merge_target, fp)  # Target by Brand also carries the VIVO target
     for fp in a.mongkol: _vivo(perf.merge_mongkol, fp)
+    if a.xtarget:
+        import xtarget
+        for fp in a.xtarget: _vivo(xtarget.merge, fp)
     if a.master:
         import shutil; shutil.copy(a.master, os.path.join(ST, 'master.xlsx')); print('master replaced')
     if a.target: merge_targets(a.target)

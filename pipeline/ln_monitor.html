@@ -179,7 +179,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
     <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button></span></div>
   </header>
-  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="stock">Stock</button><button data-v="war">War Room</button></nav>
+  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="xt">Target เพิ่มเติม</button></nav>
 
   <div class="filters">
     <div class="fld nostk"><span>ช่วงเวลา</span><div class="seg" id="fPer"><button data-v="today" class="on">Today</button><button data-v="wow">WOW</button><button data-v="mtd">MTD</button><button data-v="ytd">YTD</button></div></div>
@@ -291,6 +291,17 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <div id="pWar" hidden>
     <p class="sub" id="warSub" style="margin-top:-4px"></p>
     <div id="war"></div>
+  </div>
+
+  <!-- ===== Extra targets (Apple Sheep / Extended / Mobile Care / Churn Cap) ===== -->
+  <div id="pXt" hidden>
+    <p class="sub" id="xtSub" style="margin-top:-4px"></p>
+    <div class="kgrid" id="xtK"></div>
+    <section class="card"><h2>เป้ารายสาขา</h2><p class="sub">Apple Sheep · Extended Service · Mobile Care · Retention Churn Cap / Downsell (TMH · TOL · TVS) — ทำได้ = ยอดจากไฟล์ KPI รายสาขาล่าสุด (มีเฉพาะ Mobile Care และ Extended)</p>
+      <div class="tblwrap"><table id="xtShop"></table></div></section>
+    <section class="card"><h2>เป้ารายพนักงาน</h2>
+      <div class="tools"><input type="search" id="xtQ" placeholder="ค้นหาชื่อ / รหัสพนักงาน / สาขา"></div>
+      <div class="tblwrap"><table id="xtEmp"></table></div></section>
   </div>
 
   <footer id="foot"></footer>
@@ -834,7 +845,7 @@ function stockItems() {
 
 // ---------- notes / footer
 function notes() {
-  if (S.tab === 'stock' || S.tab === 'war') { $('notes').innerHTML = ''; return; }
+  if (S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt') { $('notes').innerHTML = ''; return; }
   const n = [], m = kMonth(S.k), tg = (DATA.tgm || {})[m] || {};
   const miss = PK.filter(p => !Object.values(tg).some(t => t[p])); if (miss.length) n.push(`ยังไม่มีเป้า ${miss.map(p => PR[p].name).join(', ')} ของเดือน ${mLab(m)}`);
   if (S.split === 'w' && !splitFor(m)) n.push('ยังไม่มีสัดส่วนเป้า 8779 — ใช้ Flat Rate แทน');
@@ -855,12 +866,13 @@ function header() {
 function render() {
   hideTip(); TC.clear(); notes();
   $('splitLab').textContent = splitName(kMonth(S.k));
-  $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war';
-  document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war');
+  $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pXt').hidden = S.tab !== 'xt';
+  document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt');
   if (S.tab === 'ov') { kpis(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); closingOv(); shopTable(); saleList(); }
   else if (S.tab === 'shop') shopCards();
   else if (S.tab === 'stock') stockTab();
   else if (S.tab === 'war') warTab();
+  else if (S.tab === 'xt') xtTab();
   else staffTable();
 }
 // ---------- War Room (Nami 2 Dec 2026): focus boards from the uploaded 'War Room' file (state/ln_warroom.json)
@@ -941,7 +953,50 @@ function warTab() {
   $('war').innerHTML = h;
 }
 
+// ---------- Target เพิ่มเติม (Nami 5 Dec 2026): Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap per shop and staff (DATA.xt from xtarget.py)
+const XTN = { AS: 'Apple Sheep', EXT: 'Extended Service', TMC: 'Mobile Care', CHURN: 'Churn Cap', DSELL: 'Downsell' };
+function xtSum(rows, p) { const o = [0, 0, 0]; let has = false; for (const r of rows) { const v = r && r[p]; if (v) { has = true; v.forEach((x, i) => o[i] += x); } } return has ? o : null; }
+function xtTab() {
+  const X = DATA.xt;
+  if (!X) { $('xtSub').textContent = 'ยังไม่มีไฟล์เป้า Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap — อัปโหลดเข้าโฟลเดอร์ Drive เดิม'; ['xtK', 'xtShop', 'xtEmp'].forEach(i => $(i).innerHTML = ''); return; }
+  const shops = selShops(), codes = new Set(shops.map(s => s.c)), A = X.a || {};
+  $('xtSub').textContent = `เป้าเดือน ${mLab(X.m)} · ไฟล์ ${Object.entries(X.ver).filter(([p]) => p !== 'DSELL').map(([p, v]) => XTN[p] + ' ' + v).join(' · ')}` +
+    (A.TMC || A.EXT ? ` · ทำได้จากไฟล์ KPI: ${A.TMC ? 'Mobile Care ถึง ' + A.TMC.asof : ''}${A.TMC && A.EXT ? ' · ' : ''}${A.EXT ? 'Extended ถึง ' + A.EXT.asof : ''}` : '');
+  const srows = shops.map(s => X.s[s.c] || {}), actSum = k => A[k] ? shops.reduce((a, s) => a + (A[k].v[s.c] || 0), 0) : null;
+  const card = (title, hero, unitTxt, rows) => `<section class="card"><h2>${title}</h2><div class="hero">${hero}<small>${unitTxt}</small></div><dl class="stats">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>`;
+  const as = xtSum(srows, 'AS'), ex = xtSum(srows, 'EXT'), tm = xtSum(srows, 'TMC'), ch = xtSum(srows, 'CHURN'), ds = xtSum(srows, 'DSELL');
+  const aT = actSum('TMC'), aE = actSum('EXT');
+  $('xtK').innerHTML = [
+    card('🍏 Apple Sheep', as ? fmt(as[0]) : '—', 'ชิ้น', [['เป้า Net', as ? fmt(as[1]) + ' บาท' : '—']]),
+    card('🛡️ Extended Service', ex ? fmt(ex[0]) : '—', 'สัญญา', [['เป้า Net', ex ? fmt(ex[1]) + ' บาท' : '—'], ['ทำได้ (KPI)', aE == null ? '—' : fmt(aE) + ' บาท'], ['%ACH', aE == null || !ex || !ex[1] ? '—' : pct(aE / ex[1])]]),
+    card('📱 Mobile Care', tm ? fmt(tm[0]) : '—', 'เครื่อง', [['ทำได้ (KPI)', aT == null ? '—' : fmt(aT)], ['%ACH', aT == null || !tm || !tm[0] ? '—' : pct(aT / tm[0])]]),
+    card('🔁 Churn Cap', ch ? big(ch[0] + ch[1] + ch[2]) : '—', 'บาท (เพดาน)', ch ? [['TMH', fmt(ch[0])], ['TOL', fmt(ch[1])], ['TVS', fmt(ch[2])]] : []),
+    card('↘️ Downsell', ds ? big(ds[0] + ds[1] + ds[2]) : '—', 'บาท (เพดาน)', ds ? [['TMH', fmt(ds[0])], ['TOL', fmt(ds[1])], ['TVS', fmt(ds[2])]] : [])].join('');
+  const head = first => `<thead><tr class="grp"><th colspan="${first.length}"></th><th colspan="2">Apple Sheep</th><th colspan="4">Extended Service</th><th colspan="3">Mobile Care</th><th colspan="4">Churn Cap (บาท)</th><th colspan="3">Downsell (บาท)</th></tr>
+    <tr>${first.map(h => `<th class="l">${h}</th>`).join('')}<th>ชิ้น</th><th>Net</th><th>สัญญา</th><th>Net</th><th>ทำได้</th><th>%ACH</th><th>เครื่อง</th><th>ทำได้</th><th>%ACH</th><th>TMH</th><th>TOL</th><th>TVS</th><th>รวม</th><th>TMH</th><th>TOL</th><th>TVS</th></tr></thead>`;
+  const v = x => x == null ? '—' : fmt(x, x % 1 ? 1 : 0);
+  const cells = (o, aE, aT) => { const g = (p, i) => o[p] ? o[p][i] : null, c = o.CHURN, d = o.DSELL;
+    return `<td>${v(g('AS', 0))}</td><td>${v(g('AS', 1))}</td><td class="sep">${v(g('EXT', 0))}</td><td>${v(g('EXT', 1))}</td><td>${v(aE)}</td><td>${aE == null || !g('EXT', 1) ? '—' : pct(aE / g('EXT', 1))}</td>
+      <td class="sep">${v(g('TMC', 0))}</td><td>${v(aT)}</td><td>${aT == null || !g('TMC', 0) ? '—' : pct(aT / g('TMC', 0))}</td>
+      <td class="sep">${v(c && c[0])}</td><td>${v(c && c[1])}</td><td>${v(c && c[2])}</td><td><b>${c ? v(c[0] + c[1] + c[2]) : '—'}</b></td><td class="sep">${v(d && d[0])}</td><td>${v(d && d[1])}</td><td>${v(d && d[2])}</td>`; };
+  let h = head(['สาขา', 'ประเภท']);
+  for (const s of shops) { const o = X.s[s.c] || {}; h += `<tr><td class="l">${esc(shopName(s.c))}</td><td class="l" style="color:var(--muted)">${esc(s.type)}</td>${cells(o, A.EXT ? (A.EXT.v[s.c] ?? null) : null, A.TMC ? (A.TMC.v[s.c] ?? null) : null)}</tr>`; }
+  const tot = {}; for (const p of ['AS', 'EXT', 'TMC', 'CHURN', 'DSELL']) { const x = xtSum(srows, p); if (x) tot[p] = x; }
+  h += `<tr class="tot"><td class="l" colspan="2">รวม ${shops.length} สาขา</td>${cells(tot, aE, aT)}</tr>`;
+  $('xtShop').innerHTML = h;
+  const q = ($('xtQ').value || '').trim().toLowerCase();
+  const emps = Object.entries(X.e).filter(([e, o]) => codes.has(o.s) && !/^dummy/i.test(DATA.names[e] || ''))
+    .filter(([e, o]) => !q || (e + ' ' + (DATA.names[e] || '') + ' ' + shopName(o.s)).toLowerCase().includes(q))
+    .sort((a, b) => shops.findIndex(s => s.c === a[1].s) - shops.findIndex(s => s.c === b[1].s) || (DATA.names[a[0]] || a[0]).localeCompare(DATA.names[b[0]] || b[0], 'th'));
+  let e = head(['พนักงาน', 'สาขา']);
+  for (const [id, o] of emps) e += `<tr><td class="l"><span class="nm" style="max-width:180px">${esc(DATA.names[id] || id)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(id)}</span>${MP[id] ? ` <span style="color:var(--muted);font-size:11.5px">· ${esc(MP[id][1])}</span>` : ''}</td><td class="l">${esc(shopName(o.s))}</td>${cells(o, null, null)}</tr>`;
+  const et = {}; for (const p of ['AS', 'EXT', 'TMC', 'CHURN', 'DSELL']) { const x = xtSum(emps.map(r => r[1]), p); if (x) et[p] = x; }
+  e += emps.length ? `<tr class="tot"><td class="l" colspan="2">รวม ${emps.length} คน</td>${cells(et, null, null)}</tr>` : `<tr><td colspan="18" class="l" style="color:var(--muted)">ไม่พบพนักงาน</td></tr>`;
+  $('xtEmp').innerHTML = e;
+}
+
 header(); initFilters(); render();
+$('xtQ').addEventListener('input', () => { if (S.tab === 'xt') xtTab(); });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.tab === 'ov' && S.per === 'today') timeline(); }, 150); });
 
 // ---------- live refresh: reload when a newer build is published (keeps filters via localStorage)
