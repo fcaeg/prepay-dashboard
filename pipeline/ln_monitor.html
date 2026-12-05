@@ -473,7 +473,15 @@ const TC = new Map();
 //   Normal   = monthly target x the days' weights
 //   Rollover = (monthly target - actual before the first day of the period) x the days' weights / weights of the days left in the month
 //              (a shortfall moves into the remaining days; for MTD / full months this equals Normal, Today and WOW pick it up)
+// WOW of a week not finished yet (Nami 5 Dec 2026): show run rate = actual per day so far × 7 (and %ACH = RR ÷ Week Target)
+const wowRR = ks => S.per === 'wow' && ks.length === 7 && ks[0] === monday(ks[0]) && ks[6] > LAST && ks[0] <= LAST;
 function groupStats(p, i, ks, src) {
+  const st = groupStats0(p, i, ks, src);
+  if (!wowRR(ks)) return st;
+  const n = ks.filter(k => k <= LAST).length, f = 7 / n;
+  return { ...st, real: st.a, n, a: st.a * f, aT: st.aT * f, ach: st.t > 0 ? st.aT * f / st.t : st.ach, rr: true };
+}
+function groupStats0(p, i, ks, src) {
   let a = 0, aT = 0, t = 0, hasT = false; const byM = {};
   for (const k of ks) (byM[kMonth(k)] = byM[kMonth(k)] || []).push(k);
   for (const [m, list] of Object.entries(byM)) {
@@ -511,7 +519,7 @@ function periodDays(per = S.per, k = S.k) {
 }
 function compDays(per = S.per, k = S.k) {      // comparison period: same days a week / month earlier
   if (per === 'today') return { ks: [k - 7], lab: 'เทียบวันเดียวกันสัปดาห์ก่อน' };
-  if (per === 'wow') { const e = Math.min(monday(k) + 6, LAST); return { ks: range(monday(k) - 7, e - 7), lab: `เทียบ Week ${isoWeek(k - 7)[1]}${e < monday(k) + 6 ? ' (วันเดียวกัน จ.–' + DOW[kDate(e).getUTCDay()] + ')' : ''}` }; }
+  if (per === 'wow') return { ks: range(monday(k) - 7, monday(k) - 1), lab: `เทียบ Week ${isoWeek(k - 7)[1]}` };
   if (per === 'mtd') { const d = kDate(k), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1; const pd = Math.min(kDay(k), dim(`${py}-${String(pm).padStart(2, '0')}`)); return { ks: range(dateK(py, pm, 1), dateK(py, pm, pd)), lab: 'เทียบเดือนก่อน (ช่วงเดียวกัน)' }; }
   return null;
 }
@@ -576,7 +584,7 @@ function kpis() {
     const c = cp ? groupStats(p, i, cp.ks, src).a : null, g = c ? st.a / c - 1 : null;
     const w = st.ach == null ? 0 : Math.min(st.ach, 1.5) / 1.5 * 100;
     return `<section class="card"><h2><span class="sw" style="background:${PR[p].color}"></span>${PR[p].name}<span class="pill ${s[0]}" style="margin-left:auto">${s[1]}</span></h2>
-      <div class="hero">${vP(st.a, p)}<small>${unit(p)}</small></div>
+      <div class="hero">${vP(st.a, p)}<small>${unit(p)}${st.rr ? ' · RR' : ''}</small></div>${st.rr ? `<div style="color:var(--muted);font-size:11.5px;margin:-4px 0 6px">ยอดจริง ${vP(st.real, p)} (${st.n} วัน) · RR = ยอดจริง ÷ ${st.n} × 7</div>` : ''}
       <div class="bar"><b style="width:${w}%;background:${PR[p].color}"></b><i style="left:${100 / 1.5}%"></i></div>
       <dl class="stats"><dt>%ACH</dt><dd class="ach">${pct(st.ach)}</dd>
       <dt>เป้า ${S.per === 'wow' ? 'Week' : PERNAME[S.per]}</dt><dd>${st.t == null ? 'รอไฟล์เป้า' : vP(st.t, p)}</dd>
@@ -773,7 +781,7 @@ function shopTable() {
     return `<tr class="${cls}" ${c ? `data-c="${c}"` : ''}><td>${name}</td>${cells}<td class="sep">${big(tot)}</td></tr>`;
   };
   let h = `<thead><tr class="grp"><th></th>${PK.map(p => `<th colspan="${nc}" class="sep" style="border-bottom-color:${PR[p].color}">${PR[p].name} <span style="font-weight:400;color:var(--muted)">(${unit(p)})</span></th>`).join('')}<th class="sep">รวมยอดเงิน</th></tr>
-    <tr><th class="l">สาขา</th>${PK.map(() => `<th class="sep">ยอด</th><th>${cp ? 'Week Target' : 'เป้า'}</th><th>%ACH</th>${cp ? `<th title="${esc(cp.lab)}">WoW</th>` : ''}`).join('')}<th class="sep">บาท</th></tr></thead><tbody>`;
+    <tr><th class="l">สาขา</th>${PK.map(() => `<th class="sep">${cp && wowRR(ks) ? 'RR' : 'ยอด'}</th><th>${cp ? 'Week Target' : 'เป้า'}</th><th>%ACH</th>${cp ? `<th title="${esc(cp.lab)}">WoW</th>` : ''}`).join('')}<th class="sep">บาท</th></tr></thead><tbody>`;
   for (const t of TYPES.concat([...new Set(lanes.map(s => s.type))].filter(t => !TYPES.includes(t)))) {
     const g = lanes.filter(s => s.type === t); if (!g.length) continue;
     h += `<tr class="sec"><td colspan="${PK.length * nc + 2}">${esc(t)} · ${g.length} สาขา</td></tr>`;
@@ -884,7 +892,7 @@ function staffList() {
     r.hasT = PK.some(p => r[p].t != null); return r; });
 }
 function productivity(list) {
-  const ks = periodDays(), lanes = SHOPS.filter(s => (!S.type || s.type === S.type) && (!S.shop || s.c === S.shop)), days = ks.filter(k => k <= LAST).length;
+  const ks = periodDays(), lanes = SHOPS.filter(s => (!S.type || s.type === S.type) && (!S.shop || s.c === S.shop)), days = wowRR(ks) ? 7 : ks.filter(k => k <= LAST).length;
   const row = (name, codes, cls) => {
     const hc = list.filter(r => codes.includes(r.s) && r.hasT).length, src = shopSrc(codes); let rev = 0;
     const per = PK.map(p => { const a = groupStats(p, 0, ks, src).a; if (!PR[p].qOnly) rev += groupStats(p, 1, ks, src).a; return `<td>${hc ? fmt(a / hc, 2) : '—'}</td>`; }).join('');
@@ -1177,7 +1185,7 @@ function header() {
   $('foot').innerHTML = `ที่มา: Device / GIA / Prepay = ไฟล์ daily_sales (TSM) ใน Google Drive ดึงอัตโนมัติทุก 15 นาที · Postpay / True Online = ฟอร์ม POSTPAID 101 By Shop / Register True Online By Shop (นับเฉพาะปิดการขายได้ เบอร์ซ้ำนับครั้งเดียว; เดือนก่อนมีฟอร์มใช้ Rawdata ของ HQ) · True Online นับจำนวน Register<br>
     เป้ารายวัน: <b>8779</b> = แบ่งเดือนเป็น 4 ช่วง 8-7-7-9 วัน (เดือน 30 วัน = 8778, 28 วัน = 8776) แต่ละช่วงได้สัดส่วนเป้าตามไฟล์ Summary 877X (ค่าเฉลี่ย 3 เดือน แยกสินค้า) แล้วเฉลี่ยเท่ากันทุกวันในช่วง · <b>Flat Rate</b> = เป้าเดือน ÷ จำนวนวัน<br>
     <b>Normal</b> = เป้าแต่ละวันคงที่ตามข้างบน · <b>Rollover</b> = เป้าที่เหลือของเดือน (เป้าเดือน − ยอดสะสมก่อนวันแรกของช่วง) กระจายใหม่ให้วันที่เหลือตามสัดส่วนเดียวกัน ขายขาดเป้าเมื่อวาน → เป้าวันนี้สูงขึ้น (มีผลกับ Today, WOW และ Heatmap รายวัน · MTD/YTD เท่ากับ Normal เพราะเริ่มต้นเดือน) · %ACH = ยอด ÷ เป้าของช่วงที่เลือก<br>
-    WOW = เลือกเป็น Week (ISO Week 1–52, จ.–อา.) · เป้า = Week Target (เป้ารายวันรวม 7 วันของสัปดาห์) · WoW = เทียบ Week ก่อนหน้า (สัปดาห์ปัจจุบันเทียบวันเดียวกัน) · MTD = 1 ถึงวันที่เลือก · YTD = 1 ม.ค. ถึงวันที่เลือก · สร้างหน้า ${BUILT}`;
+    WOW = เลือกเป็น Week (ISO Week 1–52, จ.–อา.) · เป้า = Week Target (เป้ารายวันรวม 7 วันของสัปดาห์) · WoW = เทียบ Week ก่อนหน้า · สัปดาห์ที่ยังไม่จบแสดงเป็น RR (ยอดจริง ÷ จำนวนวันที่มีข้อมูล × 7) เทียบ Week Target และยอดจริงทั้งสัปดาห์ของ Week ก่อน · MTD = 1 ถึงวันที่เลือก · YTD = 1 ม.ค. ถึงวันที่เลือก · สร้างหน้า ${BUILT}`;
 }
 
 function render() {
