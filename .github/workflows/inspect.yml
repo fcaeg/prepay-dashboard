@@ -6,6 +6,10 @@ on:
       prefixes:
         description: 'File name prefixes, separated by |'
         required: true
+      target_scan:
+        description: 'Target files: headers + Lower North sums only'
+        required: false
+        default: ''
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -22,6 +26,7 @@ jobs:
           SHOW_UN: '1'
           SHOW_AREA: 'Upper North'
           ALL_SHEETS: '1'
+          TARGET_SCAN: ${{ inputs.target_scan }}
         run: |
           IFS='|' read -ra P <<< "$PREFIXES"
           python pipeline/inspect_drive.py "${P[@]}"

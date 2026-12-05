@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drive_sync as ds, pandas as pd
 
 SENS = re.compile(r'name|mobile|msisdn|phone|tel|card|address|cust|email|account|serial|imei|sim_no|ชื่อ|เบอร์|ที่อยู่|บัตร|ลูกค้า|id_?no|citizen|contact|ba_?no|ca_?no', re.I)
+LN = set(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'state', 'ln_shops.txt')).read().split()) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'state', 'ln_shops.txt')) else set()
 UN = {'80101067', '80100621', '80101117', '80100486', '80101263', '80101281', '80100750', '80100754', '80100849', '80101013', '80100858',
       '80100792', '80100798', '80100804', '80101655', '80101661', '80101670'}
 
@@ -32,6 +33,29 @@ def frame(path, name):
         rows.append(r)
         if i >= 20000: break
     return pd.DataFrame(rows, columns=hdr).astype(str).replace({'None': None})
+
+
+def target_scan(path):
+    """TARGET_SCAN=1: every sheet -> header row, all column names, low-cardinality values, sums of numeric columns for Lower North rows"""
+    import openpyxl
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    for w in wb.worksheets:
+        rows = [list(r) for r in w.iter_rows(values_only=True)]
+        hi = next((i for i, r in enumerate(rows[:15]) if sum(isinstance(v, str) and v.strip() != '' for v in r) >= 5), 0)
+        hdr = [str(v).strip() if v is not None else f'c{j}' for j, v in enumerate(rows[hi])]
+        seen = {}; hdr = [h if not seen.setdefault(h, 0) and not seen.update({h: 1}) else f'{h}#{j}' for j, h in enumerate(hdr)]
+        d = pd.DataFrame(rows[hi + 1:], columns=hdr[:len(rows[hi])] if rows[hi:] else None)
+        print('=== sheet', w.title, 'header row', hi, 'rows', len(d)); print('cols', list(enumerate(hdr)))
+        for c in d.columns:
+            v = d[c].dropna().astype(str); nu = v.nunique()
+            if not SENS.search(c) and 0 < nu <= 40 and not v.str.fullmatch(r'[\d.,-]+').all(): print('  values', c, dict(v.value_counts().head(40)))
+        ln = d.apply(lambda col: col.astype(str).str.contains('Lower North', regex=False)).any(axis=1)
+        ln |= d.apply(lambda col: col.astype(str).str.strip().isin(LN)).any(axis=1)
+        num = d.apply(lambda col: pd.to_numeric(col, errors='coerce'))
+        sums = {c: round(float(num[c][ln].sum()), 2) for c in d.columns if num[c].notna().mean() > 0.8 and not SENS.search(c)}
+        print('  Lower North rows', int(ln.sum()), 'sums', sums)
+        sc = next((c for c in d.columns if c.lower() in ('shop_code', 'shop code', 'ไอดีสาขา', 'id_shop')), None)
+        if sc and ln.any(): print('  LN shop codes', sorted(d[sc][ln].astype(str).str[-8:].unique().tolist()))
 
 def describe(d):
     print('rows read', len(d), 'cols', len(d.columns))
@@ -64,6 +88,8 @@ for pref in sys.argv[1:]:
         z = zipfile.ZipFile(fp); print('inside:', [(i.filename, i.file_size) for i in z.infolist()])
         for inf in z.infolist():
             if inf.is_dir() or not inf.filename.lower().endswith(('.csv', '.xlsx', '.xlsm')): continue
-            z.extract(inf, '/tmp/x'); describe(frame('/tmp/x/' + inf.filename, inf.filename))
+            z.extract(inf, '/tmp/x')
+            try: target_scan('/tmp/x/' + inf.filename) if os.environ.get('TARGET_SCAN') else describe(frame('/tmp/x/' + inf.filename, inf.filename))
+            except Exception as e: print('ERROR', type(e).__name__, e)
     else: describe(frame(fp, f['name']))
     print('seconds', round(time.time() - t0))
