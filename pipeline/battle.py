@@ -56,15 +56,19 @@ def parse_rank(rows):
     first = next(k for k, (_, d) in enumerate(dcols) if d == 1)   # columns before day 1 belong to the previous period
     dcols = dcols[first:]
     g = lambda r, j: (r[j] if j is not None and j < len(r) else '')
-    areas = []
-    for r in rows[hi + 1:]:
+    areas = []; r0 = r1 = None
+    for ri, r in enumerate(rows[hi + 1:], hi + 2):   # ri = sheet row number (1-based)
         if len(r) < 6 or _h(r[5]) in ('', 'TOTAL'):
             if len(r) > 5 and _h(r[5]) == 'TOTAL': break
             continue
+        r0 = r0 or ri; r1 = ri
         areas.append({'area': str(r[5]).strip(), 'tpd': _num(g(r, i_tpd)) or 0, 'tw': _num(g(r, i_tw)), 'v': [_num(g(r, j)) or 0 for j, _ in dcols],
                       'aw': _num(g(r, i_aw)), 'paw': _num(g(r, i_paw)), 'rw': _num(g(r, i_rw)), 'tb': _num(g(r, i_tb)), 'ab': _num(g(r, i_ab)),
-                      'pb': _num(g(r, i_pb)), 'rb': _num(g(r, i_rb))})
-    return {'areas': areas, 'days': [d for _, d in dcols]}
+                      'pb': _num(g(r, i_pb)), 'rb': _num(g(r, i_rb)), 'at': _num(g(r, i_ach))})
+    # for the page's live refresh (gviz CSV of rows r0..r1 only, so every column holds one type): where each value is
+    live = {'r0': r0, 'r1': r1, 'c': {'area': 5, 'tpd': i_tpd, 'tw': i_tw, 'aw': i_aw, 'paw': i_paw, 'rw': i_rw, 'tb': i_tb, 'ab': i_ab, 'pb': i_pb, 'rb': i_rb, 'ach': i_ach},
+            'd': [[j, d] for j, d in dcols]}
+    return {'areas': areas, 'days': [d for _, d in dcols], 'live': live}
 
 def _window(areas, n, key, length=None):
     """(start, end) indexes of the days whose sum per area is the sheet's total `key` (ACTUAL Week / Actual Battle)"""
@@ -106,7 +110,22 @@ def movement(t, kind):
         out.append({'area': a['area'], 'rank': i + 1, 'tpd': round(a['td'], 1), 'target': (a['tw'] if kind == 'post' else a['tb']),
                     'actual': (a['aw'] if kind == 'post' else a['ab']), 'ach': a['ach'],
                     'mv': [[r[a['area']][0], r[a['area']][1], r[a['area']][2]] for r in ranks]})
-    return {'days': days[s:e + 1], 'rows': out}
+    return {'days': days[s:e + 1], 'rows': out, 'live': {**t.get('live', {}), 'ws': days[s], 'we': days[e], 'L': e - s + 1}}
+
+# ---------- today's rank per update round (Nami 5 Dec 2026: today's movement follows the update rounds)
+def _bkk(): return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
+def today_ranks(t, b, kind):
+    """{area: rank} of today: Postpay = week %ACH (the ranking itself); TOL = Rank Battle while today is a battle day, else today's %ACH TO DAY"""
+    d = _bkk().day; L = b['live']
+    if kind == 'post' or L['ws'] <= d <= L['we']: return {r['area']: r['rank'] for r in b['rows']}
+    o = sorted(t['areas'], key=lambda a: -(a['at'] or 0))
+    return {a['area']: i + 1 for i, a in enumerate(o)}
+def _snap(old, rk):
+    """{date, r: [[HH:MM, {area: rank}], ...]}: one entry per round whose ranks changed, today only"""
+    n = _bkk(); day = n.strftime('%Y-%m-%d')
+    sn = old if old and old.get('date') == day else {'date': day, 'r': []}
+    if not sn['r'] or sn['r'][-1][1] != rk: sn['r'].append([n.strftime('%H:%M'), rk])
+    return sn
 
 # ---------- remarks from the form responses
 def remarks(rows, kind):
@@ -148,10 +167,11 @@ def update(s, c, form_rows):
     for k in ('post', 'tol'):
         try:
             rows = fetch_any(s, c[k]['id'], c[k].get('rank_gid', RANK_GID[k]))
-            b = movement(parse_rank(rows), k)
+            t = parse_rank(rows); b = movement(t, k)
+            b['snap'] = _snap(old.get(k, {}).get('snap'), today_ranks(t, b, k))
             rm = remarks(form_rows.get(k), k)
             for r in b['rows']: r['rm'] = {str(d): v for d, v in rm.get(akey(r['area']), {}).items() if d in b['days']}
-            b['name'] = c[k].get('name', ''); out[k] = b
+            b['name'] = c[k].get('name', ''); b['live'].update(id=c[k]['id'], gid=c[k].get('rank_gid', RANK_GID[k]), fgid=c[k]['gid']); out[k] = b
             print(f"battle {k}: {len(b['rows'])} areas · days {b['days'][:1]}..{b['days'][-1:]} · #1 {b['rows'][0]['area'] if b['rows'] else '-'}")
         except Exception as e: print(f'battle {k}: WARNING', repr(e)[:300])
     if out == {k: v for k, v in old.items() if k in ('post', 'tol')}: return False
