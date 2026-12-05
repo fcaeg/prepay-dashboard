@@ -596,7 +596,10 @@ function kbreak() {
   const card = (p, title, body, note = '') => `<section class="card"><h2><span class="sw" style="background:${PR[p].color}"></span>${PR[p].name} · ${title}</h2>${body}${note}${cut}</section>`;
   const out = {};
   out.P = card('P', 'ตามประเภท', bkTable('P', bkGroup(by('P'), r => (r[8] || 'ไม่ระบุประเภท').replace(/^Sim Only\s*\((.+)\)$/, 'Sim Only · $1').replace('เบอร์สวย-เบอร์มงคล', 'เบอร์มงคล')), PR.P.uq));
-  out.D = card('D', 'ตาม Brand', bkTable('D', bkGroup(by('D'), r => brandOf(r[5].split(' ')[0])).map(o => ({ ...o, lg: 1 })), PR.D.uq));
+  // Apple split into iPhone / iPad (Nami 5 Dec 2026)
+  const APL = { IPHONE: 'iPhone', IPAD: 'iPad' }, aplOf = r => APL[r[5].split(' ')[0].toUpperCase()] || 'Apple อื่นๆ';
+  out.D = card('D', 'ตาม Brand', bkTable('D', bkGroup(by('D'), r => brandOf(r[5].split(' ')[0])).map(o => o.lab === 'Apple'
+    ? { ...o, lg: 2, kids: bkGroup(by('D').filter(r => brandOf(r[5].split(' ')[0]) === 'Apple'), aplOf, ['iPhone', 'iPad', 'Apple อื่นๆ']) } : { ...o, lg: 1 }), PR.D.uq));
   // GIA: Apple -> Wearable -> Suplife -> others, each with its sub-groups
   const gg = new Map();
   for (const r of by('G')) { const [a, b] = giaCls(r[5]), o = gg.get(a) || { lab: a, q: 0, n: 0, m: new Map() }; o.q += r[6]; o.n += r[7]; const c = o.m.get(b) || { lab: b, q: 0, n: 0 }; c.q += r[6]; c.n += r[7]; o.m.set(b, c); gg.set(a, o); }
