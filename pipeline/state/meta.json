@@ -1,13 +1,13 @@
 {
  "sales_asof": "2026-12-04 20:58",
- "stock_asof": "2026-12-03 09:00",
- "stock_file": "stock_balance_report (11).csv",
+ "stock_asof": "2026-12-15 09:30",
+ "stock_file": "stock_balance_report Update 15 Dec 2026 Time 9.30.csv",
  "manpower_asof": "2026-11-23",
  "vivo_pc_sheet": "Update_PC_vivo_as._7.11.26.xlsx \u00b7 PC Active",
  "vivo_sales_asof": "2026-12-04 20:35",
  "vivo_hist_asof": "2026-11-03",
  "vivo_hist_from": "2026-01-01",
- "vivo_stock_asof": "2026-12-03 09:00",
+ "vivo_stock_asof": "2026-12-15 09:30",
  "gia_day_asof": {
   "2026-11-01": "2026-11-01 22:21:41",
   "2026-11-02": "2026-11-02 22:22:03",
@@ -95,7 +95,7 @@
  "perf_pl_month": "2026-08",
  "perf_stock_asof": "2026-11-13 11:30",
  "tecno_sales_asof": "2026-12-04 20:19",
- "tecno_stock_asof": "2026-12-03 09:00",
+ "tecno_stock_asof": "2026-12-15 09:30",
  "mom2750_asof": "2026-11-17",
  "ln_day_asof": {
   "2026-11-01": "2026-11-01 22:21:41",
