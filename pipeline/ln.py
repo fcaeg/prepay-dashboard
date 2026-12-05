@@ -211,7 +211,7 @@ def _gcls(code, desc):
     return [_bkey(b), pdt.gia_type(code, desc, _IM)]
 
 def _sub_targets(months, shops):
-    """{month: {shop: {D: {brand: [q, n]}, Gb: {brand: [q, n]}, Gt: {type: [q, n]}}}}"""
+    """{month: {shop: {D: {brand: [q, n]}, Dm: {'BRAND|MODEL': [q, n]}, Gb: {brand: [q, n]}, Gt: {type: [q, n]}}}}"""
     out = {}
     b = _load('perf_brand_target.csv'); g = _load('perf_gia_target.csv')
     for m in months:
@@ -220,6 +220,10 @@ def _sub_targets(months, shops):
             x = b[(b.month == m) & b.shop.isin(shops)].assign(k=lambda d: d.brand.map(_bkey), q=lambda d: _num(d.tq), n=lambda d: _num(d.tn))
             for (sh, k), r in x.groupby(['shop', 'k'])[['q', 'n']].sum().iterrows():
                 if r.q or r.n: o.setdefault(sh, {}).setdefault('D', {})[k] = [round(float(r.q), 3), round(float(r.n), 2)]
+            # by model (Nami 5 Dec 2026): key 'BRAND|MODEL' (model = item-master model, the same words as the sale lines)
+            x = x.assign(mk=lambda d: d.k + '|' + d.model.fillna('').str.strip().str.upper())
+            for (sh, k), r in x.groupby(['shop', 'mk'])[['q', 'n']].sum().iterrows():
+                if r.q or r.n: o.setdefault(sh, {}).setdefault('Dm', {})[k] = [round(float(r.q), 3), round(float(r.n), 2)]
         if g is not None:
             x = g[(g.month == m) & g.shop.isin(shops)].assign(b=lambda d: d.brand.map(_bkey), t=lambda d: d['sub'].fillna('OTHERS').str.strip().str.upper(), q=lambda d: _num(d.tq), n=lambda d: _num(d.tn))
             for dim, col in (('Gb', 'b'), ('Gt', 't')):
@@ -386,7 +390,7 @@ def _monitor(month, shops, names):
         lines = _dev_lines(m, shops)
         if lines is not None and len(lines):
             tl += [[_kday(y0, m, r.day), r.tm, 'D', r.shop, r.emp, (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2),
-                    None, None, _bkey(r.brand)] for r in lines.itertuples()]
+                    None, None, _bkey(r.brand), _bkey(r.brand) + '|' + str(r.model).strip().upper()] for r in lines.itertuples()]
         g = _gia(m, shops)
         tl += [[_kday(y0, m, r.day), r.tm, 'G', r.shop, r.emp, (r.grp + ' · ' + (str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else str(r.desc))), round(float(r.q), 2), round(float(r.n), 2),
                 None, None, *_gcls(r.code, r.desc)] for r in g.itertuples()]
