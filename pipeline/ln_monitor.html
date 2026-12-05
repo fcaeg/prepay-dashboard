@@ -2098,29 +2098,32 @@ function lineText() {
   const scope = S.shop ? DATA.shops.find(s => s.c === S.shop).name.replace(/^True Shop /, '') : S.type ? 'Lower North · ' + S.type : 'Lower North';
   const tm = t => { if (!t) return ''; const [dd, hh] = t.split(' '); return hh; };
   const L = [`📊 สรุปยอดขาย ${scope}`, `วันที่ ${d} ${mon} ${y}${S.mi === 0 && d === m.last ? ` (TSM ถึง ${tm(DATA.asof)} น. · ฟอร์ม ถึง ${tm(DATA.forms_fetched || DATA.forms_asof)} น.)` : ''}`];
-  const ach = (p, k, v) => { const t = tsum(sh, PR[p].tk + k); return t ? ` · %Ach ${pct(v / t)}` : ''; };
+  const ach = (p, k, v) => { const t = tsum(sh, PR[p].tk + k); return t ? ` · %Ach เดือน ${pct(v / t)}` : ''; };
+  // Nami 5 Dec 2026: today's lines also show %ACH of the day (vs the page's daily target: 8779 / Flat Rate · Normal / Rollover)
+  const kd = MS.k - kDay(MS.k) + d, dsrc = shopSrc([...sh]);
+  const dach = p => { const st = groupStats(p, p === 'P' || p === 'T' ? 0 : 1, [kd], dsrc); return st.ach == null ? '' : ` · %Ach วันนี้ ${pct(st.ach)}`; };
   const top = (rows, k) => { const g = {}; for (const r of rows) if (sh.has(r[0]) && day(r)) g[r[0]] = (g[r[0]] || 0) + (k === 'n' ? r[r.length - 1] : r[r.length - 2]); const e = Object.entries(g).sort((a, b) => b[1] - a[1])[0]; return e && e[1] > 0 ? (DATA.shops.find(s => s.c === e[0]) || { name: e[0] }).name.replace(/^True Shop /, '') + ' ' + nb(e[1]) : ''; };
   // Device by brand
   { const t = sum(m.dev, r => sh.has(r[0]) && day(r)), a = sum(m.dev, r => sh.has(r[0]) && mtd(r));
-    L.push('', `📱 Device วันนี้ ${nb(t.q)} เครื่อง | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} เครื่อง | ${nb(a.n)} บาท${ach('D', 'n', a.n)}`);
+    L.push('', `📱 Device วันนี้ ${nb(t.q)} เครื่อง | ${nb(t.n)} บาท${dach('D')}`, `   สะสม ${nb(a.q)} เครื่อง | ${nb(a.n)} บาท${ach('D', 'n', a.n)}`);
     const b = {}; for (const r of m.models) if (sh.has(r[0]) && day(r)) { const o = b[r[2]] = b[r[2]] || { q: 0, n: 0 }; o.q += r[4]; o.n += r[5]; }
     Object.entries(b).filter(x => x[1].q || x[1].n).sort((x, z) => z[1].n - x[1].n).forEach(([k, o]) => L.push(`   • ${k} ${nb(o.q)} เครื่อง | ${nb(o.n)}`));
     const tp = top(m.dev, 'n'); if (tp) L.push(`   🏆 ${tp}`); }
   // GIA by group
   { const t = sum(m.gia, r => sh.has(r[0]) && day(r)), a = sum(m.gia, r => sh.has(r[0]) && mtd(r));
-    L.push('', `🎧 GIA วันนี้ ${nb(t.q)} ชิ้น | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} ชิ้น | ${nb(a.n)} บาท${ach('G', 'n', a.n)}`);
+    L.push('', `🎧 GIA วันนี้ ${nb(t.q)} ชิ้น | ${nb(t.n)} บาท${dach('G')}`, `   สะสม ${nb(a.q)} ชิ้น | ${nb(a.n)} บาท${ach('G', 'n', a.n)}`);
     for (const g of GRPS) { const o = sum(m.gia, r => sh.has(r[0]) && day(r) && r[2] === g); if (o.q || o.n) L.push(`   • ${g} ${nb(o.q)} ชิ้น | ${nb(o.n)}`); }
     const tp = top(m.gia, 'n'); if (tp) L.push(`   🏆 ${tp}`); }
   // Prepay
   if (m.pre && m.pre.length) { const t = sum(m.pre, r => sh.has(r[0]) && day(r)), a = sum(m.pre, r => sh.has(r[0]) && mtd(r));
-    L.push('', `💳 Prepay วันนี้ ${nb(t.q)} ซิม | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} ซิม | ${nb(a.n)} บาท${ach('R', 'n', a.n)}`);
+    L.push('', `💳 Prepay วันนี้ ${nb(t.q)} ซิม | ${nb(t.n)} บาท${dach('R')}`, `   สะสม ${nb(a.q)} ซิม | ${nb(a.n)} บาท${ach('R', 'n', a.n)}`);
     const tp = top(m.pre, 'n'); if (tp) L.push(`   🏆 ${tp}`); }
   if (m.has_forms) {
     const fl = (m.flines || []).filter(r => sh.has(r[2]) && r[3] === d && !r[6]);
     // Postpay by New / MG / MNP
     { const t = sum(m.post, r => sh.has(r[0]) && day(r)), a = sum(m.post, r => sh.has(r[0]) && mtd(r));
       const P = fl.filter(r => r[0] === 'P'), cl = P.filter(r => r[5]);
-      L.push('', `📶 Postpay วันนี้ ${nb(t.q)} เลขหมาย | ${nb(t.n)} บาท`, `   สะสม ${nb(a.q)} เลขหมาย | ${nb(a.n)} บาท${ach('P', 'q', a.q)}`);
+      L.push('', `📶 Postpay วันนี้ ${nb(t.q)} เลขหมาย | ${nb(t.n)} บาท${dach('P')}`, `   สะสม ${nb(a.q)} เลขหมาย | ${nb(a.n)} บาท${ach('P', 'q', a.q)}`);
       const g = {}; for (const r of cl) { const k = PTYPE(r[8]); const o = g[k] = g[k] || { q: 0, n: 0, sub: {} }; o.q++; o.n += r[9]; o.sub[r[8]] = (o.sub[r[8]] || 0) + 1; }
       for (const k of ['New', 'MG', 'MNP', 'อื่นๆ']) if (g[k]) {
         const sub = k === 'New' && Object.keys(g[k].sub).length > 1 ? ' (' + Object.entries(g[k].sub).sort((a, b) => b[1] - a[1]).map(([s, q]) => s.replace(/^Sim Only\(?/i, '').replace(/\)$/, '').replace(/^เบอร์ /, '') + ' ' + q).join(', ') + ')' : '';
@@ -2130,7 +2133,7 @@ function lineText() {
     // True Online
     { const t = sum(m.tol, r => sh.has(r[0]) && day(r)), a = sum(m.tol, r => sh.has(r[0]) && mtd(r));
       const T = fl.filter(r => r[0] === 'T'), cl = T.filter(r => r[5]);
-      L.push('', `🌐 True Online วันนี้ ${nb(t.q)} Register`, `   สะสม ${nb(a.q)} Register${ach('T', 'q', a.q)}`);
+      L.push('', `🌐 True Online วันนี้ ${nb(t.q)} Register${dach('T')}`, `   สะสม ${nb(a.q)} Register${ach('T', 'q', a.q)}`);
       if (T.length) L.push(`   ✅ ปิดได้ ${cl.length}/${T.length} ราย (${pct(cl.length / T.length)})`);
       const rs = {}; for (const r of T) if (!r[5]) { const k = (r[10] || 'ไม่ระบุ').split(' – ')[0].replace(/\s+/g, ' ').trim(); rs[k] = (rs[k] || 0) + 1; }
       const e = Object.entries(rs).sort((a, b) => b[1] - a[1]).slice(0, 2); if (e.length) L.push(`   ❌ ปิดไม่ได้: ${e.map(([k, n]) => k + ' ' + n).join(', ')}`);
