@@ -1024,5 +1024,29 @@
   "kind": "indtarget",
   "at": "2026-12-05 08:39",
   "ok": true
+ },
+ "1nR-fbBAEh-LYnhhuRsabTMvJ6xDSmnx0": {
+  "name": "12 Retail WW Apple Sheep Target Dec 26_20261204 V.2.zip",
+  "kind": "xtarget",
+  "at": "2026-12-05 08:52",
+  "ok": true
+ },
+ "1Xwt6Awh2I0F5o7iNIjwRndOgOsYoQri1": {
+  "name": "12 Retail WW Target Mobile Care of Dec 26_20261204 V.2.zip",
+  "kind": "xtarget",
+  "at": "2026-12-05 08:52",
+  "ok": true
+ },
+ "17R4WS18mIALEQlbuj8Y6GG9aLzUay1bJ": {
+  "name": "12 Retail WW Target Extended Service of Dec 26_20261204 V.2.zip",
+  "kind": "xtarget",
+  "at": "2026-12-05 08:52",
+  "ok": true
+ },
+ "1E8dH9aDYFS-xLaU8oTNLRzHG9glrGT5k": {
+  "name": "12 Retail WW Retention Churn Cap of Dec 26_20261204 V.2.zip",
+  "kind": "xtarget",
+  "at": "2026-12-05 08:52",
+  "ok": true
  }
 }
