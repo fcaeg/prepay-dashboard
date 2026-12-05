@@ -1217,7 +1217,7 @@
 21.0
 ],
 [
-4,
+5,
 0.8542,
 20.0
 ],
@@ -1319,7 +1319,7 @@
 17.0
 ],
 [
-5,
+4,
 0.8542,
 24.0
 ],
@@ -2089,12 +2089,32 @@
 "UPC - Central Northeast": 14,
 "UPC - Lower South": 15
 }
+],
+[
+"12:33",
+{
+"UPC - Central": 1,
+"BMA III - North East": 2,
+"UPC - Upper South": 3,
+"BMA IV - South East": 4,
+"BMA II - South West": 5,
+"UPC - Lower North": 6,
+"UPC - Lower Northeast": 7,
+"BMA I - North West": 8,
+"UPC - East": 9,
+"UPC - Upper Northeast": 10,
+"UPC - West": 11,
+"UPC - Upper North": 12,
+"UPC - Lower South": 13,
+"BMA V - Central": 14,
+"UPC - Central Northeast": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-05 11:01",
+"asof": "2026-12-05 12:33",
 "month": "2026-12"
 }
