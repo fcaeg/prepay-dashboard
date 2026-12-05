@@ -311,7 +311,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <p class="sub" id="skSub"></p>
     <div class="kgrid" id="skK" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
     <section class="card">
-      <h2>Stock Cover Week · เรียง Brand และรุ่นที่ขายดี</h2>
+      <h2>Stock Cover Week · เรียงตามยอดขาย (บาท) + Model Rank A/B/C</h2>
       <p class="sub" id="cvSub"></p>
       <div class="tools"><div class="seg" id="fCv"><button data-v="D">Device</button><button data-v="G">GIA</button></div><button class="btn" id="cvAll">กางทุก Brand</button></div>
       <div class="tblwrap"><table id="cv"></table></div>
@@ -999,19 +999,24 @@ function coverView() {
   for (const o of Object.values(shopModel)) if (o.st <= 0 && o.sold > 0) { by[o.b].m[o.m].oos++; }
   const cv = o => o.s28 > 0 ? o.stock / (o.s28 / 4) : null;
   const cell = o => { const c = cv(o); const cls = c == null ? (o.stock > 0 ? '' : '') : c < 4 ? 'down' : c <= 8 ? 'up' : ''; return `<b class="${cls}">${c == null ? (o.stock > 0 ? '∞' : '—') : fmt(c, 2)}</b>`; };
-  const bs = Object.entries(by).sort((a, b) => b[1].s28 - a[1].s28 || b[1].stock - a[1].stock);
+  // Nami 5 Dec 2026: sort by 28-day sales in baht; Model Rank (ABC) = cumulative share of 28-day baht over all models: first 80% A, next 15% B, last 5% C
+  const bs = Object.entries(by).sort((a, b) => b[1].n28 - a[1].n28 || b[1].s28 - a[1].s28 || b[1].stock - a[1].stock);
+  const allM = bs.flatMap(([b, o]) => Object.entries(o.m).map(([m, x]) => [b + '|' + m, x])).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28);
+  const totN = allM.reduce((a, [, x]) => a + Math.max(0, x.n28), 0), RK = {}; let cum = 0;
+  for (const [k, x] of allM) { const sh = totN > 0 ? cum / totN : 1; RK[k] = x.n28 > 0 ? (sh < .8 ? 'A' : sh < .95 ? 'B' : 'C') : 'C'; cum += Math.max(0, x.n28); }
+  const rkPill = r => `<span class="pill ${r === 'A' ? 'ok' : r === 'B' ? 'warn' : 'na'}" style="min-width:26px;justify-content:center">${r}</span>`;
   const open = new Set(S.cvOpen); if (S.skB) open.add(S.skB);
-  let h = '<thead><tr><th class="l">Brand / รุ่น</th><th>ขาย 28 วัน</th><th>ยอดขาย 28 วัน (บาท)</th><th>เฉลี่ย/Week</th><th>Stock</th><th>Cover Week</th><th>ควรเติมให้ถึง 4 Week</th><th>สาขาที่รุ่นนี้หมด</th></tr></thead><tbody>';
+  let h = '<thead><tr><th class="l">Brand / รุ่น</th><th>Model Rank</th><th>ยอดขาย 28 วัน (บาท)</th><th>ขาย 28 วัน</th><th>เฉลี่ย/Week</th><th>Stock</th><th>Cover Week</th><th>ควรเติมให้ถึง 4 Week</th><th>สาขาที่รุ่นนี้หมด</th></tr></thead><tbody>';
   bs.forEach(([b, o], i) => {
     const isOpen = open.has(b) || (!S.cvOpen.length && i < 3);
-    h += `<tr class="sub click" data-b="${esc(b)}"><td>${isOpen ? '▾' : '▸'} ${i + 1}. ${esc(b)} <span style="font-weight:400">(${Object.keys(o.m).length} รุ่น)</span></td><td>${fmt(o.s28)}</td><td>${big(o.n28)}</td><td>${fmt(o.s28 / 4, 2)}</td><td>${fmt(o.stock)}</td><td>${cell(o)}</td><td>${o.s28 - o.stock > 0 ? fmt(Math.ceil(o.s28 - o.stock)) : '—'}</td><td>${fmt(Object.values(o.m).reduce((a, m) => a + m.oos, 0))}</td></tr>`;
-    if (isOpen) h += Object.entries(o.m).filter(([, m]) => m.stock > 0 || m.s28 > 0).sort((a, c) => c[1].s28 - a[1].s28 || c[1].stock - a[1].stock).map(([m, x]) =>
-      `<tr><td style="padding-left:28px"><span class="nm" style="max-width:360px" title="${esc(m)}">${esc(m)}</span></td><td>${fmt(x.s28)}</td><td>${big(x.n28)}</td><td>${fmt(x.s28 / 4, 2)}</td><td>${fmt(x.stock)}</td><td>${cell(x)}</td><td>${x.s28 - x.stock > 0 ? fmt(Math.ceil(x.s28 - x.stock)) : '—'}</td><td class="${x.oos ? 'down' : ''}">${x.oos || '—'}</td></tr>`).join('');
+    h += `<tr class="sub click" data-b="${esc(b)}"><td>${isOpen ? '▾' : '▸'} ${i + 1}. ${esc(b)} <span style="font-weight:400">(${Object.keys(o.m).length} รุ่น)</span></td><td style="font-weight:400;white-space:nowrap">${['A', 'B', 'C'].map(r => { const n = Object.keys(o.m).filter(m => RK[b + '|' + m] === r).length; return n ? r + ' ' + n : ''; }).filter(Boolean).join(' · ')}</td><td>${big(o.n28)}</td><td>${fmt(o.s28)}</td><td>${fmt(o.s28 / 4, 2)}</td><td>${fmt(o.stock)}</td><td>${cell(o)}</td><td>${o.s28 - o.stock > 0 ? fmt(Math.ceil(o.s28 - o.stock)) : '—'}</td><td>${fmt(Object.values(o.m).reduce((a, m) => a + m.oos, 0))}</td></tr>`;
+    if (isOpen) h += Object.entries(o.m).filter(([, m]) => m.stock > 0 || m.s28 > 0).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28 || c[1].stock - a[1].stock).map(([m, x]) =>
+      `<tr><td style="padding-left:28px"><span class="nm" style="max-width:360px" title="${esc(m)}">${esc(m)}</span></td><td>${rkPill(RK[b + '|' + m])}</td><td>${big(x.n28)}</td><td>${fmt(x.s28)}</td><td>${fmt(x.s28 / 4, 2)}</td><td>${fmt(x.stock)}</td><td>${cell(x)}</td><td>${x.s28 - x.stock > 0 ? fmt(Math.ceil(x.s28 - x.stock)) : '—'}</td><td class="${x.oos ? 'down' : ''}">${x.oos || '—'}</td></tr>`).join('');
   });
-  if (!bs.length) h += '<tr><td colspan="8"><div class="empty">ไม่มีข้อมูล</div></td></tr>';
+  if (!bs.length) h += '<tr><td colspan="9"><div class="empty">ไม่มีข้อมูล</div></td></tr>';
   $('cv').innerHTML = h + '</tbody>';
   $('cv').querySelectorAll('tr[data-b]').forEach(tr => tr.onclick = () => { const b = tr.dataset.b, cur = new Set(S.cvOpen.length ? S.cvOpen : bs.slice(0, 3).map(x => x[0])); cur.has(b) ? cur.delete(b) : cur.add(b); S.cvOpen = [...cur]; if (!S.cvOpen.length) S.cvOpen = ['\u0000']; coverView(); });
-  $('cvSub').textContent = `${PR[p].name} · รวมทุกสีของรุ่นเดียวกัน · เรียง Brand ตามยอดขาย 28 วัน แล้วเรียงรุ่นที่ขายดีก่อน · Cover Week = Stock ÷ (ขาย 28 วัน ÷ 4) สีแดง = ต่ำกว่า 4 Week · สีเขียว = 4–8 Week · สาขาที่รุ่นนี้หมด = สาขาที่ขายรุ่นนี้ใน 28 วันแต่ตอนนี้ไม่มี Stock ทุกสี · คลิก Brand เพื่อกาง/ย่อ (เปิด 3 Brand แรกไว้)`;
+  $('cvSub').textContent = `${PR[p].name} · รวมทุกสีของรุ่นเดียวกัน · เรียง Brand และรุ่นตามยอดขาย 28 วัน (บาท) · Model Rank = สัดส่วนยอดขาย (บาท) สะสมของทุกรุ่น: 80% แรก = A · 15% ถัดไป = B · 5% สุดท้าย (และรุ่นที่ไม่มียอด) = C · Cover Week = Stock ÷ (ขาย 28 วัน ÷ 4) สีแดง = ต่ำกว่า 4 Week · สีเขียว = 4–8 Week · สาขาที่รุ่นนี้หมด = สาขาที่ขายรุ่นนี้ใน 28 วันแต่ตอนนี้ไม่มี Stock ทุกสี · คลิก Brand เพื่อกาง/ย่อ (เปิด 3 Brand แรกไว้)`;
 }
 
 function stockItems() {
