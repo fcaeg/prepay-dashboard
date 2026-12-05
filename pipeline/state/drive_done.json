@@ -1108,5 +1108,29 @@
   "kind": "sales",
   "at": "2026-12-05 17:06",
   "ok": true
+ },
+ "1vp3wvGiiLnoy6lXPVDvE5WjOmNUPtKYS": {
+  "name": "3.Self Refresh TrueVision Rawdata This year 2026 For DB.zip",
+  "kind": "tvsraw",
+  "at": "2026-12-05 17:30",
+  "ok": true
+ },
+ "1ldRmD6XLy9-ZT5FCKmE21T5L9TLS8Cb6": {
+  "name": "3.Self Refresh TrueOnline Rawdata This year 2026 for DB.zip",
+  "kind": "tolraw",
+  "at": "2026-12-05 17:30",
+  "ok": true
+ },
+ "1EJ4IOK64AEdjPlH0cOW_b0DiBKq7FjHk": {
+  "name": "Self Refresh All Product Rawdata Latest 2 Months For DB.zip",
+  "kind": "allprod",
+  "at": "2026-12-05 17:30",
+  "ok": true
+ },
+ "1UzWII1ASfVhciQsX-gpFS3qinjhO0GmF": {
+  "name": "3.Self Refresh Postpaid Rawdata This year 2026 For DB.zip",
+  "kind": "postpay",
+  "at": "2026-12-05 17:30",
+  "ok": true
  }
 }
