@@ -570,6 +570,12 @@ def build():
     data.update({'mp': ros, 'mp_asof': meta.get('manpower_asof', ''), 'mp_hide': sorted(MP_HIDE)})
     data['xt'] = xt
     data['war'] = json.load(open(_p('ln_warroom.json'), encoding='utf-8')) if os.path.exists(_p('ln_warroom.json')) else None
+    # War Room main battles (Nami 5 Dec 2026): Postpay / TOL area ranking (forms.py -> battle.update) + iPhone Game Plan (battle.iphone)
+    try:
+        import battle
+        bt = json.load(open(_p('ln_battle.json'), encoding='utf-8')) if os.path.exists(_p('ln_battle.json')) else {}
+        bt['iphone'] = battle.iphone(); data['battle'] = bt
+    except Exception as e: print('ln: battle skipped', repr(e)); data['battle'] = None
     # the LINE summary / One Page / Tracking buttons on the new page reuse the earlier page's month blocks (only the keys they read)
     data['m1'] = [{k: b.get(k) for k in ('month', 'dim', 'last', 'tg', 'dev', 'gia', 'pre', 'post', 'tol', 'models', 'flines', 'has_forms')} for b in (cur, prev)]
     try: data['stk'] = _stock_view(mon['y0'], asof[:10] or month + '-01', shops)

@@ -10,6 +10,7 @@ Sheets (state/ln_forms.json, edit there if HQ starts a new sheet):
   Register True Online By Shop (การตอบกลับ) 13FqWqNdztO_2LZv_2pFyzsFS_r5PkpBmPnre-VlIbEI gid 1929383540
 HQ clears the response sheet each month, so the state file of a month is replaced only by a fetch that still holds rows of that month;
 earlier months stay as last seen.
+Also refreshes the War Room main battles (battle.update: Postpay / TOL area ranking tabs of the same sheets -> state/ln_battle.json).
 Stored (state/ln_forms_<YYYY-MM>.csv.gz): kind P/T, ts (YYYY-MM-DD HH:MM:SS), shop, emp, channel, closed 1/0, phone, ptype, rev, reason, extra, dup
   Postpay  ptype = TYPE การนำเสนอ (Migrate / MNP / Sim Only ... ; for a lost sale the type offered), rev = column "Revenue" (package price),
            extra = ประเภทของเบอร์
@@ -30,12 +31,15 @@ def cfg():
     json.dump(CFG, open(fp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return CFG
 
 # ---------- fetch
-def fetch(s, sid, gid):
+def fetch_any(s, sid, gid):
     """all values of the tab with this gid (list of rows): CSV export of that tab with the service account (the sheets are link-shared).
     (The Sheets API answers 403 for this service account, so it is not used.)"""
     import csv
     r = s.get(f'https://docs.google.com/spreadsheets/d/{sid}/export', params={'format': 'csv', 'gid': gid}, timeout=120); r.raise_for_status()
-    rows = list(csv.reader(io.StringIO(r.content.decode('utf-8-sig'))))
+    return list(csv.reader(io.StringIO(r.content.decode('utf-8-sig'))))
+
+def fetch(s, sid, gid):
+    rows = fetch_any(s, sid, gid)
     if not rows or 'ประทับเวลา' not in rows[0][0]: raise ValueError(f'unexpected sheet content: {rows[0][:3] if rows else "empty"}')
     return rows
 
@@ -105,12 +109,16 @@ def main():
     sys.path.insert(0, HERE); import perf, drive_sync as ds
     shops = set(perf.shops())
     if not shops: print('forms: no shop list'); return
-    s = ds.session(); c = cfg(); parts = []
+    s = ds.session(); c = cfg(); parts = []; raw = {}
     for k, kind in (('post', 'P'), ('tol', 'T')):
         try:
-            rows = fetch(s, c[k]['id'], c[k]['gid']); d = parse(rows, kind, shops); parts.append(d)
+            rows = fetch(s, c[k]['id'], c[k]['gid']); raw[k] = rows; d = parse(rows, kind, shops); parts.append(d)
             print(f"forms: {c[k]['name']}: {len(rows) - 1} rows in sheet · Lower North {len(d)} (closed {int(d.closed.sum())}, dup {int(d.dup.sum())})")
         except Exception as e: print(f'forms: WARNING {k}:', repr(e)[:300])
+    # War Room main battles (Postpay / TOL area ranking + remarks from all areas' responses), Nami 5 Dec 2026
+    try:
+        import battle; bchanged = battle.update(s, c, raw)
+    except Exception as e: print('battle: WARNING', repr(e)[:300]); bchanged = False
     if not parts: return
     df = pd.concat(parts)
     # a month is replaced as a whole, so only when BOTH sheets were read
@@ -122,6 +130,7 @@ def main():
         import datetime
         meta['forms_fetched'] = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)).strftime('%Y-%m-%d %H:%M'); changed = True
     json.dump(meta, open(meta_fp, 'w'), indent=1)
+    changed = changed or bchanged
     if changed:
         import ln_page; ln_page.main()
     print('forms: changed' if changed else 'forms: no change')
