@@ -164,6 +164,11 @@ def build():
         a = _tsm_lines(f'sim_{m}.csv.gz')
         if a is not None: ds['R'].append(a)
     ds = {k: pd.concat(v) if v else None for k, v in ds.items()}
+    # a month with only a few stray lines (late credit notes, e.g. Vivo Mar-Oct 2026) is 'no data', not a real month
+    for k, v in ds.items():
+        if v is None: continue
+        rows = v.groupby(v.day.str[:7]).size(); ok = set(rows[rows >= 50].index)
+        ds[k] = v[v.day.str[:7].isin(ok)] if ok else None
     ww = set().union(*[set(x.shop) for x in sr.values()])
     sm_ww = set() if sm is None else set(sm[sm.WW_FLAG.fillna('').str.upper() == 'WW'].SHOP_CODE)
     ww |= sm_ww
