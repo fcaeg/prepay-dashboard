@@ -1006,5 +1006,11 @@
   "kind": "sales",
   "at": "2026-12-04 21:03",
   "ok": true
+ },
+ "16K_8Ss-kka3xaamn6RfrctZfx30bBTDr": {
+  "name": "12_RETAIL_SHOP_WW_TARGET_OF_Dec_2026_(V.2).zip",
+  "kind": "target",
+  "at": "2026-12-05 08:34",
+  "ok": false
  }
 }
