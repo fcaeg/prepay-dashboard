@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Reconcile Self Refresh · Lower North</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --fg: #1f1e1c; --muted: #6b6862; --line: #e3e0d8; --soft: #f1efe9; --grid: #ece9e2;
+  --accent: #3a4fd6; --accent-soft: #e7eafb; --ok: #23864f; --ok-soft: #e3f3ea; --warn: #a86a12; --warn-soft: #fbf0dc; --bad: #c53b32; --bad-soft: #fbe6e4;
+  --dev: #2a78d6; --gia: #eb6834; --post: #8a5cd8; --tol: #1baf7a; --pre: #c2417a; --shadow: 0 1px 2px rgba(0,0,0,.05);
+  --h0: #c53b32; --h1: #e98b80; --h2: #f3d2cd; --hm: #eeece6; --h3: #cfe7d8; --h4: #6dbb8d; --h5: #23864f; --hfg: #1f1e1c; --hfg2: #ffffff;
+  --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1b1a18; --panel: #252421; --fg: #eeece6; --muted: #a5a29a; --line: #393733; --soft: #2d2b28; --grid: #33312d;
+  --accent: #8b9bff; --accent-soft: #2c3150; --ok: #4cc185; --ok-soft: #1f3a2b; --warn: #e0a63e; --warn-soft: #3d3020; --bad: #ef6b60; --bad-soft: #452523;
+  --dev: #3987e5; --gia: #d95926; --post: #9a72e6; --tol: #199e70; --pre: #d65a92; --shadow: none;
+  --h0: #b8433a; --h1: #7d3a33; --h2: #4a2c29; --hm: #33312d; --h3: #22402f; --h4: #2f7350; --h5: #45b079; --hfg: #eeece6; --hfg2: #ffffff;
+} }
+:root[data-theme="dark"] {
+  --bg: #1b1a18; --panel: #252421; --fg: #eeece6; --muted: #a5a29a; --line: #393733; --soft: #2d2b28; --grid: #33312d;
+  --accent: #8b9bff; --accent-soft: #2c3150; --ok: #4cc185; --ok-soft: #1f3a2b; --warn: #e0a63e; --warn-soft: #3d3020; --bad: #ef6b60; --bad-soft: #452523;
+  --dev: #3987e5; --gia: #d95926; --post: #9a72e6; --tol: #199e70; --pre: #d65a92; --shadow: none;
+  --h0: #b8433a; --h1: #7d3a33; --h2: #4a2c29; --hm: #33312d; --h3: #22402f; --h4: #2f7350; --h5: #45b079; --hfg: #eeece6; --hfg2: #ffffff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 92rem; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left)) 40px; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
+h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+h1 small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.asof { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.asof a { color: var(--accent); }
+.live { display: inline-flex; align-items: center; gap: 6px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.filters { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 8px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.fld { display: flex; flex-direction: column; gap: 3px; } .fld > span { font-size: 11.5px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); flex-wrap: wrap; }
+.seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--fg); padding: 6px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); } .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.card h2 { font-size: 16px; margin: 0 0 4px; } .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; } th:first-child, td:first-child, .l { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; cursor: pointer; } tr.sel td { background: var(--accent-soft); } tbody tr.ck { cursor: pointer; } tbody tr.ck:hover td { background: var(--soft); }
+tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
+.pill { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 99px; font-weight: 600; }
+.p-ok { background: var(--ok-soft); color: var(--ok); } .p-warn { background: var(--warn-soft); color: var(--warn); } .p-bad { background: var(--bad-soft); color: var(--bad); } .p-na { background: var(--soft); color: var(--muted); }
+.pos { color: var(--ok); } .neg { color: var(--bad); } .mut { color: var(--muted); }
+.btn { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 8px; padding: 7px 12px; background: var(--accent); color: #fff; cursor: pointer; }
+.kg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kg .card { margin: 0; padding: 10px 14px; } .kg b { display: block; font-size: 22px; } .kg span { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><h1>Reconcile ยอดขาย <small>Self Refresh (HQ) เทียบ Dashboard</small></h1>
+<div class="asof"><a href="../">← Lower North Sale Monitoring</a><span id="asof"></span><span>สร้างหน้า __BUILT__</span></div></header>
+<div class="filters">
+  <div class="fld"><span>สินค้า</span><div class="seg" id="fP"></div></div>
+  <div class="fld"><span>พื้นที่</span><div class="seg" id="fS"></div></div>
+  <div class="fld"><span>ดูเป็น</span><div class="seg" id="fM"></div></div>
+  <div class="fld"><span>&nbsp;</span><button class="btn" id="dlBtn">⬇️ Excel รายละเอียดการขาย Lower North (Self Refresh)</button></div>
+</div>
+<div class="kg" id="kpi"></div>
+<div class="card"><h2>รายเดือน</h2><p class="sub" id="mSub"></p><div class="tw"><table id="tM"></table></div></div>
+<div class="card"><h2 id="sH">รายสาขา</h2><p class="sub" id="sSub"></p><div class="tw"><table id="tS"></table></div></div>
+<div class="card"><h2 id="dH">รายวัน</h2><p class="sub" id="dSub"></p><div class="tw"><table id="tD"></table></div></div>
+<p class="sub">Self Refresh = ไฟล์ "3.Self Refresh Device / Prepaid Rawdata" ของ HQ (เฉพาะสาขา WW) · Dashboard = ยอด TSM (daily_sales) ที่ทุกหน้าใช้: Prepay = SIM PRE (Payment +1 / CreditNote −1), Device = H/S + iPad + Tablet ไม่รวม FOC (ทุกสาขา WW ตั้งแต่ 1 ธ.ค. 2026, ก่อนหน้านั้นมีเฉพาะสาขา Lower North), Device Vivo = หน้า Vivo Dashboard · ไฟล์ Self Refresh ไม่มีรหัสพนักงาน จึงเทียบได้ระดับสาขา / วัน / รุ่น</p>
+</div>
+<script>
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const PN = { R: 'Prepay', D: 'Device', V: 'Device Vivo' }, SN = { LN: 'Lower North', 'UPC I': 'UPC I', ALL: 'WW ทั้งประเทศ' }, PA = { R: 'Prepay', D: 'Device', V: 'Device' };
+const S = { p: 'R', sc: 'LN', mt: 0, m: null, shop: null, sort: ['ad', -1] };
+const mLab = m => TH[+m.slice(5) - 1] + ' ' + (+m.slice(0, 4) + 543 - 2500);
+const dLab = d => +d.slice(8) + ' ' + TH[+d.slice(5, 7) - 1];
+const f0 = v => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+const fs = v => (v > 0 ? '+' : '') + f0(v);
+const UPC1 = new Set(['Central Northeast', 'Lower North', 'Lower Northeast', 'Upper North', 'Upper Northeast']);
+const inScope = s => { const x = DATA.shops[s]; if (!x) return false; return S.sc === 'ALL' || (S.sc === 'LN' ? x[2] === 1 : UPC1.has(x[1]) || x[2] === 1); };
+const asof = () => (DATA.asof || {})[PA[S.p]] || '';
+const hasM = m => (DATA.have[S.p] || []).includes(m);
+const hasD = d => (DATA.hdays[S.p] || []).includes(d);
+function seg(id, opts, key) { $(id).innerHTML = opts.map(([v, l]) => `<button data-v="${v}" class="${S[key] == v ? 'on' : ''}">${l}</button>`).join('');
+  $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = key === 'mt' ? +b.dataset.v : b.dataset.v; if (key !== 'mt') S.shop = null; render(); }; }
+function pill(sr, db, have, after) {
+  if (!have) return '<span class="pill p-na">ไม่มีข้อมูลใน Dashboard</span>';
+  if (after) return '<span class="pill p-na">Self Refresh ยังไม่ถึงวันนี้</span>';
+  if (!sr && !db) return '';
+  const r = sr ? Math.abs(db - sr) / Math.abs(sr) : 1;
+  return r <= .02 ? '<span class="pill p-ok">ตรง</span>' : r <= .1 ? `<span class="pill p-warn">ต่าง ${(100 * r).toFixed(1)}%</span>` : `<span class="pill p-bad">ต่าง ${sr ? (100 * r).toFixed(1) + '%' : ''}</span>`; }
+const pick = v => S.mt ? [v[1], v[3]] : [v[0], v[2]];
+function monthRows() {
+  return DATA.months.map(m => { const t = [0, 0, 0, 0]; const mm = (DATA.m[S.p] || {})[m] || {};
+    for (const s in mm) if (inScope(s)) for (let i = 0; i < 4; i++) t[i] += mm[s][i];
+    return [m, t]; }); }
+function render() {
+  seg('fP', [['R', 'Prepay'], ['D', 'Device'], ['V', 'Device Vivo']], 'p'); seg('fS', [['LN', 'Lower North'], ['UPC I', 'UPC I'], ['ALL', 'WW ทั้งประเทศ']], 'sc'); seg('fM', [[0, 'จำนวน'], [1, 'ยอดเงิน Net (บาท)']], 'mt');
+  const a = asof(); $('asof').textContent = 'Self Refresh ' + PN[S.p] + ' ข้อมูลถึง ' + (a ? dLab(a) + ' ' + (+a.slice(0, 4) + 543) : '—');
+  const MR = monthRows(); if (!S.m || !DATA.months.includes(S.m)) S.m = [...MR].reverse().find(([m, t]) => t[0] || t[2])?.[0] || DATA.months[DATA.months.length - 1];
+  // KPI: months both sides have, through the Self Refresh as-of
+  let k = [0, 0], km = 0; MR.forEach(([m, t]) => { if (hasM(m) && m <= a.slice(0, 7)) { const [x, y] = pick(t); k[0] += x; k[1] += y; km++; } });
+  const ytd = MR.reduce((s, [m, t]) => s + pick(t)[0], 0);
+  $('kpi').innerHTML = `<div class="card"><span>Self Refresh ทั้งปี (${SN[S.sc]})</span><b>${f0(ytd)}</b></div><div class="card"><span>เดือนที่เทียบได้ (${km} เดือน) · Self Refresh</span><b>${f0(k[0])}</b></div><div class="card"><span>Dashboard เดือนเดียวกัน</span><b>${f0(k[1])}</b></div><div class="card"><span>ส่วนต่าง Dashboard − Self Refresh</span><b class="${k[1] - k[0] < 0 ? 'neg' : 'pos'}">${fs(k[1] - k[0])}</b></div>`;
+  const hd = `<thead><tr><th class="l">${'%L'}</th><th>Self Refresh</th><th>Dashboard</th><th>ส่วนต่าง</th><th>%</th><th class="l">สถานะ</th></tr></thead>`;
+  const row = (lab, sr, db, have, after, attr = '') => `<tr ${attr}><td>${lab}</td><td>${f0(sr)}</td><td>${have ? f0(db) : '—'}</td><td class="${db - sr < 0 ? 'neg' : 'pos'}">${have && !after ? fs(db - sr) : ''}</td><td>${have && !after && sr ? (100 * (db - sr) / Math.abs(sr)).toFixed(1) + '%' : ''}</td><td class="l">${pill(sr, db, have, after)}</td></tr>`;
+  $('mSub').textContent = `${PN[S.p]} · ${SN[S.sc]} · Dashboard นับถึงวันที่เดียวกับ Self Refresh (${a ? dLab(a) : '—'}) · คลิกเดือนเพื่อดูรายสาขา / รายวัน`;
+  $('tM').innerHTML = hd.replace('%L', 'เดือน') + '<tbody>' + MR.map(([m, t]) => { const [x, y] = pick(t); return row(mLab(m), x, y, hasM(m), m > a.slice(0, 7), `class="ck${m === S.m ? ' sel' : ''}" data-m="${m}"`); }).join('') + '</tbody>';
+  $('tM').onclick = e => { const r = e.target.closest('tr[data-m]'); if (r) { S.m = r.dataset.m; S.shop = null; render(); } };
+  // shops of the month
+  const mm = (DATA.m[S.p] || {})[S.m] || {}, have = hasM(S.m);
+  let rows = Object.keys(mm).filter(inScope).map(s => { const [x, y] = pick(mm[s]); return { s, x, y, d: y - x }; });
+  const [sk, sd] = S.sort; const val = { s: r => DATA.shops[r.s][0] || r.s, x: r => r.x, y: r => r.y, d: r => r.d, ad: r => Math.abs(r.d) };
+  rows.sort((p, q) => { const u = val[sk](p), v = val[sk](q); return typeof u === 'string' ? sd * u.localeCompare(v) : sd * (u - v); });
+  $('sH').textContent = 'รายสาขา · ' + mLab(S.m);
+  $('sSub').textContent = have ? 'เรียงตามส่วนต่างมากสุด · คลิกหัวตารางเพื่อเรียง' + (S.sc === 'LN' ? ' · คลิกสาขาเพื่อดูรายวัน' : '') : 'เดือนนี้ Dashboard ไม่มีข้อมูล ' + PN[S.p] + ' ของสาขาเหล่านี้ (ไม่ได้เก็บไฟล์ TSM ย้อนหลัง) · ใช้ตัวเลข Self Refresh เป็นยอดของเดือนนี้ได้';
+  const T = rows.reduce((t, r) => [t[0] + r.x, t[1] + r.y], [0, 0]);
+  $('tS').innerHTML = `<thead><tr><th class="l" data-k="s">สาขา</th><th data-k="x">Self Refresh</th><th data-k="y">Dashboard</th><th data-k="ad">ส่วนต่าง</th><th>%</th><th class="l">สถานะ</th></tr></thead><tbody>` +
+    rows.map(r => row(`${DATA.shops[r.s][0] || r.s} <span class="mut">${r.s}</span>`, r.x, r.y, have, S.m > a.slice(0, 7), DATA.shops[r.s][2] ? `class="ck${r.s === S.shop ? ' sel' : ''}" data-s="${r.s}"` : '')).join('') + '</tbody>' +
+    `<tfoot>${row('รวม ' + rows.length + ' สาขา', T[0], T[1], have, false)}</tfoot>`;
+  $('tS').onclick = e => { const h = e.target.closest('th[data-k]'); if (h) { const k = h.dataset.k; S.sort = [k, S.sort[0] === k ? -S.sort[1] : (k === 's' ? 1 : -1)]; render(); return; }
+    const r = e.target.closest('tr[data-s]'); if (r) { S.shop = S.shop === r.dataset.s ? null : r.dataset.s; render(); $('dH').scrollIntoView({ behavior: 'smooth' }); } };
+  // days
+  const key = S.shop || S.sc, dd = (((DATA.d[S.p] || {})[S.m] || {})[key]) || {};
+  const days = Object.keys(dd).sort();
+  $('dH').textContent = 'รายวัน · ' + mLab(S.m) + ' · ' + (S.shop ? DATA.shops[S.shop][0] : SN[S.sc]);
+  $('dSub').textContent = 'วันที่ Dashboard ไม่มีข้อมูล = ไม่ได้รับไฟล์ daily_sales วันนั้น · วันหลังวันที่ข้อมูล Self Refresh = ยังเทียบไม่ได้';
+  const DT = days.reduce((t, d) => { const [x, y] = pick(dd[d]); return [t[0] + x, t[1] + y]; }, [0, 0]);
+  $('tD').innerHTML = hd.replace('%L', 'วันที่') + '<tbody>' + days.map(d => { const [x, y] = pick(dd[d]); return row(dLab(d), x, y, hasD(d), d > a); }).join('') + '</tbody>' + `<tfoot>${row('รวม', DT[0], DT[1], have, false)}</tfoot>`;
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) { const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const le = (n, b) => { const a = new Uint8Array(b); for (let i = 0; i < b; i++) a[i] = (n >>> (8 * i)) & 255; return a; };
+  for (const [name, txt] of files) { const nm = enc.encode(name), d = enc.encode(txt), c = crc32(d);
+    const hd = [le(0x04034b50, 4), le(20, 2), le(0x800, 2), le(0, 2), le(0, 4), le(c, 4), le(d.length, 4), le(d.length, 4), le(nm.length, 2), le(0, 2), nm];
+    cd.push([le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x800, 2), le(0, 2), le(0, 4), le(c, 4), le(d.length, 4), le(d.length, 4), le(nm.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), nm]);
+    for (const x of hd) { parts.push(x); off += x.length; } parts.push(d); off += d.length; }
+  const cdl = cd.flat(), cds = cdl.reduce((a, x) => a + x.length, 0);
+  return new Blob([...parts, ...cdl, le(0x06054b50, 4), le(0, 4), le(files.length, 2), le(files.length, 2), le(cds, 4), le(off, 4), le(0, 2)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }
+function xlsxBlob(sheets) { // sheets: [[name, rows[][]]]
+  const x = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+  const col = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  const sh = rows => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>` + rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => v == null || v === '' ? '' : typeof v === 'number' && isFinite(v) ? `<c r="${col(ci)}${ri + 1}"${ri ? '' : ' s="1"'}><v>${Math.round(v * 100) / 100}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri ? '' : ' s="1"'}><is><t>${x(v)}</t></is></c>`).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const f = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(([n], i) => `<sheet name="${x(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, sh(rows)])];
+  return zipStore(f); }
+
+let DET = null;
+$('dlBtn').onclick = async () => {
+  const b = $('dlBtn'), t0 = b.textContent; b.textContent = 'กำลังโหลด…';
+  try { DET = DET || await (await fetch('detail.json', { cache: 'no-store' })).json(); } catch (e) { b.textContent = t0; alert('โหลดข้อมูลไม่สำเร็จ'); return; }
+  const nm = s => (DATA.shops[s] || [''])[0], sheets = [];
+  if (DET.D) sheets.push(['Device', [['วันที่', 'Code สาขา', 'สาขา', 'Brand', 'รุ่น', 'Matcode', 'Conversion', 'Price Tier', 'จำนวน', 'Amount', 'Net Amount'], ...DET.D.rows.map(r => [r[0], r[1], nm(r[1]), r[2], r[3], r[4], r[5], r[6], +r[7], +r[8], +r[9]])]]);
+  if (DET.R) sheets.push(['Prepaid', [['วันที่', 'Code สาขา', 'สาขา', 'ประเภทซิม (GP_SIM_TYPE)', 'Segment', 'SIM Status', 'Matcode', 'ราคาซิม', 'จำนวน', 'Net Amount'], ...DET.R.rows.map(r => [r[0], r[1], nm(r[1]), r[2], r[3], r[4], r[5], +r[6], +r[7], +r[8]])]]);
+  const R = [['เดือน', 'สินค้า', 'Code สาขา', 'สาขา', 'Self Refresh จำนวน', 'Dashboard จำนวน', 'ส่วนต่าง จำนวน', 'Self Refresh Net', 'Dashboard Net', 'ส่วนต่าง Net', 'Dashboard มีข้อมูล']];
+  for (const p of ['R', 'D', 'V']) for (const m of DATA.months) { const mm = (DATA.m[p] || {})[m] || {}, h = (DATA.have[p] || []).includes(m);
+    Object.keys(mm).filter(s => DATA.shops[s] && DATA.shops[s][2]).sort().forEach(s => { const v = mm[s]; R.push([m, PN[p], s, nm(s), v[0], h ? v[2] : '', h ? v[2] - v[0] : '', v[1], h ? v[3] : '', h ? v[3] - v[1] : '', h ? 'ใช่' : 'ไม่มี']); }); }
+  sheets.push(['Reconcile รายสาขา', R]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBlob(sheets)); a.download = `LN_SelfRefresh_Detail_${asof() || ''}.xlsx`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); b.textContent = t0; };
+render();
+</script>
+</body>
+</html>
