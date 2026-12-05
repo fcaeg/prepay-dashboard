@@ -1144,5 +1144,23 @@
   "kind": "sales",
   "at": "2026-12-05 18:33",
   "ok": true
+ },
+ "15ixUNbTqttM63y6Fbe_yys9GpoGuwp16": {
+  "name": "3.Self Refresh Device Rawdata This year Jan 2026 for DB.zip",
+  "kind": "srdev",
+  "at": "2026-12-05 19:08",
+  "ok": true
+ },
+ "1x8XCXKhz9nobDaRC4gkOQ6-xUUXY3mPF": {
+  "name": "3.Self Refresh Prepaid Rawdata This year 2026.zip",
+  "kind": "srpre",
+  "at": "2026-12-05 19:08",
+  "ok": true
+ },
+ "1PKNE-cG8N1WmF3wYtxcHrevtKie2J4rh": {
+  "name": "daily_sales - 2026-12-05T190131.526.zip",
+  "kind": "sales",
+  "at": "2026-12-05 19:08",
+  "ok": true
  }
 }
