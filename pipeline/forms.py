@@ -119,6 +119,10 @@ def main():
     try:
         import battle; bchanged = battle.update(s, c, raw)
     except Exception as e: print('battle: WARNING', repr(e)[:300]); bchanged = False
+    # True Online installs / Gap Install from HQ's "Pending Install TOL" file (Nami 5 Dec 2026)
+    try:
+        import tol_install; bchanged = tol_install.update(s, shops) or bchanged
+    except Exception as e: print('tol_install: WARNING', repr(e)[:300])
     if not parts: return
     df = pd.concat(parts)
     # a month is replaced as a whole, so only when BOTH sheets were read
