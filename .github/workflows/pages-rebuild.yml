@@ -28,8 +28,14 @@ jobs:
       - run: |
           git config user.name "prepay-dashboard-bot"
           git config user.email "prepay-dashboard-bot@users.noreply.github.com"
-          git add -A ln
-          git diff --cached --quiet && exit 0
-          git commit -m "Rebuild Lower North page $(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M')"
-          git pull --rebase -q origin main
-          git push origin main
+          # another workflow (form responses / Drive) can push ln/index.html at the same moment: then rebuild on top of it and try again
+          for i in 1 2 3; do
+            git add -A ln
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Rebuild Lower North page $(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M')"
+            if git pull --rebase -q origin main && git push origin main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main && git reset -q --hard origin/main
+            python pipeline/ln_page.py
+          done
+          exit 1
