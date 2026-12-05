@@ -168,7 +168,7 @@ tr.shop.sel td { background: var(--accent-soft); }
 .btbl .tdy { background: var(--warn-soft); font-weight: 600; }
 .bhead { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
 .wcard h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: flex-start; }
-.wcard h3 .pill { margin-left: auto; }
+.wcard h3 .pill { margin-left: auto; } .wcard h3 .btn.png { margin-left: auto; font-size: 12px; padding: 3px 10px; white-space: nowrap; }
 .wmeta { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
 .wnum { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
 .wnum b { font-size: 24px; } .wnum small { color: var(--muted); font-size: 12px; }
@@ -1232,7 +1232,7 @@ function btRank(key, title, sortLab, unit) {
   if (!b || !b.rows || !b.rows.length) return `<div class="wcard"><h3><span>${title}</span></h3><div class="empty">ยังไม่มีข้อมูลจาก Sheet</div></div>`;
   const M = btModel(key), last = M.days.length - 1;
   const span = M.days.length ? `${dLab(M.m, M.days[0])} – ${dLab(M.m, M.today || M.days[last])}` : dLab(M.m, M.today);
-  let h = `<div class="wcard"><h3><span>${title}</span></h3><div class="bhead"><span>${sortLab}</span><span>ช่วง ${span}</span><span>Remark จาก Sheet การตอบกลับ</span></div>
+  let h = `<div class="wcard"><h3><span>${title}</span>${PNGBTN(key)}</h3><div class="bhead"><span>${sortLab}</span><span>ช่วง ${span}</span><span>Remark จาก Sheet การตอบกลับ</span></div>
     <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">เขต</th><th>เป้า</th><th>ทำได้</th><th>%ACH</th><th class="l">Movement (อันดับรายวัน${M.today ? ' · <span class="tdyl">วันนี้ตามรอบอัพเดท</span>' : ''})</th><th class="l">Remark ${M.today ? 'วันนี้' : M.days.length ? dLab(M.m, M.days[last]) : ''}</th></tr></thead><tbody>`;
   M.rows.forEach((r, ri) => {
     const mv = r.mv.map((x, i) => { const p = i ? r.mv[i - 1][0] : null, c = p == null ? '' : p > x[0] ? 'up' : p < x[0] ? 'down' : '';
@@ -1248,8 +1248,7 @@ function btRank(key, title, sortLab, unit) {
   });
   return h + '</tbody></table></div></div>';
 }
-function btIphone(c) {
-  if (!c) return '';
+function ipModel(c) {
   const T = bkk(), days = []; for (let d = new Date(c.start + 'T00:00:00Z'); d <= new Date(c.end + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
   const A = c.act || {}, areas = Object.keys(c.targets), have = days.filter(d => areas.some(a => (A[a] || {})[d])), tdI = days.indexOf(T.iso), td = tdI >= 0;
   const ww = days.map(d => areas.reduce((s, a) => s + ((A[a] || {})[d] || 0), 0)), tT = areas.reduce((s, a) => s + c.targets[a], 0);
@@ -1257,14 +1256,96 @@ function btIphone(c) {
   const rows = areas.map(a => { const v = days.map(d => (A[a] || {})[d] || 0), tot = v.reduce((x, y) => x + y, 0), tg = c.targets[a] * have.length;
     const over = days.map((d, i) => pass[i] ? Math.max(0, v[i] - c.targets[a]) : 0), ov = over.reduce((x, y) => x + y, 0);
     return { a, v, tot, tg, ach: tg ? tot / tg : null, ov, tach: td ? v[tdI] / c.targets[a] : null }; }).sort((x, y) => (y.ach ?? -1) - (x.ach ?? -1) || y.tot - x.tot);
+  return { T, days, have, tdI, td, ww, tT, pass, rows };
+}
+function btIphone(c) {
+  if (!c) return '';
+  const { T, days, have, tdI, td, ww, tT, pass, rows } = ipModel(c);
   const dl = d => dLab(d.slice(0, 7), +d.slice(8)), tdc = j => j === tdI ? ' tdy' : '';
-  let h = `<div class="wcard"><h3><span>📱 ${esc(c.title)}</span></h3><div class="bhead"><span>ช่วง ${dl(c.start)} – ${dl(c.end)} · เรียงตาม %ACH เทียบเป้าต่อวันตามรูป (นับ iPhone ทุกรุ่น ทุกสาขา WW)</span>${c.asof ? `<span>ยอดขายถึง ${esc(c.asof)} น. (อัปเดตตามไฟล์ daily_sales)</span>` : ''}</div>
+  let h = `<div class="wcard"><h3><span>📱 ${esc(c.title)}</span>${PNGBTN('iphone')}</h3><div class="bhead"><span>ช่วง ${dl(c.start)} – ${dl(c.end)} · เรียงตาม %ACH เทียบเป้าต่อวันตามรูป (นับ iPhone ทุกรุ่น ทุกสาขา WW)</span>${c.asof ? `<span>ยอดขายถึง ${esc(c.asof)} น. (อัปเดตตามไฟล์ daily_sales)</span>` : ''}</div>
     <div class="bhead">${days.map((d, i) => `<span class="${i === tdI ? 'tdyl' : ''}">${dl(d)}${i === tdI ? ' (วันนี้)' : ''}: WW <b style="color:var(--fg)">${fmt(ww[i])}</b> / ${fmt(c.ww_min)} เครื่อง ${pass[i] == null ? '<span class="pill na">ยังไม่มียอด</span>' : pass[i] ? '<span class="pill ok">✓ ผ่าน</span>' : '<span class="pill bad">✕ ไม่ถึง</span>'}</span>`).join('')}</div>
     <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">Area</th><th>เป้า/วัน</th>${days.map((d, j) => `<th class="${tdc(j)}">${dl(d)}${j === tdI ? '<br>วันนี้' : ''}</th>`).join('')}${td ? '<th class="tdy">%ACH Today</th>' : ''}<th>รวม</th><th>%ACH</th><th>เกินเป้า</th><th>Voucher</th></tr></thead><tbody>`;
   rows.forEach((r, i) => { h += `<tr class="${BT_ME(r.a) ? 'me' : ''}"><td>${i + 1}</td><td class="l">${esc(r.a)}</td><td>${fmt(c.targets[r.a])}</td>${r.v.map((x, j) => `<td class="${have.includes(days[j]) ? (x >= c.targets[r.a] ? 'up' : 'down') : ''}${tdc(j)}">${have.includes(days[j]) ? fmt(x) : '—'}</td>`).join('')}${td ? `<td class="tdy">${have.includes(T.iso) ? pill(r.tach) : '—'}</td>` : ''}<td>${fmt(r.tot)}</td><td>${have.length ? pill(r.ach) : '—'}</td><td>${r.ov ? fmt(r.ov) : '—'}</td><td>${r.ov ? fmt(r.ov * c.voucher) + ' ฿' : '—'}</td></tr>`; });
   const wt = ww.reduce((x, y) => x + y, 0);
   h += `<tr class="tot"><td></td><td class="l">WW</td><td>${fmt(tT)}</td>${ww.map((x, i) => `<td class="${tdc(i)}">${have.includes(days[i]) ? fmt(x) : '—'}</td>`).join('')}${td ? `<td class="tdy">${have.includes(T.iso) ? pill(ww[tdI] / tT) : '—'}</td>` : ''}<td>${fmt(wt)}</td><td>${have.length ? pill(wt / (tT * have.length)) : '—'}</td><td>${fmt(rows.reduce((s, r) => s + r.ov, 0))}</td><td>${fmt(rows.reduce((s, r) => s + r.ov, 0) * c.voucher)} ฿</td></tr>`;
   return h + `</tbody></table></div><div class="wnote">${esc(c.rule || '')} · เกินเป้า/Voucher นับเฉพาะวันที่ WW ผ่าน ${fmt(c.ww_min)} เครื่อง</div></div>`;
+}
+// ---------- War Room ranking -> PNG (Nami 5 Dec 2026): each ranking as an image + the Lower North shops that sold / have not sold in the battle
+const PNGBTN = key => `<button class="btn png" data-png="${key}" title="ดาวน์โหลดรูป Ranking (PNG)">⬇ PNG</button>`;
+const kOf = iso => (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - J1) / 864e5 + 1;
+function lnSold(key, ks) {   // Lower North shops: [{name, q, n}] sold in days ks, and the names with none
+  const kset = new Set(ks), m = new Map();
+  const ok = key === 'post' ? r => r[2] === 'P' : key === 'tol' ? r => r[2] === 'T' : r => r[2] === 'D' && /^(APPLE\s+)?IPH(ONE)?\b/i.test(r[5]);
+  for (const r of DATA.tl) if (kset.has(r[0]) && r[6] > 0 && ok(r)) { const o = m.get(r[3]) || { q: 0, n: 0 }; o.q += r[6]; o.n += r[7] || 0; m.set(r[3], o); }
+  const sold = SHOPS.filter(s => m.has(s.c)).map(s => ({ name: short(s.name), ...m.get(s.c) })).sort((a, b) => b.q - a.q || b.n - a.n);
+  return { sold, none: SHOPS.filter(s => !m.has(s.c)).map(s => short(s.name)) };
+}
+async function warPng(key) {
+  try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 20px "Noto Sans Thai"`, 'ทดสอบ'))); await document.fonts.ready; } catch (e) {}
+  const B = DATA.battle, FFX = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif', T = bkk();
+  const C = { bg: '#ffffff', fg: '#1f1e1c', mu: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', me: '#e7eafb', ok: '#23864f', bad: '#c53b32', warn: '#a86a12', head: '#3a4fd6' };
+  let title, sub, cols, rows, ks, unitTxt, foot = '';
+  if (key === 'iphone') {
+    const c = B.iphone, M = ipModel(c), dl = d => dLab(d.slice(0, 7), +d.slice(8));
+    title = '📱 ' + c.title; sub = `ช่วง ${dl(c.start)} – ${dl(c.end)} · เรียงตาม %ACH${c.asof ? ' · ยอดถึง ' + c.asof + ' น.' : ''}`;
+    cols = [['#', 40, 'c'], ['Area', 230, 'l'], ['เป้า/วัน', 90, 'r'], ...M.days.map((d, j) => [dl(d) + (j === M.tdI ? ' *' : ''), 90, 'r']), ['รวม', 80, 'r'], ['%ACH', 100, 'r']];
+    rows = M.rows.map((r, i) => ({ me: BT_ME(r.a), ach: r.ach, v: [i + 1, r.a, fmt(c.targets[r.a]), ...r.v.map((x, j) => M.have.includes(M.days[j]) ? fmt(x) : '—'), fmt(r.tot), M.have.length ? pct(r.ach) : '—'] }));
+    rows.push({ tot: 1, v: ['', 'WW', fmt(M.tT), ...M.ww.map((x, i) => M.have.includes(M.days[i]) ? fmt(x) : '—'), fmt(M.ww.reduce((a, b) => a + b, 0)), ''] });
+    ks = M.days.filter(d => d <= T.iso).map(kOf); unitTxt = 'เครื่อง';
+    foot = M.days.map((d, i) => `${dl(d)}: WW ${fmt(M.ww[i])}/${fmt(c.ww_min)} ${M.pass[i] == null ? '(ยังไม่มียอด)' : M.pass[i] ? '✓ ผ่าน' : '✕ ไม่ถึง'}`).join(' · ');
+  } else {
+    const M = btModel(key), post = key === 'post', mon = M.m, last = M.days.length - 1, money = post;
+    title = post ? '📶 Battle Postpay' : '🌐 Battle TOL';
+    sub = `${post ? 'Ranking ตาม %ACH รวม Week' : 'Ranking ตาม Rank Battle'} · ช่วง ${M.days.length ? dLab(mon, M.days[0]) + ' – ' : ''}${dLab(mon, M.today || M.days[last])}${LIVE.at ? ' · อัปเดต ' + LIVE.at + ' น.' : B.asof ? ' · Sheet ' + B.asof + ' น.' : ''}`;
+    cols = [['#', 40, 'c'], ['เขต', 250, 'l'], ['เป้า', 110, 'r'], ['ทำได้', 110, 'r'], ['%ACH', 100, 'r'], ['อันดับรายวัน', 300, 'l']];
+    rows = M.rows.map(r => { const seq = r.mv.map(x => x[0]).concat(r.td && r.td.ch.length ? [r.td.ch[r.td.ch.length - 1][1]] : []);
+      return { me: BT_ME(r.area), ach: post && r.ach != null && M.days.length + (M.today ? 1 : 0) ? r.ach / ((M.days.length + (M.today ? 1 : 0)) / 8) : r.ach, achTxt: pct(r.ach),
+        v: [r.rank, r.area, money ? big(r.target) : fmt(r.target), money ? big(r.actual) : fmt(r.actual), pct(r.ach), seq.slice(-8).join(' › ')] }; });
+    const yy = +mon.slice(0, 4), mm = +mon.slice(5, 7), iso = d => `${yy}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    ks = M.days.concat(M.today ? [M.today] : []).map(d => kOf(iso(d))); unitTxt = post ? 'เลขหมาย' : 'Register';
+  }
+  const L = lnSold(key, ks);
+  // layout
+  const P = 40, W = Math.max(1080, P * 2 + cols.reduce((a, c) => a + c[1], 0)), rh = 40, S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const wrap = (txt, w, font) => { x.font = font; const out = []; let cur = ''; for (const part of txt.split(/(\s·\s|,\s)/)) { if (x.measureText(cur + part).width > w && cur) { out.push(cur); cur = part.replace(/^(\s·\s|,\s)/, ''); } else cur += part; } if (cur) out.push(cur); return out; };
+  const soldTxt = L.sold.map(o => `${o.name} ${fmt(o.q)}${key === 'post' && o.n ? ' (' + big(o.n) + ' ฿)' : ''}`).join(' · ') || '—';
+  const sL = wrap(soldTxt, W - 2 * P - 20, `500 21px ${FFX}`), nL = wrap(L.none.join(' · ') || 'ทุกสาขาขายแล้ว', W - 2 * P - 20, `500 21px ${FFX}`);
+  const fL = foot ? wrap(foot, W - 2 * P, `400 19px ${FFX}`) : [];
+  const H = P + 50 + 34 + 16 + rh * (rows.length + 1) + 24 + fL.length * 28 + 50 + 34 + sL.length * 32 + 16 + 34 + nL.length * 32 + 30 + P;
+  cv.width = W * S2; cv.height = H * S2; x.scale(S2, S2);
+  x.fillStyle = C.bg; x.fillRect(0, 0, W, H); x.fillStyle = C.head; x.fillRect(0, 0, W, 10);
+  let y = P + 30; x.textBaseline = 'alphabetic';
+  x.fillStyle = C.fg; x.font = `700 32px ${FFX}`; x.fillText(title, P, y);
+  y += 34; x.fillStyle = C.mu; x.font = `400 19px ${FFX}`; x.fillText(sub + ' · Lower North ไฮไลต์', P, y);
+  y += 22;
+  // table
+  const xs = []; let cx = P; for (const c of cols) { xs.push(cx); cx += c[1]; }
+  const cellX = (i, al) => al === 'r' ? xs[i] + cols[i][1] - 10 : al === 'c' ? xs[i] + cols[i][1] / 2 : xs[i] + 10;
+  x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); x.fillStyle = C.mu; x.font = `600 18px ${FFX}`;
+  cols.forEach((c, i) => { x.textAlign = c[2] === 'r' ? 'right' : c[2] === 'c' ? 'center' : 'left'; x.fillText(c[0], cellX(i, c[2]), y + 26); });
+  y += rh;
+  for (const r of rows) {
+    if (r.me) { x.fillStyle = C.me; x.fillRect(P, y, cx - P, rh); }
+    if (r.tot) { x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); }
+    x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + rh); x.lineTo(cx, y + rh); x.stroke();
+    r.v.forEach((v, i) => { const c = cols[i]; x.textAlign = c[2] === 'r' ? 'right' : c[2] === 'c' ? 'center' : 'left';
+      const isAch = c[0] === '%ACH' && r.ach != null; x.fillStyle = isAch ? (r.ach >= 1 ? C.ok : r.ach >= .9 ? C.warn : C.bad) : C.fg;
+      x.font = `${r.me || r.tot || isAch || i === 1 && r.me ? 700 : i === 1 ? 500 : 400} 19px ${FFX}`;
+      let t = String(v); while (x.measureText(t).width > c[1] - 16 && t.length > 2) t = t.slice(0, -2) + '…'; x.fillText(t, cellX(i, c[2]), y + 27); });
+    y += rh;
+  }
+  x.textAlign = 'left';
+  y += 24; x.fillStyle = C.mu; x.font = `400 19px ${FFX}`; for (const l of fL) { x.fillText(l, P, y); y += 28; }
+  // Lower North shops
+  y += 14; x.fillStyle = C.fg; x.font = `700 24px ${FFX}`; x.fillText(`Lower North · ${key === 'iphone' ? 'iPhone' : key === 'post' ? 'Postpay' : 'True Online'} ในช่วง Battle (${SHOPS.length} สาขา)`, P, y);
+  y += 36; x.fillStyle = C.ok; x.font = `700 21px ${FFX}`; x.fillText(`✓ ขายแล้ว ${L.sold.length} สาขา (${unitTxt})`, P, y);
+  y += 32; x.fillStyle = C.fg; x.font = `500 21px ${FFX}`; for (const l of sL) { x.fillText(l, P + 20, y); y += 32; }
+  y += 8; x.fillStyle = C.bad; x.font = `700 21px ${FFX}`; x.fillText(`✕ ยังไม่ขาย ${L.none.length} สาขา`, P, y);
+  y += 32; x.fillStyle = C.fg; x.font = `500 21px ${FFX}`; for (const l of nL) { x.fillText(l, P + 20, y); y += 32; }
+  x.fillStyle = C.mu; x.font = `400 15px ${FFX}`; x.fillText(`Lower North Sale Monitoring · ${T.iso} ${T.hm} น.`, P, H - 18);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), name = `LN_WarRoom_${key}_${T.iso}.png`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return cv;
 }
 function battleMain() {
   const B = DATA.battle; if (!B) return '';
@@ -1375,6 +1456,7 @@ function warTab() {
     Battle ที่ใส่สินค้า + คำค้นรุ่น จะนับยอดขาย Stock และสาขาที่ยังไม่ขายให้อัตโนมัติ<br>
     Battle หลัก: Postpay / TOL อ่านจาก Sheet ของ HQ ทุก 30 นาที · iPhone Game Plan นับจากไฟล์ daily_sales เป้าต่อวันแก้ได้ที่ <code>pipeline/state/ln_battle_iphone.json</code></section>`;
   $('war').innerHTML = h; btTips();
+  $('war').querySelectorAll('[data-png]').forEach(b => b.onclick = () => warPng(b.dataset.png).catch(e => console.error(e)));
 }
 
 // ---------- Target เพิ่มเติม (Nami 5 Dec 2026): Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap per shop and staff (DATA.xt from xtarget.py)
