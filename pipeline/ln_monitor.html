@@ -208,7 +208,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 <div class="wrap">
   <header class="top">
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
-    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button><a href="recon/" class="linebtn" style="background:var(--dev);text-decoration:none">🔁 Reconcile Self Refresh</a></span></div>
+    <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button><a href="recon/" class="linebtn" style="background:var(--dev);color:#fff;text-decoration:none">🔁 Reconcile Self Refresh</a></span></div>
   </header>
   <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="prod">Product KPI</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="xt">Target เพิ่มเติม</button></nav>
 
@@ -364,6 +364,12 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <div class="tools" id="mpSubBar"><div class="fld"><span id="mpSubLab">เลือกย่อย</span><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="fMpGd" hidden><button data-v="b">Brand</button><button data-v="t">ประเภท</button></div><div class="seg" id="fMps" style="flex-wrap:wrap"></div></div></div></div>
     <p class="sub" id="mpSub"></p>
     <div class="kgrid" id="mpK"></div>
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">No Sale <span id="mpNsT" style="font-weight:400;color:var(--muted);font-size:13px"></span></h2>
+        <button id="mpPng" class="linebtn" style="background:var(--accent)">🖼️ ดาวน์โหลดรูป One Page + No Sale</button></div>
+      <p class="sub" id="mpNsSub"></p>
+      <div id="mpNs"></div>
+    </section>
     <section class="card">
       <h2>ผลงานรายสาขา <span id="mpShT" style="font-weight:400;color:var(--muted);font-size:13px"></span></h2>
       <p class="sub" id="mpShSub"></p>
@@ -1702,15 +1708,98 @@ function prodTab() {
     $('fMp').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mp = b.dataset.v; S.mpSort = null; save(); prodTab(); };
     $('mpQ').oninput = () => mpStaff();
     $('fMps').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mpS = { ...(S.mpS || {}), [S.mp + (S.mp === 'G' ? S.mpGd : '')]: b.dataset.v }; S.mpSort = null; save(); TC.clear(); prodTab(); };
+    $('mpPng').onclick = async () => { const b = $('mpPng'), t = b.textContent; b.textContent = 'กำลังสร้างรูป…'; try { await mpPng(); } finally { b.textContent = t; } };
     $('fMpGd').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mpGd = b.dataset.v; save(); TC.clear(); prodTab(); };
   }
   mpSubBar();
   [...$('fMp').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.mp));
   const p = S.mp, m = kMonth(S.k), sel = mpSel(), d = subDim(p), first = DATA.tl.length ? DATA.tl[0][0] : null;
   const subTxt = !sel ? '' : ` · เลือกย่อย: ${subLab(sel)} (ยอดจากรายการรายบิล${first ? ' ตั้งแต่ ' + kLab(first) : ''}) · ` + (d ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ (เป้ารายคน = เป้าสินค้าของคน × สัดส่วนเป้า${S.mpGd === 't' && p === 'G' ? 'ประเภท' : ' Brand'}นี้ของสาขา)` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย');
-  ['mpShT', 'mpDT', 'mpStT'].forEach(id => $(id).textContent = '· ' + PR[p].name + (sel ? ' · ' + subLab(sel) : ''));
   $('mpSub').textContent = `${PR[p].name}${sel ? ' · ' + subLab(sel) : ''} · ${PERNAME[S.per]} · ${perLab()} · หน่วย ${unit(p)}${PR[p].qOnly ? ' (True Online นับจำนวน Register เท่านั้น)' : ''} · เป้า${S.split === 'flat' ? ' Flat Rate' : ' ' + splitName(m)} · ${S.roll === 'roll' ? 'Rollover' : 'Normal'} · RR = ${rrLab()} (${dim(m)} วัน) · RR %ACH = RR ÷ เป้าทั้งเดือน ${mLab(m)}${subTxt}`;
-  mpCards(); mpShops(); mpDaily(); mpStaff();
+  ['mpShT', 'mpDT', 'mpStT', 'mpNsT'].forEach(id => $(id).textContent = '· ' + PR[p].name + (sel ? ' · ' + subLab(sel) : ''));
+  mpCards(); mpNoSale(); mpShops(); mpDaily(); mpStaff();
+}
+// ---------- No Sale (Nami 5 Dec 2026): shops and staff with no sale (quantity) of the selected product / sub-selection in the period
+function nsModel() {
+  const p = S.mp, ks = periodDays(), codes = new Set(selShops().map(s => s.c)), lanes = SHOPS.filter(s => codes.has(s.c));
+  const shops = lanes.map(s => ({ ...s, q: groupStats(p, 0, ks, mpSrc([s.c])).a }));
+  const staff = staffList().map(r => ({ e: r.e, s: r.s, name: r.name || r.e, role: r.role || '', q: groupStats(p, 0, ks, mpStaffSrc(r.e, r.s)).a }));
+  const by = new Map(lanes.map(s => [s.c, { all: 0, none: [] }]));
+  for (const r of staff) { const o = by.get(r.s); if (!o) continue; o.all++; if (!(r.q > 0)) o.none.push(r); }
+  for (const o of by.values()) o.none.sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  return { shops, nShop: shops.filter(s => !(s.q > 0)), by, nStaff: [...by.values()].reduce((a, o) => a + o.none.length, 0), allStaff: staff.length };
+}
+function mpNoSale() {
+  const N = nsModel(), p = S.mp;
+  const chip = (t, bad) => `<span class="pill ${bad ? 'bad' : 'ok'}" style="margin:2px 4px 2px 0;display:inline-block">${t}</span>`;
+  let h = `<div style="font-weight:700;margin:4px 0 6px;color:${N.nShop.length ? 'var(--bad)' : 'var(--ok)'}">${N.nShop.length ? '✕' : '✓'} สาขาที่ยังไม่ขาย ${N.nShop.length} จาก ${N.shops.length} สาขา</div>`;
+  h += N.nShop.length ? `<div>${N.nShop.map(s => chip(esc(short(s.name)), 1)).join('')}</div>` : '<div class="sub">ทุกสาขามียอดขายแล้ว</div>';
+  h += `<div style="font-weight:700;margin:14px 0 6px;color:${N.nStaff ? 'var(--bad)' : 'var(--ok)'}">${N.nStaff ? '✕' : '✓'} พนักงานที่ยังไม่ขาย ${N.nStaff} จาก ${N.allStaff} คน</div>`;
+  const rows = [...N.by.entries()].filter(([, o]) => o.none.length);
+  h += rows.length ? `<div class="tblwrap"><table><thead><tr><th class="l">สาขา</th><th>No Sale / คน</th><th class="l">พนักงานที่ยังไม่ขาย</th></tr></thead><tbody>` +
+    rows.map(([c, o]) => `<tr><td class="l"><span class="nm" title="${esc(shopName(c))}">${esc(short(shopName(c)))}</span></td><td>${o.none.length} / ${o.all}</td><td class="l" style="white-space:normal">${o.none.map(r => `${esc(r.name)}${r.role ? ` <span style="color:var(--muted);font-size:11.5px">${esc(r.role)}</span>` : ''}`).join(' · ')}</td></tr>`).join('') + '</tbody></table></div>'
+    : '<div class="sub">ทุกคนมียอดขายแล้ว</div>';
+  $('mpNs').innerHTML = h;
+  $('mpNsSub').textContent = `${PR[p].name}${mpSel() ? ' · ' + subLab(mpSel()) : ''} · ${PERNAME[S.per]} · ${perLab()} · No Sale = ยอดขาย (จำนวน) เป็น 0 ในช่วงที่เลือก · พนักงาน = ตามรายชื่อหน้าพนักงาน (ไม่แสดง ${MP_HIDE_LAB})${p === 'P' || p === 'T' ? ' · ยอดรายคนจากฟอร์ม' : ' · ยอดรอไฟล์ TSM ของวันนั้น'}`;
+}
+// One Page image: KPI + shops + No Sale of the selected product (always light theme)
+async function mpPng() {
+  try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 20px "Noto Sans Thai"`, 'ทดสอบ'))); await document.fonts.ready; } catch (e) {}
+  const p = S.mp, i = mi(p), ks = periodDays(), rks = rrDays(), m = kMonth(S.k), sel = mpSel(), N = nsModel(), T = bkk();
+  const FFX = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif', PC = { D: '#2a78d6', G: '#eb6834', R: '#c2417a', P: '#8a5cd8', T: '#1baf7a' }[p] || '#3a4fd6';
+  const C = { bg: '#ffffff', fg: '#1f1e1c', mu: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', ok: '#23864f', okS: '#e3f3ea', bad: '#c53b32', badS: '#fbe6e4', warn: '#a86a12', warnS: '#fbf0dc' };
+  const codes = N.shops.map(s => s.c), src = mpSrc(codes), st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks);
+  const v = x => x == null ? '—' : vP(x, p), achC = r => r == null ? [C.mu, C.soft] : r >= 1 ? [C.ok, C.okS] : r >= .9 ? [C.warn, C.warnS] : [C.bad, C.badS];
+  const cols = [['สาขา', 330, 'l'], ['Target', 130, 'r'], ['Actual', 130, 'r'], ['%ACH', 120, 'r'], ['RR Actual', 140, 'r'], ['RR %ACH', 120, 'r'], ['พนักงาน No Sale', 170, 'r']];
+  const rows = N.shops.map(s => { const ss = mpSrc([s.c]), a = groupStats(p, i, ks, ss), r2 = rrOf(p, i, ss, rks), o = N.by.get(s.c);
+    return { v: [short(s.name), v(a.t), s.q > 0 ? v(a.a) : 'No Sale', pct(a.ach), v(r2.rr), pct(r2.r), o.all ? `${o.none.length} / ${o.all}` : '—'], ach: [null, null, null, a.ach, null, r2.r, null], ns: !(s.q > 0), nsS: o.none.length }; });
+  rows.push({ tot: 1, v: ['รวม Lower North' + (S.type ? ' · ' + S.type : ''), v(st.t), v(st.a), pct(st.ach), v(rr.rr), pct(rr.r), `${N.nStaff} / ${N.allStaff}`], ach: [null, null, null, st.ach, null, rr.r, null] });
+  const P = 44, TW = cols.reduce((a, c) => a + c[1], 0), W = Math.max(1180, P * 2 + TW), rh = 42, S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const wrap = (parts, w, font) => { x.font = font; const out = []; let cur = ''; for (const t of parts) { const nx = cur ? cur + ' · ' + t : t; if (x.measureText(nx).width > w && cur) { out.push(cur); cur = t; } else cur = nx; } if (cur) out.push(cur); return out; };
+  const shopL = N.nShop.length ? wrap(N.nShop.map(s => short(s.name)), W - 2 * P - 30, `500 20px ${FFX}`) : ['ทุกสาขามียอดขายแล้ว'];
+  const staffB = [...N.by.entries()].filter(([, o]) => o.none.length).map(([c, o]) => [`${short(shopName(c))} (${o.none.length}/${o.all})`, wrap(o.none.map(r => r.name), W - 2 * P - 60, `400 19px ${FFX}`)]);
+  const kpiH = 118, H = P + 40 + 30 + 20 + kpiH + 24 + rh * (rows.length + 1) + 30 + 40 + shopL.length * 30 + 20 + 40 + (staffB.length ? staffB.reduce((a, b) => a + 32 + b[1].length * 28 + 6, 0) : 30) + 30 + P;
+  cv.width = W * S2; cv.height = H * S2; x.scale(S2, S2); x.textBaseline = 'alphabetic';
+  x.fillStyle = C.bg; x.fillRect(0, 0, W, H); x.fillStyle = PC; x.fillRect(0, 0, W, 10);
+  let y = P + 28; x.fillStyle = C.fg; x.font = `700 32px ${FFX}`; x.fillText(`Product KPI · ${PR[p].name}${sel ? ' · ' + subLab(sel) : ''}`, P, y);
+  y += 32; x.fillStyle = C.mu; x.font = `400 19px ${FFX}`;
+  x.fillText(`Lower North${S.type ? ' · ' + S.type : ''}${S.shop ? ' · ' + short(shopName(S.shop)) : ''} · ${PERNAME[S.per]} · ${perLab()} · หน่วย ${unit(p)} · เป้า ${S.split === 'flat' ? 'Flat Rate' : splitName(m)} · ${S.roll === 'roll' ? 'Rollover' : 'Normal'}`, P, y);
+  y += 20;
+  // KPI boxes
+  const K = [['Target ' + PERNAME[S.per], v(st.t), null], ['Actual ' + PERNAME[S.per], v(st.a), null], ['%ACH', pct(st.ach), st.ach], ['RR Actual (' + mLab(m) + ')', v(rr.rr), null], ['RR %ACH', pct(rr.r), rr.r]];
+  const kw = (W - 2 * P - 4 * 14) / 5;
+  K.forEach(([t, val, r], j) => { const kx = P + j * (kw + 14); x.fillStyle = r == null ? C.soft : achC(r)[1]; x.beginPath(); x.roundRect ? x.roundRect(kx, y, kw, kpiH - 14, 12) : x.rect(kx, y, kw, kpiH - 14); x.fill();
+    x.fillStyle = C.mu; x.font = `600 17px ${FFX}`; x.textAlign = 'left'; x.fillText(t, kx + 16, y + 32);
+    x.fillStyle = r == null ? C.fg : achC(r)[0]; x.font = `700 34px ${FFX}`; x.fillText(val, kx + 16, y + 80); });
+  y += kpiH + 10;
+  // shop table
+  const xs = []; let cx = P; for (const c of cols) { xs.push(cx); cx += c[1]; }
+  const cellX = (j, al) => al === 'r' ? xs[j] + cols[j][1] - 12 : xs[j] + 12;
+  x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); x.fillStyle = C.mu; x.font = `600 17px ${FFX}`;
+  cols.forEach((c, j) => { x.textAlign = c[2] === 'r' ? 'right' : 'left'; x.fillText(c[0], cellX(j, c[2]), y + 28); });
+  y += rh;
+  for (const r of rows) {
+    if (r.tot) { x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); }
+    x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + rh); x.lineTo(cx, y + rh); x.stroke();
+    r.v.forEach((val, j) => { const c = cols[j]; x.textAlign = c[2] === 'r' ? 'right' : 'left'; const a = r.ach[j];
+      x.fillStyle = a != null ? achC(a)[0] : (j === 2 && r.ns) || (j === 6 && r.nsS) ? C.bad : C.fg;
+      x.font = `${r.tot || a != null || (j === 2 && r.ns) ? 700 : j === 0 ? 500 : 400} 19px ${FFX}`;
+      let t = String(val); while (x.measureText(t).width > c[1] - 20 && t.length > 2) t = t.slice(0, -2) + '…'; x.fillText(t, cellX(j, c[2]), y + 28); });
+    y += rh;
+  }
+  x.textAlign = 'left';
+  // No Sale
+  y += 44; x.fillStyle = N.nShop.length ? C.bad : C.ok; x.font = `700 23px ${FFX}`; x.fillText(`${N.nShop.length ? '✕' : '✓'} สาขาที่ยังไม่ขาย ${N.nShop.length} จาก ${N.shops.length} สาขา`, P, y);
+  y += 32; x.fillStyle = C.fg; x.font = `500 20px ${FFX}`; for (const l of shopL) { x.fillText(l, P + 22, y); y += 30; }
+  y += 22; x.fillStyle = N.nStaff ? C.bad : C.ok; x.font = `700 23px ${FFX}`; x.fillText(`${N.nStaff ? '✕' : '✓'} พนักงานที่ยังไม่ขาย ${N.nStaff} จาก ${N.allStaff} คน`, P, y);
+  y += 10;
+  if (!staffB.length) { y += 30; x.fillStyle = C.fg; x.font = `400 19px ${FFX}`; x.fillText('ทุกคนมียอดขายแล้ว', P + 22, y); }
+  for (const [hd, ls] of staffB) { y += 32; x.fillStyle = C.fg; x.font = `700 19px ${FFX}`; x.fillText(hd, P + 22, y); x.font = `400 19px ${FFX}`; x.fillStyle = C.fg;
+    for (const l of ls) { y += 28; x.fillText(l, P + 46, y); } y += 6; }
+  x.fillStyle = C.mu; x.font = `400 15px ${FFX}`; x.fillText(`Lower North Sale Monitoring · No Sale = ยอดขาย (จำนวน) เป็น 0 ในช่วงที่เลือก · สร้าง ${T.iso} ${T.hm} น.`, P, H - 18);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), name = `LN_ProductKPI_${PR[p].name}${sel ? '_' + subLab(sel) : ''}_${S.per}_${T.iso}.png`.replace(/[\\/:*?"<>|\s]+/g, '_');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return cv;
 }
 function mpCards() {
   const p = S.mp, i = mi(p), codes = selShops().map(s => s.c), src = mpSrc(codes), ks = periodDays(), st = groupStats(p, i, ks, src), rr = rrOf(p, i, src), cp = compDays();
