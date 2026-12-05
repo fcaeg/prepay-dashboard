@@ -1743,12 +1743,14 @@ function mpBrands() {
   $('mpBxH').textContent = (hasT ? 'Target ราย ' : 'ยอดขายราย ') + lab + ' · Lower North';
   $('mpBxT').textContent = '· ' + PR[p].name;
   const open = S.mpBo || (S.mpBo = new Set());
-  const cells = src => { const st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), q = i ? groupStats(p, 0, ks, src).a : null;
-    return { st, rr, html: `<td class="sep">${st.t == null ? '—' : vP(st.t, p)}</td><td>${vP(st.a, p)}</td>${i ? `<td>${fmt(q)}</td>` : ''}<td>${pill(st.ach)}</td><td>${gapTxt(st, p)}</td><td class="sep">${rr.M == null ? '—' : vP(rr.M, p)}</td><td>${rr.rr == null ? '—' : vP(rr.rr, p)}</td><td>${pill(rr.r)}</td>` }; };
+  const cp = compDays(), cmpL = S.per === 'mtd' ? 'MoM' : S.per === 'wow' ? 'WoW' : S.per === 'today' ? 'WoW' : '';  // Nami 5 Dec 2026: %WoW on WOW, %MoM on MTD
+  const gTxt = (a, c) => { if (!c) return a ? '<span class="up">ใหม่</span>' : '—'; const g = a / c - 1; return `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${pct(Math.abs(g))}</span>`; };
+  const cells = src => { const st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), q = i ? groupStats(p, 0, ks, src).a : null, c = cp ? groupStats(p, i, cp.ks, src).a : null;
+    return { st, rr, html: `<td class="sep">${st.t == null ? '—' : vP(st.t, p)}</td><td>${vP(st.a, p)}</td>${i ? `<td>${fmt(q)}</td>` : ''}<td>${pill(st.ach)}</td><td>${gapTxt(st, p)}</td>${cp ? `<td title="${esc(cp.lab)}: ${vP(c, p)}">${gTxt(st.a, c)}</td>` : ''}<td class="sep">${rr.M == null ? '—' : vP(rr.M, p)}</td><td>${rr.rr == null ? '—' : vP(rr.rr, p)}</td><td>${pill(rr.r)}</td>` }; };
   const rows = subList().map(k => ({ k, ...cells(mpSrc(codes, k)) })).filter(r => r.st.a || (r.st.t || 0) > 0 || (r.rr.M || 0) > 0);
   const tot = cells(shopSrc(codes)); let shr = 0; for (const r of rows) shr += r.st.a;
-  let h = `<thead><tr class="grp"><th></th><th colspan="${i ? 5 : 4}" class="sep">${PERNAME[S.per]} · ${perLab()}</th><th colspan="3" class="sep">Run Rate เดือน ${mLab(m)}</th><th class="sep"></th></tr>
-    <tr><th class="l">${lab}</th><th class="sep">Target</th><th>Actual</th>${i ? `<th>${PR[p].uq}</th>` : ''}<th>%ACH</th><th>ขาด / เกิน</th><th class="sep">เป้าทั้งเดือน</th><th>RR Actual</th><th>RR %ACH</th><th class="sep">สัดส่วนยอด</th></tr></thead><tbody>`;
+  let h = `<thead><tr class="grp"><th></th><th colspan="${(i ? 5 : 4) + (cp ? 1 : 0)}" class="sep">${PERNAME[S.per]} · ${perLab()}</th><th colspan="3" class="sep">Run Rate เดือน ${mLab(m)}</th><th class="sep"></th></tr>
+    <tr><th class="l">${lab}</th><th class="sep">Target</th><th>Actual</th>${i ? `<th>${PR[p].uq}</th>` : ''}<th>%ACH</th><th>ขาด / เกิน</th>${cp ? `<th title="${esc(cp.lab)}">%${cmpL}</th>` : ''}<th class="sep">เป้าทั้งเดือน</th><th>RR Actual</th><th>RR %ACH</th><th class="sep">สัดส่วนยอด</th></tr></thead><tbody>`;
   for (const r of rows) {
     const o = open.has(r.k);
     h += `<tr class="click${o ? ' sel' : ''}" data-k="${esc(r.k)}"><td><b>${o ? '▾' : '▸'} ${esc(subLab(r.k))}</b></td>${r.html}<td class="sep">${shr ? pct(r.st.a / shr) : '—'}</td></tr>`;
@@ -1758,7 +1760,7 @@ function mpBrands() {
   h += `<tr class="tot"><td>รวม ${PR[p].name}</td>${tot.html}<td class="sep"></td></tr></tbody>`;
   $('mpBx').innerHTML = h;
   $('mpBx').querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { const k = tr.dataset.k; open.has(k) ? open.delete(k) : open.add(k); mpBrands(); });
-  $('mpBxSub').textContent = `${unit(p)} · ${hasT ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ กระจายรายวันแบบเดียวกับเป้าสินค้า · ` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย · '}คลิกแถวเพื่อดูรายสาขา · สัดส่วนยอด = ยอด ${lab} ÷ ยอดรวมทุก ${lab} (สาขา: ÷ ยอด ${lab} นั้นทั้งพื้นที่)`;
+  $('mpBxSub').textContent = `${unit(p)} · ${hasT ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ กระจายรายวันแบบเดียวกับเป้าสินค้า · ` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย · '}${cp ? `%${cmpL} = ${cp.lab}${S.per === 'wow' ? ' (สัปดาห์ที่ยังไม่ครบใช้ RR)' : ''} · ` : ''}คลิกแถวเพื่อดูรายสาขา · สัดส่วนยอด = ยอด ${lab} ÷ ยอดรวมทุก ${lab} (สาขา: ÷ ยอด ${lab} นั้นทั้งพื้นที่)`;
 }
 // ---------- No Sale (Nami 5 Dec 2026): shops and staff with no sale (quantity) of the selected product / sub-selection in the period
 function nsModel() {
@@ -2196,12 +2198,14 @@ async function onePage() {
   const kd = MS.k - kDay(MS.k) + d, k1 = kd - d + 1, mm = kMonth(kd), D = dim(mm);
   const kpi = (codes, o) => { const src = shopSrc(codes);
     for (const p of PK) { const ii = p === 'P' || p === 'T' ? 0 : 1, day = groupStats(p, ii, [kd], src), mt = groupStats(p, ii, range(k1, kd), src).a, M = src.target(mm, p, ii), rrv = mt / d * D;
-      Object.assign(o[p], { dach: day.ach, mtd: mt, rach: M > 0 ? rrv / M : null }); } };
+      Object.assign(o[p], { dt: day.t, da: day.a, dach: day.ach, mt: M, mtd: mt, rach: M > 0 ? rrv / M : null }); } };
   data.forEach(o => kpi([o.s.c], o)); kpi(data.map(o => o.s.c), tot);
   // columns: [label, width, value fn, product]
-  const A3 = (p, w) => [['%ACH วันนี้', 104, o => o[p].dach, p, 'ach', 'dach'], ['MTD', w, o => nb(o[p].mtd), p, 'b'], ['RR %ACH', 104, o => o[p].rach, p, 'ach', 'rach']];
+  const nk = (v, p) => v == null ? '—' : p === 'P' || p === 'T' ? nb(v) : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : Math.abs(v) >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : nb(v);
+  const A3 = (p, w) => [['เป้าวัน', 92, o => nk(o[p].dt, p), p, 'x'], ['Today', 92, o => nk(o[p].da, p), p, 'b'], ['%ACH วันนี้', 104, o => o[p].dach, p, 'ach', 'dach'],
+    ['เป้าเดือน', 96, o => nk(o[p].mt, p), p, 'x'], ['MTD', w - 10, o => nk(o[p].mtd, p), p, 'b'], ['RR %ACH', 104, o => o[p].rach, p, 'ach', 'rach']];
   const cols = [...A3('D', 120), ...A3('G', 110), ...A3('R', 110),
-    ...A3('P', 100).slice(0, 2), ['New/MG/MNP', 118, o => o.mix.New + o.mix.MG + o.mix.MNP ? `${o.mix.New}/${o.mix.MG}/${o.mix.MNP}` : '—', 'P'], A3('P', 100)[2], ...A3('T', 96)];
+    ...A3('P', 100), ['New/MG/MNP', 118, o => o.mix.New + o.mix.MG + o.mix.MNP ? `${o.mix.New}/${o.mix.MG}/${o.mix.MNP}` : '—', 'P', 'x'], ...A3('T', 96)];
   const NAMEW = 300, P0 = 48, W = P0 * 2 + NAMEW + cols.reduce((a, c) => a + c[1], 0);
   const RH = 46, SH = 34, HH1 = 40, HH2 = 54;
   const types = [...new Set(data.map(o => o.s.type))];
@@ -2224,7 +2228,7 @@ async function onePage() {
   x.font = `600 16px ${FF}`; x.fillStyle = IMG.muted; x.textAlign = 'left'; x.fillText('สาขา', P0 + 10, y + HH2 / 2);
   cx = P0 + NAMEW; let lastP = '';
   for (const c of cols) { x.textAlign = 'right'; x.fillStyle = IMG.muted;
-    const sub = c[4] === 'b' || c[4] === 'ach' ? '' : 'วันนี้';
+    const sub = c[0] === 'New/MG/MNP' ? 'วันนี้' : '';
     if (sub && c[3] !== lastP) { x.font = `400 13px ${FF}`; x.fillText('วันนี้', cx + c[1] - 8, y + 14); }
     x.font = `600 16px ${FF}`; x.fillText(c[0], cx + c[1] - 8, y + HH2 / 2 + (sub && c[3] !== lastP ? 8 : 0)); if (sub) lastP = c[3]; cx += c[1]; }
   y += HH2;
