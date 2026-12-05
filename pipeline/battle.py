@@ -188,7 +188,8 @@ def update(s, c, form_rows):
 # ---------- iPhone (daily_sales, whole WW)
 def is_iphone(desc):
     p = [x.strip().upper() for x in str(desc).split(',')]
-    return 'FOC' not in p and p[0] == 'H/S' and any('IPHONE' in x for x in p[1:3])
+    # TSM writes iPhones as 'H/S,IPH 18PROMAX,512GB,...' (and older files 'H/S,APPLE,IPHONE ...')
+    return 'FOC' not in p and p[0] == 'H/S' and any(re.match(r'(APPLE\s+)?IPH(ONE)?\b', x) for x in p[1:3])
 
 def _areas():
     m = pd.read_csv(_p('shop_master.csv'), dtype=str).fillna('')
