@@ -1132,5 +1132,11 @@
   "kind": "postpay",
   "at": "2026-12-05 17:30",
   "ok": true
+ },
+ "1H2BTcjuCzeL6T5BlJZe8wa6PWF3n6qoH": {
+  "name": "daily_sales - 2026-12-05T180318.310.zip",
+  "kind": "sales",
+  "at": "2026-12-05 18:04",
+  "ok": true
  }
 }
