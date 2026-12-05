@@ -580,6 +580,10 @@ def build():
     try:
         import tol_install; data['tins'] = tol_install.for_page(mon['y0'])
     except Exception as e: print('ln: tol installs skipped', repr(e)); data['tins'] = None
+    # PDT per staff vs Lower North / UPC I / UPC / Retail (Nami 5 Dec 2026, pdt.py)
+    try:
+        import pdt; data['pdt'] = pdt.build(month, shops)
+    except Exception as e: print('ln: pdt skipped', repr(e)); data['pdt'] = None
     # the LINE summary / One Page / Tracking buttons on the new page reuse the earlier page's month blocks (only the keys they read)
     data['m1'] = [{k: b.get(k) for k in ('month', 'dim', 'last', 'tg', 'dev', 'gia', 'pre', 'post', 'tol', 'models', 'flines', 'has_forms')} for b in (cur, prev)]
     try: data['stk'] = _stock_view(mon['y0'], asof[:10] or month + '-01', shops)
