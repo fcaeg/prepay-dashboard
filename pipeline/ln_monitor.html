@@ -142,6 +142,7 @@ tr.shop { cursor: pointer; } tr.shop:hover td { background: var(--accent-soft); 
 tr.shop.sel td { background: var(--accent-soft); }
 .shopname { max-width: 280px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
 .top5 { margin: 0; padding-left: 18px; font-size: 12.5px; } .top5 li { display: flex; gap: 6px; align-items: center; } .top5 li .nm { flex: 1; max-width: none; } .top5 li b { font-weight: 600; }
+.shxh { font-size: 14px; font-weight: 600; margin: 6px 0 2px; }
 .shxt { width: 100%; border-collapse: collapse; font-size: 12.5px; } .shxt th, .shxt td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; }
 .shxt th { font-weight: 600; color: var(--muted); font-size: 12px; } .shxt td.sn { width: 18%; font-weight: 600; } .shxt td.sn small { display: block; font-weight: 400; color: var(--muted); } .shxt td.t5 { width: 42%; }
 .shxt tr.gh td { background: var(--bg, #f6f6f3); font-weight: 600; color: var(--muted); } .shxt tr.sel td { background: rgba(0,0,0,.03); }
@@ -248,14 +249,13 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <div id="shGrid"></div>
     </section>
 
+    <!-- Nami 5 Dec 2026: top 5 / No Sale per shop and the sales list in one part -->
     <section class="card">
-      <h2>ขายดี 5 อันดับ · พนักงาน No Sale รายสาขา</h2>
+      <h2>รายการขาย · ขายดี 5 อันดับ · พนักงาน No Sale</h2>
+      <h3 class="shxh">ขายดี 5 อันดับ · No Sale รายสาขา</h3>
       <p class="sub" id="shxSub"></p>
       <div id="shxTbl"></div>
-    </section>
-
-    <section class="card">
-      <h2>รายการขาย Postpay · Device · GIA · True Online</h2>
+      <h3 class="shxh" style="margin-top:18px">รายการขาย Postpay · Device · GIA · True Online</h3>
       <p class="sub" id="slSub"></p>
       <div class="tools"><div class="seg" id="fSl"><button data-v="" class="on">ทั้งหมด</button><button data-v="P">Postpay</button><button data-v="D">Device</button><button data-v="G">GIA</button><button data-v="T">True Online</button><button data-v="R">Prepay</button></div>
         <input type="search" id="slQ" placeholder="ค้นหา รุ่น / แพ็กเกจ / พนักงาน"></div>
