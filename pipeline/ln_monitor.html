@@ -409,8 +409,8 @@ const kDay = k => kDate(k).getUTCDate();
 const kLab = k => { const d = kDate(k); return `${d.getUTCDate()} ${TH[d.getUTCMonth()]}`; };
 const dim = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
 const mLab = m => { const [y, mo] = m.split('-').map(Number); return TH[mo - 1] + ' ' + String(y + 543).slice(2); };
-const LAST = (() => { const [d] = (DATA.asof || '').split(' '); const [y, m, dd] = d.split('-').map(Number); return dateK(y, m, dd); })();
-const FIRST = Math.min(...DATA.ds.map(r => r[2]));
+let LAST = (() => { const [d] = (DATA.asof || '').split(' '); const [y, m, dd] = d.split('-').map(Number); return dateK(y, m, dd); })();
+const TSM_LAST = LAST, FIRST = Math.min(...DATA.ds.map(r => r[2]));
 const OFF = 40;   // array offset so k down to -39 fits
 
 // ---------- actuals: A[p][shop] = Float64Array pairs (q at 2i, n at 2i+1) indexed by k + OFF
@@ -486,12 +486,15 @@ const selShops = () => DATA.shops.filter(s => (!S.type || s.type === S.type) && 
 const typeOrder = t => { const i = TYPES.indexOf(t); return i < 0 ? 9 : i; };
 const SHOPS = [...DATA.shops].sort((a, b) => typeOrder(a.type) - typeOrder(b.type) || a.name.localeCompare(b.name));
 const shopName = c => short((DATA.shops.find(s => s.c === c) || {}).name || c);
+function fillDays() {
+  const ks = range(Math.max(LAST - 120, FIRST), LAST).reverse();
+  $('fDay').innerHTML = ks.map(k => `<option value="${k}">${DOW[kDate(k).getUTCDay()]} ${kLab(k)} ${String(kDate(k).getUTCFullYear() + 543).slice(2)}${k === LAST ? ' (ล่าสุด)' : ''}${k > TSM_LAST ? ' · Postpay/TOL สด' : ''}</option>`).join('');
+}
 function initFilters() {
   const types = TYPES.filter(t => SHOPS.some(s => s.type === t)).concat([...new Set(SHOPS.map(s => s.type))].filter(t => !TYPES.includes(t)));
   $('fType').innerHTML = '<option value="">ทุกประเภท</option>' + types.map(t => `<option ${t === S.type ? 'selected' : ''}>${esc(t)}</option>`).join('');
   fillShops();
-  const ks = range(Math.max(LAST - 120, FIRST), LAST).reverse();
-  $('fDay').innerHTML = ks.map(k => `<option value="${k}">${DOW[kDate(k).getUTCDay()]} ${kLab(k)} ${String(kDate(k).getUTCFullYear() + 543).slice(2)}${k === LAST ? ' (ล่าสุด)' : ''}</option>`).join('');
+  fillDays();
   S.k = LAST; $('fDay').value = LAST;
   $('fHm').innerHTML = PK.map(p => `<button data-v="${p}">${PR[p].name}</button>`).join('');
   for (const [id, key, num] of [['fPer', 'per'], ['fMet', 'met', 1], ['fSplit', 'split'], ['fRoll', 'roll'], ['fHm', 'hm'], ['fSl', 'sl'], ['tabs', 'tab'], ['fSkP', 'skP'], ['fSkS', 'skS'], ['fCv', 'cv']]) {
@@ -894,12 +897,15 @@ function notes() {
   const miss = PK.filter(p => !Object.values(tg).some(t => t[p])); if (miss.length) n.push(`ยังไม่มีเป้า ${miss.map(p => PR[p].name).join(', ')} ของเดือน ${mLab(m)}`);
   if (S.split === 'w' && !splitFor(m)) n.push('ยังไม่มีสัดส่วนเป้า 8779 — ใช้ Flat Rate แทน');
   if (S.per === 'ytd') { const ms = Object.keys(DATA.tgm || {}).sort(); n.push(`YTD: %ACH คิดเฉพาะวันที่มีเป้า (เป้ามีตั้งแต่ ${ms.length ? mLab(ms[0]) : '—'} · Device/Postpay/True Online ตั้งแต่ ${mLab(Object.keys(DATA.tgm).sort().find(x => Object.values(DATA.tgm[x]).some(t => t.D)) || m)}) · ยอดรวมนับทุกวันที่มีข้อมูล`); }
+  if (S.k > TSM_LAST) n.push(`${kLab(S.k)}: Postpay / True Online สดจากฟอร์ม · Device / GIA / Prepay ยังไม่มี (ไฟล์ TSM ล่าสุดถึง ${kLab(TSM_LAST)}) จะเข้าเมื่อไฟล์ถัดไปมาถึง`);
   if (S.tab === 'staff' && S.per === 'ytd') n.push('รายพนักงาน YTD นับเฉพาะเดือนที่มีข้อมูลรายพนักงาน (3 เดือนล่าสุด)');
   $('notes').innerHTML = n.map(x => `<div class="note">${esc(x)}</div>`).join('');
 }
 function header() {
   const a = DATA.asof; if (a) { const [d, t] = a.split(' '); const [y, m, dd] = d.split('-').map(Number); $('asof').textContent = `ข้อมูลขายล่าสุด ${dd} ${TH[m - 1]} ${y + 543} ${t} น.`; }
   const f = DATA.forms_fetched || DATA.forms_asof; if (f) { const [d, t] = f.split(' '); const [, m, dd] = d.split('-').map(Number); $('fasof').textContent = `Postpay/True Online รอบ ${dd} ${TH[m - 1]} ${t} น.`; }
+  if (typeof LF !== 'undefined' && LF.at) { const T = bkk(); $('fasof').textContent = `Postpay/True Online สดทุก 3 นาที · ล่าสุด ${T.d} ${TH[T.m - 1]} ${LF.at} น.`; }
+  else if (typeof LF !== 'undefined' && LF.err) $('fasof').textContent += ` (ดึงสดไม่ได้: ${LF.err})`;
   $('nShops').textContent = `· ${DATA.shops.length} สาขา`;
   $('foot').innerHTML = `ที่มา: Device / GIA / Prepay = ไฟล์ daily_sales (TSM) ใน Google Drive ดึงอัตโนมัติทุก 15 นาที · Postpay / True Online = ฟอร์ม POSTPAID 101 By Shop / Register True Online By Shop (นับเฉพาะปิดการขายได้ เบอร์ซ้ำนับครั้งเดียว; เดือนก่อนมีฟอร์มใช้ Rawdata ของ HQ) · True Online นับจำนวน Register<br>
     เป้ารายวัน: <b>8779</b> = แบ่งเดือนเป็น 4 ช่วง 8-7-7-9 วัน (เดือน 30 วัน = 8778, 28 วัน = 8776) แต่ละช่วงได้สัดส่วนเป้าตามไฟล์ Summary 877X (ค่าเฉลี่ย 3 เดือน แยกสินค้า) แล้วเฉลี่ยเท่ากันทุกวันในช่วง · <b>Flat Rate</b> = เป้าเดือน ÷ จำนวนวัน<br>
@@ -1125,6 +1131,84 @@ function btTips() {
   $('war').querySelectorAll('[data-bt]').forEach(el => { const [k, ri, i] = el.dataset.bt.split('|'), u = k === 'post' ? 'บาท' : 'ราย', r = M[k].rows[+ri];
     el.onmousemove = e => showTip(e, i === 't' ? btTodayRemark(r, M[k], k, u) : btRemark(r, +i, M[k], u)); el.onmouseleave = hideTip; });
 }
+// ---------- Postpay / True Online live from the form responses (Nami 5 Dec 2026: every 3 minutes, like the Battle section)
+// The page re-reads the Lower North rows of both response sheets (gviz query by shop code) and rebuilds this month's P / T data the same way
+// as forms.py + ln.py (closed sales only, a number closed twice in the month counts once). Other months and Device / GIA / Prepay stay as built.
+const LF = { at: '', err: '', n: 0 };
+const lfTs = v => {   // '1/12/2026, 8:51:02' | '1/12/2026 8:51:02' | '2026-12-01 08:51:02' -> 'YYYY-MM-DD HH:MM:SS'
+  v = String(v || '').trim(); let m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const p = n => String(n).padStart(2, '0');
+  if (m) { let y = +m[3]; if (y > 2400) y -= 543; return `${y}-${p(m[2])}-${p(m[1])} ${p(m[4])}:${m[5]}:${p(m[6] || 0)}`; }
+  m = v.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  return m ? `${m[1]}-${m[2]}-${m[3]} ${p(m[4])}:${m[5]}:${p(m[6] || 0)}` : null;
+};
+function lfParse(rows, kind, codes) {   // = forms.parse
+  if (!rows.length) return [];
+  const head = rows[0].map(h => String(h).trim()), col = (n, d) => { const i = head.indexOf(n); return i < 0 ? d : i; };
+  const iww = col('Shop Code WW', 16), icomp = col('Register Complete', 17), irev = col('Revenue', 18), g = (r, i) => String(r[i] ?? '').trim();
+  const out = [], seen = new Set();
+  for (const r of rows.slice(1)) {
+    let ts = lfTs(g(r, 0)); if (!ts) continue;
+    const dd = numv(g(r, 14)), mm = numv(g(r, 15));   // the sheet's own Date / Month columns settle d/m vs m/d
+    if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) ts = `${ts.slice(0, 4)}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}${ts.slice(10)}`;
+    let shop = (g(r, iww) || g(r, 2)).split(' ')[0].replace(/\.0$/, ''); if (!codes.has(shop)) shop = g(r, 2).split(' ')[0]; if (!codes.has(shop)) continue;
+    const res = g(r, 5), comp = g(r, icomp), closed = numv(comp) === 1 || (comp === '' && res.startsWith('ปิดการขายได้')) ? 1 : 0;
+    let ptype = '', rev = 0, reason = '', extra = '';
+    if (kind === 'P') { ptype = closed ? g(r, 7) : (g(r, 9) || g(r, 7)); rev = closed ? (numv(g(r, irev)) || numv(g(r, 12)) || numv(g(r, 8)) || 0) : 0;
+      reason = closed ? '' : [g(r, 10), g(r, 11)].filter(Boolean).join(' – '); extra = g(r, 13); }
+    else { reason = closed ? '' : [g(r, 9), g(r, 10)].filter(Boolean).join(' – ');
+      extra = [g(r, 7) && 'Register ' + g(r, 7), g(r, 8) && 'ติดตั้ง ' + g(r, 8), g(r, 13) && 'คู่แข่ง ' + g(r, 13)].filter(Boolean).join(' · '); }
+    const o = { kind, ts, shop, emp: g(r, 3), channel: g(r, 4), closed, phone: g(r, 6).replace(/[- ]/g, '').replace(/\.0$/, ''), ptype, rev, reason, extra };
+    const key = [kind, ts, shop, o.emp, o.phone, closed].join('|'); if (seen.has(key)) continue; seen.add(key); out.push(o);
+  }
+  out.sort((a, b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0);
+  const done = new Set();
+  for (const o of out) { o.dup = 0; if (o.closed && o.phone) { const k = o.kind + '|' + o.ts.slice(0, 7) + '|' + o.phone; if (done.has(k)) o.dup = 1; else done.add(k); } }
+  return out;
+}
+function lfApply(fo, month) {   // replace this month's Postpay / True Online in DATA.ds / ss / tl / fc / m1 and the actual arrays
+  const [y, mo] = month.split('-').map(Number), k0 = dateK(y, mo, 1), k1 = k0 + dim(month) - 1, inM = k => k >= k0 && k <= k1, PT = p => p === 'P' || p === 'T';
+  for (const o of fo) { o.day = +o.ts.slice(8, 10); o.k = k0 + o.day - 1; o.tm = o.ts.slice(11, 16); o.hour = +o.ts.slice(11, 13); o.q = o.closed && !o.dup ? 1 : 0; o.n = o.q ? o.rev : 0; }
+  const sold = fo.filter(o => o.q > 0), agg = (rows, key) => { const m = new Map(); for (const o of rows) { const kk = key(o), x = m.get(kk.join('\u0001')) || [...kk, 0, 0]; x[x.length - 2] += o.q; x[x.length - 1] += o.n; m.set(kk.join('\u0001'), x); } return [...m.values()]; };
+  DATA.ds = DATA.ds.filter(r => !(PT(r[0]) && inM(r[2]))).concat(agg(sold, o => [o.kind, o.shop, o.k]));
+  DATA.ss = DATA.ss.filter(r => !(PT(r[0]) && inM(r[3]))).concat(agg(sold.filter(o => o.emp), o => [o.kind, o.shop, o.emp, o.k]));
+  const lab = o => o.kind === 'P' ? (o.ptype || 'Postpay') + (o.rev ? ` · แพ็กเกจ ${o.rev.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '') : 'True Online' + (o.extra ? ' · ' + o.extra : '');
+  DATA.tl = DATA.tl.filter(r => !(PT(r[2]) && inM(r[0]))).concat(sold.map(o => [o.k, o.tm, o.kind, o.shop, o.emp, lab(o), 1, o.n, o.kind === 'P' ? o.ptype : '', o.channel])).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+  DATA.fc = DATA.fc.filter(r => !(PT(r[0]) && inM(r[3]))).concat(fo.filter(o => !o.dup).map(o => [o.kind, o.shop, o.emp, o.k, o.closed, o.closed ? '' : (o.reason.split(' – ')[0].trim() || 'ไม่ระบุ')]));
+  const b = (DATA.m1 || []).find(x => x.month === month);
+  if (b) {
+    const P = sold.filter(o => o.kind === 'P'), T = sold.filter(o => o.kind === 'T'), nd = fo.filter(o => !o.dup);
+    b.post = agg(P, o => [o.shop, o.day]); b.tol = agg(T, o => [o.shop, o.day]);
+    b.spost = agg(P.filter(o => o.emp), o => [o.shop, o.emp, o.day]); b.stol = agg(T.filter(o => o.emp), o => [o.shop, o.emp, o.day]);
+    b.hours = (b.hours || []).filter(r => !PT(r[0])).concat(agg(sold, o => [o.kind, o.shop, o.day, o.hour]));
+    const fm = new Map(); for (const o of nd) { const kk = [o.kind, o.shop, o.day].join('|'), x = fm.get(kk) || [o.kind, o.shop, o.day, 0, 0]; x[3] += o.closed; x[4]++; fm.set(kk, x); } b.funnel = [...fm.values()];
+    const lm = new Map(); for (const o of fo.filter(o => !o.closed)) { const rs = o.reason.split(' – ')[0].trim() || 'ไม่ระบุ', kk = [o.kind, o.shop, o.day, rs, o.ptype].join('|'), x = lm.get(kk) || [o.kind, o.shop, o.day, rs, o.ptype, 0]; x[5]++; lm.set(kk, x); } b.lost = [...lm.values()];
+    b.pmix = agg(P.map(o => ({ ...o, ptype: o.ptype || 'ไม่ระบุ' })), o => [o.shop, o.day, o.ptype]);
+    b.flines = fo.map(o => [o.kind, o.emp, o.shop, o.day, o.tm, o.closed, o.dup, o.channel, o.ptype, o.rev, o.reason, o.extra, o.phone.length >= 4 ? o.phone.slice(-4) : '']);
+    b.slines = (b.slines || []).filter(r => !PT(r[4])).concat(sold.filter(o => o.emp).map(o => [o.emp, o.shop, o.day, o.tm, o.kind,
+      o.kind === 'P' ? 'Postpay ' + o.ptype + (o.rev ? ` · แพ็กเกจ ${o.rev.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '') : 'True Online' + (o.extra ? ' · ' + o.extra : ''), 1, o.n])).sort((a, c) => a[2] - c[2] || (a[3] < c[3] ? -1 : a[3] > c[3] ? 1 : 0));
+    b.has_forms = true; const lastD = fo.length ? Math.max(...fo.map(o => o.day)) : 0; if (lastD > b.last) b.last = lastD;
+  }
+  for (const p of ['P', 'T']) { A[p] = {}; for (const e in AS) delete AS[e][p]; }
+  for (const [p, sh, k, q, n] of DATA.ds) if (PT(p)) { const a = A[p][sh] || (A[p][sh] = new Float64Array(2 * (OFF + 400))); a[2 * (k + OFF)] += q; a[2 * (k + OFF) + 1] += n; }
+  for (const [p, sh, e, k, q, n] of DATA.ss) if (PT(p)) { const o = AS[e] || (AS[e] = {}); const a = o[p] || (o[p] = new Float64Array(2 * (OFF + 400))); a[2 * (k + OFF)] += q; a[2 * (k + OFF) + 1] += n; }
+  // today: the day selector reaches the latest day with form entries (Device / GIA / Prepay of that day wait for the next TSM file)
+  const lastK = fo.length ? Math.max(...fo.map(o => o.k)) : 0;
+  if (lastK > LAST) { const follow = S.k === LAST; LAST = lastK; fillDays(); if (follow) S.k = LAST; $('fDay').value = S.k; }
+}
+async function lfLive() {
+  const T = bkk(), month = T.ym, B = DATA.battle, codes = new Set(DATA.shops.map(s => s.c));
+  const src = { P: B && B.post && B.post.live, T: B && B.tol && B.tol.live };
+  if (!src.P || !src.T || !src.P.fgid || !src.T.fgid) return;
+  try {
+    const where = [...codes].map(c => `C starts with '${c}'`).join(' or '), fo = [];
+    for (const k of ['P', 'T']) fo.push(...lfParse(await gviz(src[k].id, src[k].fgid, `headers=1&tq=${encodeURIComponent('select * where ' + where)}`), k, codes));
+    const cur = fo.filter(o => o.ts.slice(0, 7) === month), b = (DATA.m1 || []).find(x => x.month === month), built = b ? (b.flines || []).length : 0;
+    if (cur.length < built * 0.9) throw new Error(`ได้ ${cur.length} แถว น้อยกว่าที่มีอยู่ ${built}`);   // a short read never replaces the built data
+    lfApply(cur, month); LF.at = T.hm; LF.err = ''; LF.n = cur.length;
+  } catch (e) { LF.err = String(e.message || e); }
+  header(); if (S.tab !== 'war' && S.tab !== 'stock') render();
+}
 function warTab() {
   const W = DATA.war, codes = new Set(selShops().map(s => s.c)), items = (W && W.items) || [];
   $('warSub').textContent = `กระดาน Focus ของ Lower North · ยอด Battle นับถึงวันที่ ${kLab(S.k)} ตามสาขาที่เลือก` + (W ? ` · ไฟล์ ${W.file} อัปเดต ${W.asof} น.` : '');
@@ -1323,7 +1407,7 @@ function mpStaff() {
 }
 
 header(); initFilters(); render();
-btLive(); setInterval(() => { if (!document.hidden) btLive(); }, 180000);   // Battle หลัก: live from the sheets every 3 minutes
+const live3 = () => { btLive(); lfLive(); }; live3(); setInterval(() => { if (!document.hidden) live3(); }, 180000);   // Battle หลัก + Postpay / True Online: live from the sheets every 3 minutes
 $('xtQ').addEventListener('input', () => { if (S.tab === 'xt') xtTab(); });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.tab === 'ov' && S.per === 'today') timeline(); if (S.tab === 'prod') mpDaily(); }, 150); });
 
