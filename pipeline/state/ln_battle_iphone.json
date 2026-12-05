@@ -1,0 +1,25 @@
+{
+ "title": "Game Plan Battle iPhone",
+ "start": "2026-12-05",
+ "end": "2026-12-07",
+ "ww_min": 650,
+ "voucher": 100,
+ "rule": "นับ iPhone ทุกรุ่น · เงื่อนไข 1) iPhone ทั้ง WW ต้องขายมากกว่า 650 เครื่อง/วัน 2) ถ้า WW ผ่าน Area ที่ขายเกินเป้ารับ Voucher 100 บาทต่อเครื่องที่เกินเป้า",
+ "targets": {
+  "BMA I (North West)": 88,
+  "BMA II (South West)": 61,
+  "BMA III (North East)": 74,
+  "BMA IV (South East)": 78,
+  "BMA V (Central)": 68,
+  "Central": 24,
+  "Central Northeast": 16,
+  "East": 51,
+  "Lower North": 12,
+  "Lower Northeast": 29,
+  "Lower South": 16,
+  "Upper North": 33,
+  "Upper Northeast": 29,
+  "Upper South": 39,
+  "West": 33
+ }
+}

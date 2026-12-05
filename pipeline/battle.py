@@ -1,0 +1,211 @@
+"""War Room main battles for the Lower North page (Nami 5 Dec 2026) -> state/ln_battle.json, shown in the War Room tab (/ln/).
+
+  Postpay  ranking from HQ's sheet "POSTPAID 101 By Shop (การตอบกลับ)" tab "8 DAY": area table, sorted by %ACH WEEK (ACTUAL Week / TARGET WEEK).
+  TOL      ranking from "Register True Online By Shop (การตอบกลับ)" tab "Dashbroad 8day Ranking": area table, sorted by RANK Battle
+           (%Actual of the battle days, Actual Battle / TARGET Battle).
+  Movement each area's rank after every day of the period, from the sheet's daily columns: cumulative actual / (TARGET / DAY x days).
+           Period = the days whose sum is the sheet's ACTUAL Week (Postpay) / Actual Battle (TOL), found from the daily columns.
+  Remark   what moved the rank, from the same file's form responses ("การตอบแบบฟอร์ม 1", all areas): per area and day the sales logged
+           as closed / not closed, the main reason for not closing and the shop that logged the most closed sales.
+Read in pipeline/forms.py (every 30 minutes, same service account and CSV export as the form responses). The tabs are found by gid
+(state/ln_forms.json keys post.rank_gid / tol.rank_gid, defaults below); edit there when HQ starts a new sheet.
+
+  iPhone   Game Plan Battle: iPhone units (any model) per area of the whole WW (all WW shops of shop_master.csv) from the daily_sales
+           files (add_sales, called from update.py) -> state/war_iphone_<YYYY-MM>.csv.gz (day, area, q). Targets per area per day,
+           period and rules in state/ln_battle_iphone.json (Nami's image, 5-7 Dec 2026: WW > 650 units/day, an area over its target
+           gets a 100-baht voucher per unit over the target).
+"""
+import datetime, json, os, re
+from collections import Counter, defaultdict
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__)); ST = os.path.join(HERE, 'state')
+RANK_GID = {'post': 457438411, 'tol': 885407646}
+FMT = '%m/%d/%Y %I:%M:%S %p'
+IPHONE_CFG = {'title': 'Game Plan Battle iPhone', 'start': '2026-12-05', 'end': '2026-12-07', 'ww_min': 650, 'voucher': 100,
+              'rule': 'นับ iPhone ทุกรุ่น · เงื่อนไข 1) iPhone ทั้ง WW ต้องขายมากกว่า 650 เครื่อง/วัน 2) ถ้า WW ผ่าน Area ที่ขายเกินเป้ารับ Voucher 100 บาทต่อเครื่องที่เกินเป้า',
+              'targets': {'BMA I (North West)': 88, 'BMA II (South West)': 61, 'BMA III (North East)': 74, 'BMA IV (South East)': 78, 'BMA V (Central)': 68,
+                          'Central': 24, 'Central Northeast': 16, 'East': 51, 'Lower North': 12, 'Lower Northeast': 29, 'Lower South': 16,
+                          'Upper North': 33, 'Upper Northeast': 29, 'Upper South': 39, 'West': 33}}
+
+def _p(n): return os.path.join(ST, n)
+def akey(a):
+    """'UPC - Lower North' / 'Lower North' / 'BMA I - North West' / 'BMA I (North West)' -> one key"""
+    a = re.sub(r'^UPC\s*-\s*', '', str(a).strip(), flags=re.I)
+    return re.sub(r'[^0-9A-Z]+', '', a.upper())
+def _num(v):
+    s = str(v).replace(',', '').replace('%', '').strip()
+    try: return float(s)
+    except ValueError: return None
+def _h(v): return re.sub(r'\s+', ' ', str(v)).strip().upper()
+
+# ---------- ranking tabs
+def parse_rank(rows):
+    """area table of the '8 DAY' / 'Dashbroad 8day Ranking' tab -> {areas: [...], days: [day numbers], ...}"""
+    hi = next(i for i, r in enumerate(rows) if len(r) > 5 and _h(r[0]) == 'RANK' and _h(r[1]) == 'AREA')
+    h = [_h(x) for x in rows[hi]]
+    def col(pref, start=0):
+        return next((j for j in range(start, len(h)) if h[j].startswith(pref)), None)
+    i_tpd, i_tw = col('TARGET / DAY'), col('TARGET WEEK') or col('TARGET  WEEK')
+    i_ach = col('%ACH TO'); i_aw = col('ACTUAL WEEK'); i_paw = col('%ACH WEEK'); i_tb = col('TARGET BATTLE')
+    i_ab = col('ACTUAL BATTLE', i_tb or 0); i_pb = col('%ACTUAL', i_ab or 0); i_rb = col('RANK BATTLE', i_tb or 0); i_rw = col('RANK WEEK')
+    dcols = []
+    for j in range((i_tw or i_tpd) + 1, i_ach):
+        m = re.search(r'(\d+)$', h[j])
+        if m: dcols.append((j, int(m.group(1))))
+    first = next(k for k, (_, d) in enumerate(dcols) if d == 1)   # columns before day 1 belong to the previous period
+    dcols = dcols[first:]
+    g = lambda r, j: (r[j] if j is not None and j < len(r) else '')
+    areas = []
+    for r in rows[hi + 1:]:
+        if len(r) < 6 or _h(r[5]) in ('', 'TOTAL'):
+            if len(r) > 5 and _h(r[5]) == 'TOTAL': break
+            continue
+        areas.append({'area': str(r[5]).strip(), 'tpd': _num(g(r, i_tpd)) or 0, 'tw': _num(g(r, i_tw)), 'v': [_num(g(r, j)) or 0 for j, _ in dcols],
+                      'aw': _num(g(r, i_aw)), 'paw': _num(g(r, i_paw)), 'rw': _num(g(r, i_rw)), 'tb': _num(g(r, i_tb)), 'ab': _num(g(r, i_ab)),
+                      'pb': _num(g(r, i_pb)), 'rb': _num(g(r, i_rb))})
+    return {'areas': areas, 'days': [d for _, d in dcols]}
+
+def _window(areas, n, key, length=None):
+    """(start, end) indexes of the days whose sum per area is the sheet's total `key` (ACTUAL Week / Actual Battle)"""
+    tot = [sum(a['v'][i] for a in areas) for i in range(n)]
+    last = max([i for i in range(n) if tot[i]] or [0])
+    best, bs = -1, (0, last)
+    for e in range(last, -1, -1):
+        for s in range(e, -1, -1):
+            if length and e - s + 1 != length: continue
+            ok = sum(1 for a in areas if a.get(key) is not None and abs(sum(a['v'][s:e + 1]) - a[key]) <= max(1, abs(a[key]) * .001))
+            if ok > best: best, bs = ok, (s, e)
+        if not length and best > 0: break   # week: ends on the last day with sales
+    return bs
+
+def movement(t, kind):
+    areas, days = t['areas'], t['days']; n = len(days)
+    if kind == 'post':
+        s, e = _window(areas, n, 'aw')
+        for a in areas: a['ach'] = a['paw'] / 100 if a['paw'] is not None else None
+        order = sorted(areas, key=lambda a: (-(a['ach'] or 0), a['rw'] or 99))
+        for a in areas: a['td'] = a['tpd']
+    else:
+        L = None
+        tpd = [a for a in areas if a['tpd'] and a['tb']]
+        if tpd: L = Counter(round(a['tb'] / a['tpd']) for a in tpd).most_common(1)[0][0]
+        s, e = _window(areas, n, 'ab', L)
+        for a in areas: a['ach'] = a['pb'] / 100 if a['pb'] is not None else None
+        order = sorted(areas, key=lambda a: (a['rb'] if a['rb'] else 99, -(a['ach'] or 0)))
+        for a in areas: a['td'] = a['tb'] / (e - s + 1) if a['tb'] else a['tpd']   # the battle target can differ from TARGET / DAY x days
+    ranks = []
+    for d in range(s, e + 1):
+        cum = {a['area']: (sum(a['v'][s:d + 1]) / (a['td'] * (d - s + 1)) if a['td'] else 0) for a in areas}
+        o = sorted(areas, key=lambda a: -cum[a['area']])
+        if d == e:   # the last day is the sheet's own ranking (its Actual can differ a little from the daily columns)
+            o = order; cum = {a['area']: a['ach'] if a['ach'] is not None else cum[a['area']] for a in areas}
+        ranks.append({a['area']: (i + 1, round(cum[a['area']], 4), a['v'][d]) for i, a in enumerate(o)})
+    out = []
+    for i, a in enumerate(order):
+        out.append({'area': a['area'], 'rank': i + 1, 'tpd': round(a['td'], 1), 'target': (a['tw'] if kind == 'post' else a['tb']),
+                    'actual': (a['aw'] if kind == 'post' else a['ab']), 'ach': a['ach'],
+                    'mv': [[r[a['area']][0], r[a['area']][1], r[a['area']][2]] for r in ranks]})
+    return {'days': days[s:e + 1], 'rows': out}
+
+# ---------- remarks from the form responses
+def remarks(rows, kind):
+    """form rows (all areas) -> {areakey: {day: [closed, lost, top reason, reason count, top shop, its closed]}}"""
+    if not rows: return {}
+    import forms
+    head = [str(x).strip() for x in rows[0]]
+    icomp = head.index('Register Complete') if 'Register Complete' in head else 17
+    agg = defaultdict(lambda: {'c': 0, 'l': 0, 'r': Counter(), 's': Counter(), 'ph': set()})
+    for r in rows[1:]:
+        ts = forms._ts(forms._g(r, 0))
+        if not ts: continue
+        a = akey(forms._g(r, 1)); day = int(ts[8:10]); o = agg[(a, ts[:7], day)]
+        res = forms._g(r, 5); comp = forms._g(r, icomp)
+        closed = comp == '1' or (comp == '' and res.startswith('ปิดการขายได้'))
+        if closed:
+            ph = forms._g(r, 6).replace('-', '').replace(' ', '')
+            if ph and ph in o['ph']: continue
+            o['ph'].add(ph); o['c'] += 1
+            shop = re.sub(r'^\d+\s*', '', forms._g(r, 2)).replace('True Shop ', '').strip()
+            if shop: o['s'][shop] += 1
+        else:
+            o['l'] += 1
+            why = re.sub(r'\s+', ' ', forms._g(r, 10 if kind == 'post' else 9)).strip()
+            if why: o['r'][why[:60]] += 1
+    month = max(k[1] for k in agg) if agg else ''
+    out = defaultdict(dict)
+    for (a, m, d), o in agg.items():
+        if m != month: continue
+        r = o['r'].most_common(1); s = o['s'].most_common(1)
+        out[a][d] = [o['c'], o['l'], r[0][0] if r else '', r[0][1] if r else 0, s[0][0] if s else '', s[0][1] if s else 0]
+    return dict(out)
+
+def update(s, c, form_rows):
+    """called from forms.py with its session, config and the fetched form rows {'post': rows, 'tol': rows}; True when ln_battle.json changed"""
+    from forms import fetch_any
+    fp = _p('ln_battle.json'); old = json.load(open(fp, encoding='utf-8')) if os.path.exists(fp) else {}
+    out = {k: v for k, v in old.items() if k in ('post', 'tol')}
+    for k in ('post', 'tol'):
+        try:
+            rows = fetch_any(s, c[k]['id'], c[k].get('rank_gid', RANK_GID[k]))
+            b = movement(parse_rank(rows), k)
+            rm = remarks(form_rows.get(k), k)
+            for r in b['rows']: r['rm'] = {str(d): v for d, v in rm.get(akey(r['area']), {}).items() if d in b['days']}
+            b['name'] = c[k].get('name', ''); out[k] = b
+            print(f"battle {k}: {len(b['rows'])} areas · days {b['days'][:1]}..{b['days'][-1:]} · #1 {b['rows'][0]['area'] if b['rows'] else '-'}")
+        except Exception as e: print(f'battle {k}: WARNING', repr(e)[:300])
+    if out == {k: v for k, v in old.items() if k in ('post', 'tol')}: return False
+    out['asof'] = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)).strftime('%Y-%m-%d %H:%M'); out['month'] = out['asof'][:7]
+    json.dump(out, open(fp, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    return True
+
+# ---------- iPhone (daily_sales, whole WW)
+def is_iphone(desc):
+    p = [x.strip().upper() for x in str(desc).split(',')]
+    return 'FOC' not in p and p[0] == 'H/S' and any('IPHONE' in x for x in p[1:3])
+
+def _areas():
+    m = pd.read_csv(_p('shop_master.csv'), dtype=str).fillna('')
+    m = m[m.WW_FLAG.str.strip() == 'WW']
+    return dict(zip(m.SHOP_CODE.str.strip(), m.AREA.str.strip()))
+
+def add_sales(raw):
+    """daily_sales file -> war_iphone_<month>.csv.gz (day, area, q) for the file's main days (>= 100 rows), newer file wins (meta war_iphone_asof)"""
+    if 'DESCRIPTION' not in raw: return
+    bd = pd.to_datetime(raw.BILL_DATE, format=FMT, errors='coerce'); day = bd.dt.strftime('%Y-%m-%d')
+    cnt = day.value_counts(); main = {d for d, x in cnt.items() if x >= 100}
+    mfp = _p('meta.json'); meta = json.load(open(mfp)) if os.path.exists(mfp) else {}; asof = meta.get('war_iphone_asof', {})
+    f_asof = {d: bd[day == d].max().strftime('%Y-%m-%d %H:%M:%S') for d in main}
+    replace = {d for d in main if f_asof[d] >= asof.get(d, '')}
+    if not replace: return
+    ar = _areas(); shop = raw.SHOP_CODE.astype(str).str.strip()
+    v = raw[day.isin(replace) & shop.isin(ar) & raw.DESCRIPTION.map(is_iphone)].copy()
+    v['day'] = day[v.index]; v['area'] = shop[v.index].map(ar); v['q'] = pd.to_numeric(v.QTY, errors='coerce').fillna(0)
+    agg = v.groupby(['day', 'area'], as_index=False).q.sum()
+    for m in sorted({d[:7] for d in replace}):
+        fp = _p(f'war_iphone_{m}.csv.gz'); days = {d for d in replace if d[:7] == m}
+        old = pd.read_csv(fp, dtype={'day': str, 'area': str}) if os.path.exists(fp) else None
+        part = agg[agg.day.isin(days)]
+        out = pd.concat([old[~old.day.isin(days)], part]) if old is not None else part
+        out.sort_values(['day', 'area']).to_csv(fp, index=False, compression='gzip')
+    meta = json.load(open(mfp)) if os.path.exists(mfp) else {}
+    meta['war_iphone_asof'] = {**meta.get('war_iphone_asof', {}), **{d: f_asof[d] for d in replace}}
+    json.dump(meta, open(mfp, 'w'), indent=1)
+    print(f'battle: iPhone WW days {sorted(replace)} · {int(v.q.sum())} units')
+
+def iphone():
+    """the iPhone battle for the page: cfg + per area per day units of the battle period"""
+    fp = _p('ln_battle_iphone.json')
+    if not os.path.exists(fp): json.dump(IPHONE_CFG, open(fp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    cfg = json.load(open(fp, encoding='utf-8'))
+    d0, d1 = cfg['start'], cfg['end']; months = sorted({d0[:7], d1[:7]}); parts = []
+    for m in months:
+        f = _p(f'war_iphone_{m}.csv.gz')
+        if os.path.exists(f): parts.append(pd.read_csv(f, dtype={'day': str, 'area': str}))
+    act = {}
+    if parts:
+        x = pd.concat(parts); x = x[(x.day >= d0) & (x.day <= d1)]
+        for r in x.itertuples(): act.setdefault(r.area, {})[r.day] = act.get(r.area, {}).get(r.day, 0) + int(r.q)
+    meta = json.load(open(_p('meta.json'))) if os.path.exists(_p('meta.json')) else {}
+    asof = max([v for d, v in meta.get('war_iphone_asof', {}).items() if d0 <= d <= d1] or [''])
+    return {**cfg, 'act': act, 'asof': asof[:16]}

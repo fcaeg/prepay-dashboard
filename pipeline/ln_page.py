@@ -10,7 +10,7 @@ def main():
     fp = os.path.join(HERE, 'out', 'ln_data.json')
     if not os.path.exists(fp): print('ln page: no data'); return
     full = json.load(open(fp, encoding='utf-8'))
-    new_keys = ('y0', 'ds', 'ss', 'tgm', 'itg', 'tl', 'split', 'psrc', 'stk', 'fc', 'war', 'm1', 'mp', 'mp_asof', 'mp_hide', 'xt')
+    new_keys = ('y0', 'ds', 'ss', 'tgm', 'itg', 'tl', 'split', 'psrc', 'stk', 'fc', 'war', 'm1', 'mp', 'mp_asof', 'mp_hide', 'xt', 'battle')
     common = {k: full[k] for k in ('asof', 'forms_asof', 'forms_fetched', 'names', 'shops') if k in full}
     pages = [('ln_monitor.html', 'ln', {**common, **{k: full[k] for k in new_keys}})]
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)

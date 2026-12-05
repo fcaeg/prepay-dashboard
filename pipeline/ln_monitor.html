@@ -143,6 +143,15 @@ tr.shop.sel td { background: var(--accent-soft); }
 .shopname { max-width: 280px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
 .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
 .wcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); }
+.bgrid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.btbl td, .btbl th { padding: 5px 6px; }
+.btbl tr.me td { background: var(--accent-soft); font-weight: 600; }
+.mv { display: inline-flex; gap: 3px; align-items: center; }
+.mv b { display: inline-block; min-width: 22px; padding: 1px 4px; border-radius: 5px; background: var(--soft); font-size: 11.5px; font-weight: 600; text-align: center; cursor: default; }
+.mv b.up { background: var(--ok-soft); } .mv b.down { background: var(--bad-soft); }
+.rmk { white-space: normal; text-align: left !important; font-size: 12px; color: var(--muted); min-width: 320px; max-width: 640px; }
+.rmk b { color: var(--fg); font-weight: 600; }
+.bhead { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
 .wcard h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: flex-start; }
 .wcard h3 .pill { margin-left: auto; }
 .wmeta { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
@@ -966,10 +975,64 @@ function warSuggest(codes) {   // no War Room file yet: best-selling Device mode
   for (const r of DATA.tl) if (r[2] === 'D' && r[0] >= k0 && r[0] <= S.k && codes.has(r[3])) { const o = g[r[5]] = g[r[5]] || { q: 0, n: 0 }; o.q += r[6]; o.n += r[7]; }
   return Object.entries(g).sort((a, b) => b[1].q - a[1].q || b[1].n - a[1].n).slice(0, 6).map(([m]) => ({ board: 'Battle', title: m, prod: 'D', match: m, start: '', end: '', target: null, actual: null, unit: '', shops: [], owner: '', status: '', note: '' }));
 }
+// ---------- Battle หลัก (Nami 5 Dec 2026): Postpay / TOL area ranking from HQ's sheets + movement per day + remarks from the form responses,
+// iPhone Game Plan battle (WW units per area vs target per day). DATA.battle from battle.py
+const BT_ME = a => /lower\s*north$/i.test(String(a).replace(/[^a-z ]/gi, ' ').trim());
+const dLab = (m, d) => `${d} ${TH[+m.slice(5, 7) - 1]}`;
+function btRemark(r, i, days, m, unit) {   // what happened on day i (rank change + sheet's day result + form responses)
+  const mv = r.mv[i], prev = i ? r.mv[i - 1][0] : null, d = days[i], f = (r.rm || {})[d];
+  const ch = prev == null ? '' : prev > mv[0] ? `<span class="up">▲${prev - mv[0]}</span>` : prev < mv[0] ? `<span class="down">▼${mv[0] - prev}</span>` : '=';
+  let t = `<b>${dLab(m, d)}</b> อันดับ ${mv[0]} ${ch} · ทำได้ ${unit === 'บาท' ? big(mv[2]) : fmt(mv[2])} ${unit} (${r.tpd ? pct(mv[2] / r.tpd) : '—'} ของเป้าวัน) · สะสม ${pct(mv[1])}`;
+  if (f) t += `<br>ฟอร์ม: ปิดได้ ${fmt(f[0])} · ปิดไม่ได้ ${fmt(f[1])}${f[0] + f[1] ? ` (ปิด ${pct(f[0] / (f[0] + f[1]))})` : ''}${f[2] ? ` · เหตุผลหลัก: ${esc(f[2])} (${f[3]})` : ''}${f[4] ? ` · สาขาเด่น: ${esc(f[4])} (${f[5]})` : ''}`;
+  return t;
+}
+function btRank(b, key, title, sortLab, unit) {
+  if (!b || !b.rows || !b.rows.length) return `<div class="wcard"><h3><span>${title}</span></h3><div class="empty">ยังไม่มีข้อมูลจาก Sheet (อัปเดตทุก 30 นาที)</div></div>`;
+  const m = DATA.battle.month || DATA.battle.asof.slice(0, 7), days = b.days, last = days.length - 1;
+  let h = `<div class="wcard"><h3><span>${title}</span></h3><div class="bhead"><span>${sortLab}</span><span>ช่วง ${dLab(m, days[0])} – ${dLab(m, days[last])}</span><span>Remark จาก Sheet การตอบกลับ</span></div>
+    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">เขต</th><th>เป้า</th><th>ทำได้</th><th>%ACH</th><th class="l">Movement (อันดับรายวัน)</th><th class="l">Remark ${dLab(m, days[last])}</th></tr></thead><tbody>`;
+  b.rows.forEach((r, ri) => {
+    const mv = r.mv.map((x, i) => { const p = i ? r.mv[i - 1][0] : null, c = p == null ? '' : p > x[0] ? 'up' : p < x[0] ? 'down' : '';
+      return `<b class="${c}" data-bt="${key}|${ri}|${i}">${x[0]}</b>`; }).join('<small>›</small>');
+    const f = r.mv.length >= 2 ? r.mv[last - 1][0] - r.mv[last][0] : 0;
+    h += `<tr class="${BT_ME(r.area) ? 'me' : ''}"><td>${r.rank}</td><td class="l">${esc(r.area)}</td><td>${unit === 'บาท' ? big(r.target) : fmt(r.target)}</td><td>${unit === 'บาท' ? big(r.actual) : fmt(r.actual)}</td><td>${key === 'post' && r.ach != null ? `<span class="pill ${status(r.ach / (days.length / 8))[0]}" title="ทันเป้าตามวัน ${pct(r.ach / (days.length / 8))}">${pct(r.ach)}</span>` : pill(r.ach)}</td>
+      <td class="l"><span class="mv">${mv}</span> ${f > 0 ? `<span class="up">▲${f}</span>` : f < 0 ? `<span class="down">▼${-f}</span>` : ''}</td><td class="rmk">${btRemark(r, last, days, m, unit).replace(/^<b>[^<]*<\/b> /, '')}</td></tr>`;
+  });
+  return h + '</tbody></table></div></div>';
+}
+function btIphone(c) {
+  if (!c) return '';
+  const days = []; for (let d = new Date(c.start + 'T00:00:00Z'); d <= new Date(c.end + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
+  const A = c.act || {}, areas = Object.keys(c.targets), have = days.filter(d => areas.some(a => (A[a] || {})[d]));
+  const ww = days.map(d => areas.reduce((s, a) => s + ((A[a] || {})[d] || 0), 0)), tT = areas.reduce((s, a) => s + c.targets[a], 0);
+  const pass = days.map((d, i) => have.includes(d) ? ww[i] > c.ww_min : null);
+  const rows = areas.map(a => { const v = days.map(d => (A[a] || {})[d] || 0), tot = v.reduce((x, y) => x + y, 0), tg = c.targets[a] * have.length;
+    const over = days.map((d, i) => pass[i] ? Math.max(0, v[i] - c.targets[a]) : 0), ov = over.reduce((x, y) => x + y, 0);
+    return { a, v, tot, tg, ach: tg ? tot / tg : null, ov }; }).sort((x, y) => (y.ach ?? -1) - (x.ach ?? -1) || y.tot - x.tot);
+  const dl = d => dLab(d.slice(0, 7), +d.slice(8));
+  let h = `<div class="wcard"><h3><span>📱 ${esc(c.title)}</span></h3><div class="bhead"><span>ช่วง ${dl(c.start)} – ${dl(c.end)} · เรียงตาม %ACH เทียบเป้าต่อวันตามรูป (นับ iPhone ทุกรุ่น ทุกสาขา WW)</span>${c.asof ? `<span>ยอดขายถึง ${esc(c.asof)} น.</span>` : ''}</div>
+    <div class="bhead">${days.map((d, i) => `<span>${dl(d)}: WW <b style="color:var(--fg)">${fmt(ww[i])}</b> / ${fmt(c.ww_min)} เครื่อง ${pass[i] == null ? '<span class="pill na">ยังไม่มียอด</span>' : pass[i] ? '<span class="pill ok">✓ ผ่าน</span>' : '<span class="pill bad">✕ ไม่ถึง</span>'}</span>`).join('')}</div>
+    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">Area</th><th>เป้า/วัน</th>${days.map(d => `<th>${dl(d)}</th>`).join('')}<th>รวม</th><th>%ACH</th><th>เกินเป้า</th><th>Voucher</th></tr></thead><tbody>`;
+  rows.forEach((r, i) => { h += `<tr class="${BT_ME(r.a) ? 'me' : ''}"><td>${i + 1}</td><td class="l">${esc(r.a)}</td><td>${fmt(c.targets[r.a])}</td>${r.v.map((x, j) => `<td class="${have.includes(days[j]) ? (x >= c.targets[r.a] ? 'up' : 'down') : ''}">${have.includes(days[j]) ? fmt(x) : '—'}</td>`).join('')}<td>${fmt(r.tot)}</td><td>${have.length ? pill(r.ach) : '—'}</td><td>${r.ov ? fmt(r.ov) : '—'}</td><td>${r.ov ? fmt(r.ov * c.voucher) + ' ฿' : '—'}</td></tr>`; });
+  h += `<tr class="tot"><td></td><td class="l">WW</td><td>${fmt(tT)}</td>${ww.map((x, i) => `<td>${have.includes(days[i]) ? fmt(x) : '—'}</td>`).join('')}<td>${fmt(ww.reduce((x, y) => x + y, 0))}</td><td>${have.length ? pill(ww.reduce((x, y) => x + y, 0) / (tT * have.length)) : '—'}</td><td>${fmt(rows.reduce((s, r) => s + r.ov, 0))}</td><td>${fmt(rows.reduce((s, r) => s + r.ov, 0) * c.voucher)} ฿</td></tr>`;
+  return h + `</tbody></table></div><div class="wnote">${esc(c.rule || '')} · เกินเป้า/Voucher นับเฉพาะวันที่ WW ผ่าน ${fmt(c.ww_min)} เครื่อง</div></div>`;
+}
+function battleMain() {
+  const B = DATA.battle; if (!B) return '';
+  return `<section class="card"><h2>⚔️ Battle หลัก <span style="font-weight:400;color:var(--muted);font-size:13px">ทุกเขต WW · Lower North ไฮไลต์${B.asof ? ' · Sheet อัปเดต ' + esc(B.asof) + ' น.' : ''}</span></h2><div class="bgrid">
+    ${btRank(B.post, 'post', '📶 Battle Postpay', 'Ranking ตาม %ACH รวม Week (Sheet 8 DAY · สีตามความทันเป้าของวันที่ผ่านไปจาก 8 วัน)', 'บาท')}
+    ${btRank(B.tol, 'tol', '🌐 Battle TOL', 'Ranking ตาม Rank Battle (%Actual ช่วง Battle · Sheet Dashboard 8 Day Ranking)', 'ราย')}
+    </div><div class="bgrid" style="margin-top:12px">${btIphone(B.iphone)}</div></section>`;
+}
+function btTips() {
+  const B = DATA.battle; if (!B) return;
+  $('war').querySelectorAll('b[data-bt]').forEach(el => { const [k, ri, i] = el.dataset.bt.split('|'), b = B[k];
+    el.onmousemove = e => showTip(e, btRemark(b.rows[+ri], +i, b.days, B.month || B.asof.slice(0, 7), k === 'post' ? 'บาท' : 'ราย')); el.onmouseleave = hideTip; });
+}
 function warTab() {
   const W = DATA.war, codes = new Set(selShops().map(s => s.c)), items = (W && W.items) || [];
   $('warSub').textContent = `กระดาน Focus ของ Lower North · ยอด Battle นับถึงวันที่ ${kLab(S.k)} ตามสาขาที่เลือก` + (W ? ` · ไฟล์ ${W.file} อัปเดต ${W.asof} น.` : '');
-  let h = '';
+  let h = battleMain();
   const boards = [...new Set(items.map(i => i.board))].sort((a, b) => { const i = x => { const j = WB.findIndex(w => x.toLowerCase().startsWith(w[0].toLowerCase())); return j < 0 ? 9 : j; }; return i(a) - i(b); });
   for (const b of boards) { const g = items.filter(i => i.board === b); h += `<section class="card"><h2>${wIcon(b)} ${esc(b)} <span style="font-weight:400;color:var(--muted);font-size:13px">${g.length} รายการ</span></h2><div class="wgrid">${g.map(i => warCard(i, codes)).join('')}</div></section>`; }
   if (!items.length) {
@@ -980,8 +1043,9 @@ function warTab() {
   if (!boards.some(b => /^game plan/i.test(b))) h += `<section class="card"><h2>🎯 Game Plan</h2><div class="empty">ยังไม่มี Game Plan ใส่ในไฟล์ War Room (Board = Game Plan) พร้อมผู้รับผิดชอบ สถานะ และแผน</div></section>`;
   h += `<section class="card howto"><h2>วิธีตั้งกระดาน</h2>อัปโหลดไฟล์ชื่อมีคำว่า <code>War Room</code> (.xlsx หรือ Google Sheet) เข้าโฟลเดอร์ Drive เดิม หน้าเว็บจะอัปเดตเองในรอบถัดไป ไฟล์ใหม่แทนที่ของเดิมทั้งหมด<br>
     คอลัมน์: <code>Board</code> (Battle / สินเชื่อ / Game Plan หรือชื่ออื่น) · <code>หัวข้อ</code> · <code>สินค้า</code> (Device / GIA) · <code>คำค้นรุ่น</code> (เช่น IPHONE 18 PROMAX หลายรุ่นคั่นด้วย |) · <code>เริ่ม</code> · <code>สิ้นสุด</code> · <code>เป้า</code> · <code>ยอดทำได้</code> (กรอกเองสำหรับสินเชื่อ / Game Plan) · <code>หน่วย</code> (เครื่อง / ชิ้น / บาท / ราย) · <code>สาขา</code> (รหัสสาขา คั่นด้วย , ว่าง = ทุกสาขา) · <code>ผู้รับผิดชอบ</code> · <code>สถานะ</code> · <code>หมายเหตุ</code><br>
-    Battle ที่ใส่สินค้า + คำค้นรุ่น จะนับยอดขาย Stock และสาขาที่ยังไม่ขายให้อัตโนมัติ</section>`;
-  $('war').innerHTML = h;
+    Battle ที่ใส่สินค้า + คำค้นรุ่น จะนับยอดขาย Stock และสาขาที่ยังไม่ขายให้อัตโนมัติ<br>
+    Battle หลัก: Postpay / TOL อ่านจาก Sheet ของ HQ ทุก 30 นาที · iPhone Game Plan นับจากไฟล์ daily_sales เป้าต่อวันแก้ได้ที่ <code>pipeline/state/ln_battle_iphone.json</code></section>`;
+  $('war').innerHTML = h; btTips();
 }
 
 // ---------- Target เพิ่มเติม (Nami 5 Dec 2026): Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap per shop and staff (DATA.xt from xtarget.py)
