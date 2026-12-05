@@ -150,7 +150,8 @@ def build(month, page_shops):
     if m is None: return None
     ww = set(m.shop[m.shop != '']); page = set(page_shops)
     shop_area = m[m.area != ''].groupby('shop').area.agg(lambda a: a.value_counts().index[0]).to_dict()
-    st = m[(m.sales_role == '1') & ~m.role.isin(HIDE) & (m.leave == '') & (m.shop != '') & ~m.area.str.contains('VDO|Retail Operation')]
+    st = m[(m.sales_role == '1') & ~m.role.isin(HIDE) & (m.leave == '') & (m.shop != '') & ~m.area.str.contains('VDO|Retail Operation')].copy()
+    st['role'] = st.role.str.replace(r'_OS$', '', regex=True)  # Nami 5 Dec 2026: outsource staff count in the same position (ITF_OS = ITF, RR_Sales_OS = RR_Sales)
     def scopes(shop, area):
         s = []
         if shop in page: s += [shop, 'LN']
