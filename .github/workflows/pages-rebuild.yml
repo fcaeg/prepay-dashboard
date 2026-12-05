@@ -4,7 +4,7 @@ name: Rebuild Lower North page
 on:
   push:
     branches: [main]
-    paths: ['pipeline/ln*.py', 'pipeline/ln*.html', 'pipeline/perf.py', 'pipeline/gia.py']
+    paths: ['pipeline/ln*.py', 'pipeline/ln*.html', 'pipeline/perf.py', 'pipeline/gia.py', 'pipeline/selfrefresh.py']
   workflow_dispatch:
 
 permissions:

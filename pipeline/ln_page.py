@@ -20,6 +20,19 @@ def main():
             .replace('__BUILT__', f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.', 1)
         os.makedirs(os.path.join(ROOT, d), exist_ok=True); out = os.path.join(ROOT, d, 'index.html')
         open(out, 'w', encoding='utf-8').write(html); print(out, os.path.getsize(out))
+    # Reconcile page (ln/recon/): Self Refresh Device / Prepaid (HQ) vs the dashboards' TSM numbers (Nami 5 Dec 2026)
+    try:
+        import selfrefresh; selfrefresh.build()
+        rp = os.path.join(HERE, 'out', 'recon_data.json')
+        if os.path.exists(rp):
+            js = open(rp, encoding='utf-8').read().replace('</', '<\\/')
+            html = open(os.path.join(HERE, 'ln_recon.html'), encoding='utf-8').read().replace('__DATA__', js, 1) \
+                .replace('__BUILT__', f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.', 1)
+            d = os.path.join(ROOT, 'ln', 'recon'); os.makedirs(d, exist_ok=True)
+            open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
+            import shutil; shutil.copy(os.path.join(HERE, 'out', 'recon_detail.json'), os.path.join(d, 'detail.json'))
+            print(os.path.join(d, 'index.html'), os.path.getsize(os.path.join(d, 'index.html')))
+    except Exception as e: print('recon page: WARNING', repr(e))
     # the earlier page (ln/v1/) is retired: its LINE summary / One Page / Tracking are buttons on the new page (Nami 2 Dec 2026)
     v1 = os.path.join(ROOT, 'ln', 'v1'); os.makedirs(v1, exist_ok=True)
     open(os.path.join(v1, 'index.html'), 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><title>Lower North Sale Monitoring</title>'
