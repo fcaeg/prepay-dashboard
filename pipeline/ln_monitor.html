@@ -211,7 +211,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
     <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button><a href="recon/" class="linebtn" style="background:var(--dev);color:#fff;text-decoration:none">🔁 Reconcile Self Refresh</a></span></div>
   </header>
-  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="prod">Product KPI</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="xt">Target เพิ่มเติม</button></nav>
+  <nav class="tabs" id="tabs"><button data-v="ov" class="on">ภาพรวม</button><button data-v="shop">รายสาขา</button><button data-v="staff">รายพนักงาน</button><button data-v="prod">Product KPI</button><button data-v="stock">Stock</button><button data-v="war">War Room</button><button data-v="xt">Target เพิ่มเติม</button><button data-v="tst">Tracking Staff</button></nav>
 
   <div class="filters">
     <div class="fld nostk"><span>ช่วงเวลา</span><div class="seg" id="fPer"><button data-v="today" class="on">Today</button><button data-v="wow">WOW</button><button data-v="mtd">MTD</button><button data-v="ytd">YTD</button></div></div>
@@ -357,6 +357,17 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <section class="card"><h2>เป้ารายพนักงาน</h2>
       <div class="tools"><input type="search" id="xtQ" placeholder="ค้นหาชื่อ / รหัสพนักงาน / สาขา"></div>
       <div class="tblwrap"><table id="xtEmp"></table></div></section>
+  </div>
+
+  <!-- ===== Tracking Staff (Nami 5 Dec 2026): first section = Tracking เครื่องโหล (HQ December campaign) ===== -->
+  <div id="pTs" hidden>
+    <p class="sub" id="tsSub" style="margin-top:-4px"></p>
+    <div class="kgrid" id="tsK"></div>
+    <section class="card"><h2>Tracking เครื่องโหล</h2>
+      <p class="sub" id="tsNote"></p>
+      <div class="tools"><div class="seg" id="fTsF"><button data-v="" class="on">ทุกคน</button><button data-v="f">ยังไม่ถึงเป้า TECNO</button><button data-v="e">ยังไม่ถึงเป้า Entry</button><button data-v="z">ยังไม่ได้ขายเลย</button></div>
+        <input type="search" id="tsQ" placeholder="ค้นหาชื่อ / รหัสพนักงาน / สาขา"></div>
+      <div class="tblwrap"><table id="tsT"></table></div></section>
   </div>
 
   <!-- ===== Main products (Nami 5 Dec 2026): one product at a time - area cards, shops, daily sales, staff ===== -->
@@ -1180,7 +1191,7 @@ function stockItems() {
 
 // ---------- notes / footer
 function notes() {
-  if (S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt') { $('notes').innerHTML = ''; return; }
+  if (S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt' || S.tab === 'tst') { $('notes').innerHTML = ''; return; }
   const n = [], m = kMonth(S.k), tg = (DATA.tgm || {})[m] || {};
   const miss = PK.filter(p => !Object.values(tg).some(t => t[p])); if (miss.length) n.push(`ยังไม่มีเป้า ${miss.map(p => PR[p].name).join(', ')} ของเดือน ${mLab(m)}`);
   if (S.split === 'w' && !splitFor(m)) n.push('ยังไม่มีสัดส่วนเป้า 8779 — ใช้ Flat Rate แทน');
@@ -1204,13 +1215,14 @@ function header() {
 function render() {
   syncPicker(); hideTip(); TC.clear(); notes();
   $('splitLab').textContent = splitName(kMonth(S.k));
-  $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pXt').hidden = S.tab !== 'xt'; $('pProd').hidden = S.tab !== 'prod';
-  document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt');
+  $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pXt').hidden = S.tab !== 'xt'; $('pProd').hidden = S.tab !== 'prod'; $('pTs').hidden = S.tab !== 'tst';
+  document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt' || S.tab === 'tst');
   if (S.tab === 'ov') { kpis(); kbreak(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); closingOv(); shopCards(); saleList(); }
   else if (S.tab === 'shop') { shopTable(); dailyTrendShops(); }
   else if (S.tab === 'stock') stockTab();
   else if (S.tab === 'war') warTab();
   else if (S.tab === 'xt') xtTab();
+  else if (S.tab === 'tst') tsTab();
   else if (S.tab === 'prod') prodTab();
   else staffTable();
 }
@@ -1642,6 +1654,77 @@ function xtTab() {
   e += emps.length ? `<tr class="tot"><td class="l" colspan="2">รวม ${emps.length} คน</td>${cells(et, null, null)}</tr>` : `<tr><td colspan="18" class="l" style="color:var(--muted)">ไม่พบพนักงาน</td></tr>`;
   $('xtEmp').innerHTML = e;
 }
+
+// ---------- Tracking Staff (Nami 5 Dec 2026). Section 1 "Tracking เครื่องโหล" = HQ December campaign, per staff, month to date:
+// Focus Model TECNO POP 20C 4/64GB - 3 units per person; Entry Model = 9 models (any mix) - 9 units per person (HQ image said 8, Nami: 9).
+// Sales = Device bill lines (DATA.tl) matched on the model label (TSM item master names POP 20C "TECNO POP20 4G 4/64GB").
+// Staff = everyone on the HR roster of the selected shops (hidden roles left out) + anyone who sold these models.
+// A model the shop has no stock of (latest stock file) is marked "ไม่มี Stock" in the shop row.
+const TS_FOCUS = { n: 'TECNO POP 20C 4/64GB', re: /TECNOPOP20C?4G4\/64/, t: 3 };
+const TS_ENTRY = [['GALAXY A07S 4/64', /GALAXYA07S4G4\/64/], ['GALAXY A08 4/64', /GALAXYA084G4\/64/], ['OPPO A6C 4/64', /OPPOA6C4G4\/64/],
+  ['VIVO Y05 4/64', /VIVOY054G4\/64/], ['VIVO Y11D 4/128', /VIVOY11D4G4\/128/], ['REDMI A7 PRO 4/64', /REDMIA7PRO4G4\/64/],
+  ['INFINIX SMART 20 4/128', /INFINIXSMART204G4\/128/], ['INFINIX SMART 20 4/64', /INFINIXSMART204G4\/64/], ['HONOR PLAY 20A 4/64', /HONORPLAY20A4G4\/64/]];
+const TS_ET = 9;
+const tsKey = l => (l || '').toUpperCase().replace(/[^0-9A-Z/]/g, '');
+const tsIdx = l => { const k = tsKey(l); if (TS_FOCUS.re.test(k)) return -1; for (let j = 0; j < TS_ENTRY.length; j++) if (TS_ENTRY[j][1].test(k)) return j; return null; };
+function tsTab() {
+  const m = kMonth(S.k), k1 = S.k - kDay(S.k) + 1, k2 = Math.min(S.k, LAST), shops = selShops(), codes = new Set(shops.map(s => s.c));
+  const dummy = e => /^dummy/i.test(DATA.names[e] || '');
+  const st = new Map(), row = (e, s) => { if (!st.has(e)) st.set(e, { e, s, f: 0, m: Array(TS_ENTRY.length).fill(0) }); return st.get(e); };
+  for (const [e, o] of Object.entries(MP)) if (o[2] && codes.has(o[0]) && !mpHidden(e) && !dummy(e)) row(e, o[0]);
+  for (const r of DATA.tl) {
+    if (r[2] !== 'D' || r[0] < k1 || r[0] > k2 || !codes.has(r[3])) continue;
+    const j = tsIdx(r[5]); if (j == null) continue;
+    const x = row(r[4], MP[r[4]] && MP[r[4]][2] && codes.has(MP[r[4]][0]) ? MP[r[4]][0] : r[3]);
+    if (j < 0) x.f += r[6]; else x.m[j] += r[6];
+  }
+  // stock of each model per shop (latest stock file): -1 = focus
+  const stk = new Map(); for (const r of ((DATA.stk || {}).items || [])) { if (r[1] !== 'D') continue; const j = tsIdx(r[15] || r[3]); if (j == null) continue;
+    const key = r[0] + '|' + j; stk.set(key, (stk.get(key) || 0) + (+r[4] || 0)); }
+  const hasStk = DATA.stk && (DATA.stk.items || []).length, stOf = (c, j) => stk.get(c + '|' + j) || 0;
+  const list = [...st.values()].filter(x => !dummy(x.e) && !mpHidden(x.e)).map(x => Object.assign(x, { en: x.m.reduce((a, b) => a + b, 0), cov: x.m.filter(v => v > 0).length }));
+  const N = list.length, F = list.reduce((a, x) => a + x.f, 0), E = list.reduce((a, x) => a + x.en, 0);
+  const okF = list.filter(x => x.f >= TS_FOCUS.t).length, okE = list.filter(x => x.en >= TS_ET).length, zero = list.filter(x => !x.f && !x.en).length;
+  const D = dim(m), dd = Math.max(0, k2 - k1 + 1), rr = v => dd ? v / dd * D : null;
+  const cls = r => r == null ? '' : r >= 1 ? 'up' : 'down';
+  $('tsSub').textContent = `เดือน ${mLab(m)} · ยอดขายสะสม ${kLab(k1)} – ${kLab(k2)} (${dd} วัน) · ${shops.length} สาขา · พนักงาน ${N} คน (ตามรายชื่อ HR ไม่รวม ${MP_HIDE_LAB} + คนที่มียอดขายรุ่นเหล่านี้)`;
+  const card = (title, hero, unitTxt, rows) => `<section class="card"><h2>${title}</h2><div class="hero">${hero}<small>${unitTxt}</small></div><dl class="stats">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section>`;
+  const tF = N * TS_FOCUS.t, tE = N * TS_ET;
+  $('tsK').innerHTML = [
+    card('🎯 Focus · TECNO POP 20C', fmt(F), 'เครื่อง', [['เป้า (' + TS_FOCUS.t + ' × ' + N + ' คน)', fmt(tF)], ['%ACH', `<span class="${cls(tF ? F / tF : null)}">${pct(tF ? F / tF : null)}</span>`], ['RR สิ้นเดือน', rr(F) == null ? '—' : fmt(rr(F)) + ' · ' + pct(tF ? rr(F) / tF : null)]]),
+    card('📱 Entry Model 9 รุ่น', fmt(E), 'เครื่อง', [['เป้า (' + TS_ET + ' × ' + N + ' คน)', fmt(tE)], ['%ACH', `<span class="${cls(tE ? E / tE : null)}">${pct(tE ? E / tE : null)}</span>`], ['RR สิ้นเดือน', rr(E) == null ? '—' : fmt(rr(E)) + ' · ' + pct(tE ? rr(E) / tE : null)]]),
+    card('✅ ถึงเป้า TECNO', fmt(okF), 'คน', [['จาก', N + ' คน'], ['ยังไม่ถึง', fmt(N - okF) + ' คน']]),
+    card('✅ ถึงเป้า Entry', fmt(okE), 'คน', [['จาก', N + ' คน'], ['ยังไม่ถึง', fmt(N - okE) + ' คน']]),
+    card('⛔ ยังไม่ได้ขายเลย', fmt(zero), 'คน', [['ทั้ง TECNO และ Entry', ''], ['%', pct(N ? zero / N : null)]])].join('');
+  $('tsNote').innerHTML = `ยอดขายรายคน (เครื่อง) เทียบเป้ารายคน · <b>Focus Model</b> ${TS_FOCUS.n} เป้า ${TS_FOCUS.t} เครื่อง/คน · <b>Entry Model</b> 9 รุ่น (รุ่นไหนก็ได้รวมกัน) เป้า ${TS_ET} เครื่อง/คน · แนะนำให้มีครบทุกรุ่นอย่างน้อยรุ่นละ 1 เครื่องตามที่สาขามี Stock` +
+    (hasStk ? ` · แถวสาขา: <span style="color:var(--bad)">0</span> สีแดง = สาขาไม่มี Stock รุ่นนั้น (ไฟล์ Stock ${esc(DATA.stk.asof || '')})` : '');
+  const fl = S.tsF || '', q = ($('tsQ').value || '').trim().toLowerCase();
+  const pass = x => (!fl || (fl === 'f' ? x.f < TS_FOCUS.t : fl === 'e' ? x.en < TS_ET : !x.f && !x.en)) &&
+    (!q || (x.e + ' ' + (DATA.names[x.e] || '') + ' ' + shopName(x.s)).toLowerCase().includes(q));
+  const achC = (a, t) => `<td class="${a >= t ? 'up' : 'down'}">${pct(t ? a / t : null)}</td>`;
+  const mcells = (ms, c) => ms.map((v, j) => { const no = c && hasStk && !stOf(c, j); return `<td${j ? '' : ' class="sep"'}${no ? ` style="color:var(--bad)" title="สาขาไม่มี Stock รุ่นนี้"` : ''}>${v || (no ? '0' : '<span style="color:var(--muted)">·</span>')}</td>`; }).join('');
+  let h = `<thead><tr class="grp"><th colspan="2"></th><th colspan="3" class="sep">Focus · TECNO POP 20C</th><th colspan="4" class="sep">Entry Model 9 รุ่น</th><th colspan="${TS_ENTRY.length}" class="sep">Entry รายรุ่น (เครื่อง)</th></tr>
+    <tr><th class="l">พนักงาน</th><th class="l">ตำแหน่ง</th><th class="sep">ขาย</th><th>เป้า</th><th>%ACH</th><th class="sep">ขาย</th><th>เป้า</th><th>%ACH</th><th>รุ่นที่ขาย</th>${TS_ENTRY.map((x, j) => `<th${j ? '' : ' class="sep"'} style="white-space:normal;min-width:62px;line-height:1.2">${esc(x[0])}</th>`).join('')}</tr></thead><tbody>`;
+  let shown = 0;
+  for (const s of SHOPS.filter(s => codes.has(s.c))) {
+    const g = list.filter(x => x.s === s.c); if (!g.length) continue;
+    const gf = g.reduce((a, x) => a + x.f, 0), ge = g.reduce((a, x) => a + x.en, 0), gm = TS_ENTRY.map((_, j) => g.reduce((a, x) => a + x.m[j], 0));
+    const noF = hasStk && !stOf(s.c, -1);
+    h += `<tr class="sub"><td class="l" colspan="2">${esc(short(s.name))} <span style="font-weight:400">· ${g.length} คน · ถึงเป้า TECNO ${g.filter(x => x.f >= TS_FOCUS.t).length} · Entry ${g.filter(x => x.en >= TS_ET).length}</span></td>
+      <td class="sep"${noF ? ' style="color:var(--bad)" title="สาขาไม่มี Stock TECNO POP 20C"' : ''}>${fmt(gf)}</td><td>${fmt(g.length * TS_FOCUS.t)}</td>${achC(gf, g.length * TS_FOCUS.t)}
+      <td class="sep">${fmt(ge)}</td><td>${fmt(g.length * TS_ET)}</td>${achC(ge, g.length * TS_ET)}<td>${gm.filter(v => v > 0).length}/9</td>${mcells(gm, s.c)}</tr>`;
+    for (const x of g.filter(pass).sort((a, b) => (b.f + b.en) - (a.f + a.en) || (DATA.names[a.e] || a.e).localeCompare(DATA.names[b.e] || b.e, 'th'))) {
+      shown++;
+      h += `<tr><td class="l"><span class="nm" style="max-width:190px">${esc(DATA.names[x.e] || x.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(x.e)}</span></td><td class="l" style="color:var(--muted)">${esc((MP[x.e] && MP[x.e][1]) || (MP[x.e] ? '' : 'ไม่อยู่ในรายชื่อ HR'))}</td>
+        <td class="sep"><b>${fmt(x.f)}</b></td><td>${TS_FOCUS.t}</td>${achC(x.f, TS_FOCUS.t)}<td class="sep"><b>${fmt(x.en)}</b></td><td>${TS_ET}</td>${achC(x.en, TS_ET)}<td>${x.cov}/9</td>${mcells(x.m, '')}</tr>`;
+    }
+  }
+  const am = TS_ENTRY.map((_, j) => list.reduce((a, x) => a + x.m[j], 0));
+  h += `<tr class="tot"><td class="l" colspan="2">รวม ${N} คน</td><td class="sep">${fmt(F)}</td><td>${fmt(tF)}</td>${achC(F, tF)}<td class="sep">${fmt(E)}</td><td>${fmt(tE)}</td>${achC(E, tE)}<td>${am.filter(v => v > 0).length}/9</td>${mcells(am, '')}</tr></tbody>`;
+  $('tsT').innerHTML = N ? h : '<tbody><tr><td><div class="empty">ไม่พบพนักงาน</div></td></tr></tbody>';
+}
+$('fTsF').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; S.tsF = b.dataset.v; $('fTsF').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); tsTab(); });
+$('tsQ').addEventListener('input', () => { if (S.tab === 'tst') tsTab(); });
 
 // ---------- Main products tab (Nami 5 Dec 2026): pick one of the 5 main products (the products with a monthly shop target and an 8779 split:
 // Postpay, Device, GIA, True Online, Prepay). Area cards, shop table, daily sales and staff - all follow the filters at the top.
