@@ -118,12 +118,18 @@ def today_ranks(t, b, kind):
     """{area: rank} of today: Postpay = week %ACH (the ranking itself); TOL = Rank Battle while today is a battle day, else today's %ACH TO DAY"""
     d = _bkk().day; L = b['live']
     if kind == 'post' or L['ws'] <= d <= L['we']: return {r['area']: r['rank'] for r in b['rows']}
-    o = sorted(t['areas'], key=lambda a: -(a['at'] or 0))
+    # TOL after the battle days: cumulative from the battle's first day to today vs the battle target per day (same as the page)
+    ix = {dd: i for i, dd in enumerate(t['days'])}
+    def cum(a):
+        td = a['tb'] / L['L'] if a['tb'] and L['L'] else a['tpd']
+        s = sum(a['v'][ix[x]] for x in range(L['ws'], d + 1) if x in ix)
+        return s / (td * (d - L['ws'] + 1)) if td else 0
+    o = sorted(t['areas'], key=lambda a: (-cum(a), a['rb'] or 99))
     return {a['area']: i + 1 for i, a in enumerate(o)}
 def _snap(old, rk):
     """{date, r: [[HH:MM, {area: rank}], ...]}: one entry per round whose ranks changed, today only"""
     n = _bkk(); day = n.strftime('%Y-%m-%d')
-    sn = old if old and old.get('date') == day else {'date': day, 'r': []}
+    sn = old if old and old.get('date') == day and old.get('v') == 2 else {'date': day, 'r': [], 'v': 2}   # v2: TOL rule after the battle days (5 Dec 2026)
     if not sn['r'] or sn['r'][-1][1] != rk: sn['r'].append([n.strftime('%H:%M'), rk])
     return sn
 

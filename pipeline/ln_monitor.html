@@ -1043,14 +1043,17 @@ async function btForms(key, T) {   // today's form responses per area: closed / 
   for (const r of c) { const x = o(akey(r[0])), n = numv(r[2]) || 0; if (n > x[5]) { x[4] = String(r[1]).replace(/^\d+\s*/, '').replace('True Shop ', '').trim(); x[5] = n; } }
   return out;
 }
+// TOL after the battle days (Nami 5 Dec 2026: today's rank must use today's registers): cumulative from the battle's first day to today,
+// against the battle target per day - the same measure as the battle days before it
+function btCum(a, L, d) { let s = 0; for (let x = L.ws; x <= d; x++) s += a.v[x] || 0; const td = a.tb && L.L ? a.tb / L.L : a.tpd; return td ? s / (td * (d - L.ws + 1)) : 0; }
 function btTodayRanks(key, a, T) {   // same rule as battle.today_ranks
   const L = DATA.battle[key].live;
   const o = key === 'post' ? [...a].sort((x, y) => (y.paw ?? -1) - (x.paw ?? -1) || (x.rw ?? 99) - (y.rw ?? 99))
-    : T.d >= L.ws && T.d <= L.we ? [...a].sort((x, y) => (x.rb || 99) - (y.rb || 99) || (y.pb ?? -1) - (x.pb ?? -1)) : [...a].sort((x, y) => (y.at ?? -1) - (x.at ?? -1));
+    : T.d >= L.ws && T.d <= L.we ? [...a].sort((x, y) => (x.rb || 99) - (y.rb || 99) || (y.pb ?? -1) - (x.pb ?? -1)) : [...a].sort((x, y) => btCum(y, L, T.d) - btCum(x, L, T.d) || (x.rb || 99) - (y.rb || 99));
   return Object.fromEntries(o.map((x, i) => [x.area, i + 1]));
 }
 function btLocal(key, T, rk) {   // this browser's rounds of today (localStorage), one entry per change
-  const k = 'lnBtSnap:' + key; let s = {}; try { s = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
+  const k = 'lnBtSnap2:' + key; let s = {}; try { s = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
   if (s.date !== T.iso) s = { date: T.iso, r: [] };
   if (rk) { const last = s.r[s.r.length - 1]; if (!last || JSON.stringify(last[1]) !== JSON.stringify(rk)) { s.r.push([T.hm, rk]); try { localStorage.setItem(k, JSON.stringify(s)); } catch (e) {} } }
   return s.r;
@@ -1073,7 +1076,7 @@ function btModel(key) {
     tpd: a.tpd, tv: a.v[T.d] || 0, at: a.at })) : b.rows.map(r => ({ area: r.area, target: r.target, actual: r.actual, ach: r.ach, rk: r.rank, tpd: r.tpd, tv: null, at: null }));
   src.sort((x, y) => x.rk - y.rk);
   // today's rounds: the 30-min rounds kept by battle.py + this browser's 3-min rounds
-  let rounds = []; if (isT) { const sn = b.snap && b.snap.date === T.iso ? b.snap.r : []; rounds = [...sn, ...btLocal(key, T)].sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); }
+  let rounds = []; if (isT) { const sn = b.snap && b.snap.date === T.iso && b.snap.v === 2 ? b.snap.r : []; rounds = [...sn, ...btLocal(key, T)].sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); }
   const today = isT && (lv || rounds.length) ? T.d : null;
   const rows = src.map((a, i) => { const s = sv[akey(a.area)] || { mv: [], rm: {}, tpd: a.tpd };
     const ch = []; for (const [t, rk] of rounds) { const r = rk[a.area] ?? Object.entries(rk).find(([x]) => akey(x) === akey(a.area))?.[1]; if (r != null && (!ch.length || ch[ch.length - 1][1] !== r)) ch.push([t, r]); }
@@ -1094,7 +1097,7 @@ function btTodayRemark(r, M, key, unit) {
   let h = `<b>วันนี้ ${dLab(M.m, M.today)}</b>${last != null ? ` อันดับ ${last} ${d > 0 ? `<span class="up">▲${d}</span>` : d < 0 ? `<span class="down">▼${-d}</span>` : '='}` : ''}`;
   if (t.tv != null) h += ` · ทำได้วันนี้ ${unit === 'บาท' ? big(t.tv) : fmt(t.tv)} ${unit} (${r.tpd ? pct(t.tv / r.tpd) : '—'} ของเป้าวัน)`;
   if (ch.length > 1) h += ` · ระหว่างวัน ${ch.map(([tm, x]) => `${tm} #${x}`).join(' › ')}`;
-  if (key === 'tol' && !M.inB) h += ' · อันดับวันนี้ตาม %ACH วันนี้ (นอกช่วง Battle)';
+  if (key === 'tol' && !M.inB) { const L = DATA.battle.tol.live, a = (LIVE.tol || []).find(x => akey(x.area) === akey(r.area)); h += ` · อันดับวันนี้ = สะสม ${dLab(M.m, L.ws)} ถึงวันนี้${a ? ' ' + pct(btCum(a, L, M.today)) : ''} (ต่อจากช่วง Battle ${dLab(M.m, L.ws)} – ${dLab(M.m, L.we)})`; }
   return h + btForm((r.rm || {})[M.today]);
 }
 function btRank(key, title, sortLab, unit) {
