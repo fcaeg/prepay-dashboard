@@ -99,12 +99,12 @@ def _prepay(month, shops):
 def _gia(month, shops):
     import gia
     s = _load(f'gia_sales_{month}.csv.gz')
-    if s is None: return pd.DataFrame(columns=['day', 'hour', 'tm', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n'])
+    if s is None: return pd.DataFrame(columns=['day', 'hour', 'tm', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n', 'code'])
     s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce')
     s = s[bd.notna()]; bd = bd[bd.notna()]
     s['grp'] = s.DESCRIPTION.map(gia.group); s = s[s.grp.notna()]; bd = bd[s.index]
     return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'tm': bd.dt.strftime('%H:%M'), 'shop': s.SHOP_CODE, 'grp': s.grp, 'desc': s.DESCRIPTION, 'emp': s.SALE_CODE.fillna(''),
-                         'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
+                         'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT), 'code': s.PRODUCT_CODE.astype(str).str.strip()})
 
 def _dev_lines(month, shops):
     import perf
@@ -194,6 +194,39 @@ def _forms(month, shops):
     f['rev'] = _num(f.rev); f = f.fillna({'emp': '', 'ptype': '', 'reason': '', 'extra': '', 'channel': ''})
     f['q'] = ((f.closed == 1) & (f.dup == 0)).astype(float); f['n'] = f.rev.where(f.q == 1, 0.0)
     return f
+
+# ---------- Product KPI sub-selection (Nami 5 Dec 2026): Device by brand / GIA by brand or type, with HQ's Target by Brand / GIA by category
+def _bkey(b):
+    import re
+    return re.sub(r'\s*\(.*\)\s*$', '', str(b or '')).strip().upper() or 'อื่นๆ'
+_IM = None
+def _gcls(code, desc):
+    """GIA line -> [brand, type] in the words of the GIA target file (brand without '(PVL)', type = item category: CASE, FILM, WEARABLE ...)"""
+    global _IM
+    import pdt
+    if _IM is None:
+        it = _load('perf_items.csv'); _IM = {r.code: (r.model, r.brand, r.cat) for r in it.itertuples()} if it is not None else {}
+    code = str(code).strip()
+    b = _IM[code][1] if code in _IM and isinstance(_IM[code][1], str) and _IM[code][1] else _brand_sub(code, desc, 'G', _IM)[0]
+    return [_bkey(b), pdt.gia_type(code, desc, _IM)]
+
+def _sub_targets(months, shops):
+    """{month: {shop: {D: {brand: [q, n]}, Gb: {brand: [q, n]}, Gt: {type: [q, n]}}}}"""
+    out = {}
+    b = _load('perf_brand_target.csv'); g = _load('perf_gia_target.csv')
+    for m in months:
+        o = {}
+        if b is not None:
+            x = b[(b.month == m) & b.shop.isin(shops)].assign(k=lambda d: d.brand.map(_bkey), q=lambda d: _num(d.tq), n=lambda d: _num(d.tn))
+            for (sh, k), r in x.groupby(['shop', 'k'])[['q', 'n']].sum().iterrows():
+                if r.q or r.n: o.setdefault(sh, {}).setdefault('D', {})[k] = [round(float(r.q), 3), round(float(r.n), 2)]
+        if g is not None:
+            x = g[(g.month == m) & g.shop.isin(shops)].assign(b=lambda d: d.brand.map(_bkey), t=lambda d: d['sub'].fillna('OTHERS').str.strip().str.upper(), q=lambda d: _num(d.tq), n=lambda d: _num(d.tn))
+            for dim, col in (('Gb', 'b'), ('Gt', 't')):
+                for (sh, k), r in x.groupby(['shop', col])[['q', 'n']].sum().iterrows():
+                    if r.q or r.n: o.setdefault(sh, {}).setdefault(dim, {})[k] = [round(float(r.q), 3), round(float(r.n), 2)]
+        if o: out[m] = o
+    return out
 
 # ---------- Lower North Sale Monitoring (new /ln/ page, Nami 2 Dec 2026): whole-year daily series, targets, 8779 split, staff, sale lines
 SPLIT_SHEETS = {'P': 'POST', 'D': 'Device', 'G': 'GIA', 'T': 'TOL', 'R': 'PREPAID'}
@@ -352,9 +385,11 @@ def _monitor(month, shops, names):
     for m in ms[-2:]:
         lines = _dev_lines(m, shops)
         if lines is not None and len(lines):
-            tl += [[_kday(y0, m, r.day), r.tm, 'D', r.shop, r.emp, (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2)] for r in lines.itertuples()]
+            tl += [[_kday(y0, m, r.day), r.tm, 'D', r.shop, r.emp, (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2),
+                    None, None, _bkey(r.brand)] for r in lines.itertuples()]
         g = _gia(m, shops)
-        tl += [[_kday(y0, m, r.day), r.tm, 'G', r.shop, r.emp, (r.grp + ' · ' + (str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else str(r.desc))), round(float(r.q), 2), round(float(r.n), 2)] for r in g.itertuples()]
+        tl += [[_kday(y0, m, r.day), r.tm, 'G', r.shop, r.emp, (r.grp + ' · ' + (str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else str(r.desc))), round(float(r.q), 2), round(float(r.n), 2),
+                None, None, *_gcls(r.code, r.desc)] for r in g.itertuples()]
         pr = _prepay(m, shops)
         tl += [[_kday(y0, m, r.day), r.tm, 'R', r.shop, r.emp, str(r.desc).split(',', 2)[2] if str(r.desc).count(',') >= 2 else str(r.desc), round(float(r.q), 2), round(float(r.n), 2)] for r in pr.itertuples()]
         fo = _forms(m, shops)
@@ -584,6 +619,8 @@ def build():
     try:
         import pdt; data['pdt'] = pdt.build(month, shops)
     except Exception as e: print('ln: pdt skipped', repr(e)); data['pdt'] = None
+    try: data['ptg'] = _sub_targets([pm, month], shops)
+    except Exception as e: print('ln: sub targets skipped', repr(e)); data['ptg'] = None
     # the LINE summary / One Page / Tracking buttons on the new page reuse the earlier page's month blocks (only the keys they read)
     data['m1'] = [{k: b.get(k) for k in ('month', 'dim', 'last', 'tg', 'dev', 'gia', 'pre', 'post', 'tol', 'models', 'flines', 'has_forms')} for b in (cur, prev)]
     try: data['stk'] = _stock_view(mon['y0'], asof[:10] or month + '-01', shops)
