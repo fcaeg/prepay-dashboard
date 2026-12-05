@@ -43,5 +43,6 @@ jobs:
           git add -A pipeline/state index.html vivo gia performance tecno ln
           git diff --cached --quiet && exit 0
           git commit -m "Data update from Google Drive $(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M')"
-          git pull --rebase -q origin main
+          # pages built from state (ln/index.html ...) can collide with a form-responses run: keep this run's build, the next run rebuilds anyway
+          git pull --rebase -X theirs -q origin main
           git push origin main
