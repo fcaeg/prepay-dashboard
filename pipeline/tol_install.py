@@ -18,40 +18,49 @@ def load():
     return {'files': dict(FILES), 'asof': '', 'rows': {}}
 
 
-def _date(v, month):
-    """'12/4/2026' (m/d/Y), a datetime, or '' -> 'YYYY-MM-DD'"""
-    if isinstance(v, (datetime.date, datetime.datetime)): return v.strftime('%Y-%m-%d')
-    v = str(v or '').strip()
-    m = re.match(r'^(\d{1,2})/(\d{1,2})/(\d{4})', v)
-    if m:
-        a, b, y = map(int, m.groups())
-        # the sheet writes m/d/Y; fall back to d/m/Y when the month would not fit
-        mo, d = (a, b) if a <= 12 and (f'{y}-{a:02d}' == month or b > 12) else (b, a)
-        try: return datetime.date(y, mo, d).isoformat()
-        except ValueError: return ''
-    m = re.match(r'^(\d{4})-(\d{2})-(\d{2})', v)
-    return m.group(0) if m else ''
+def _cands(v):
+    """the dates a cell can mean: the sheet types m/d/Y text that Sheets may store as d/m dates, so a day <= 12 is read both ways"""
+    if isinstance(v, (datetime.date, datetime.datetime)): y, a, b = v.year, v.month, v.day
+    else:
+        v = str(v or '').strip(); m = re.match(r'^(\d{4})-(\d{2})-(\d{2})', v)
+        if m: y, a, b = map(int, m.groups())
+        else:
+            m = re.match(r'^(\d{1,2})/(\d{1,2})/(\d{4})', v)
+            if not m: return []
+            a, b, y = map(int, m.groups())
+    out = []
+    for mo, d in ((a, b), (b, a)):
+        try: out.append(datetime.date(y, mo, d))
+        except ValueError: pass
+    return out
+
+
+def _reg(v, ap):
+    """register day: the reading closest before the install appointment"""
+    c = [d for d in _cands(v) if d <= ap] or _cands(v)
+    return min(c, key=lambda d: abs((ap - d).days)).isoformat() if c else ''
 
 
 def parse_tab(rows, month, day, shops):
     """rows of one day tab -> LN rows. The header row holds 'Shop Code' and 'Status' (above it sits the area summary)."""
     hi = next((i for i, r in enumerate(rows) if any(str(x).strip().lower() == 'shop code' for x in r) and any(str(x).strip().lower() == 'status' for x in r)), None)
     if hi is None:  # some day tabs lose the header row: same layout as the other tabs (B SOURCES ... J Status, K Remark)
-        cs, ca, ct, cn, ce, cst, cr = 3, 5, 6, 7, 8, 9, 10
+        cs, ct, cn, ce, cst, cr = 3, 6, 7, 8, 9, 10
         hi = next((i - 1 for i, r in enumerate(rows) if len(r) > 3 and str(r[1]).strip().upper().startswith('TOL')), None)
         if hi is None: return []
     else:
         h = [str(x).strip().upper() for x in rows[hi]]
         col = lambda n: h.index(n) if n in h else None
-        cs, ca, ct, cn, ce, cst, cr = (col(n) for n in ('SHOP CODE', 'APPOINT_DAY', 'TM_KEY_DAY', 'ASSET_NUM', 'SALE_REPRESENT', 'STATUS', 'REMARK'))
+        cs, ct, cn, ce, cst, cr = (col(n) for n in ('SHOP CODE', 'TM_KEY_DAY', 'ASSET_NUM', 'SALE_REPRESENT', 'STATUS', 'REMARK'))
     g = lambda r, i: ('' if i is None or i >= len(r) or r[i] is None else r[i])
     sval = lambda v: str(int(v)) if isinstance(v, float) and v == int(v) else str(v).strip()
     out = []
     for r in rows[hi + 1:]:
         shop = sval(g(r, cs))
         if shop not in shops: continue
-        ap = _date(g(r, ca), month) or f'{month}-{day:02d}'
-        out.append([ap, shop, _date(g(r, ct), month), sval(g(r, cn)), sval(g(r, ce)), sval(g(r, cst)) or 'Pending', sval(g(r, cr))])
+        # the tab is the appointment day (its APPOINT_DAY cells come back day/month swapped in the export)
+        ap = datetime.date(int(month[:4]), int(month[5:]), day)
+        out.append([ap.isoformat(), shop, _reg(g(r, ct), ap), sval(g(r, cn)), sval(g(r, ce)), sval(g(r, cst)) or 'Pending', sval(g(r, cr))])
     return out
 
 
