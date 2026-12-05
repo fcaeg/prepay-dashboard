@@ -84,52 +84,47 @@ def _window(areas, n, key, length=None):
     return bs
 
 def movement(t, kind):
+    """Movement = each area's rank after every day of the week (cumulative %ACH vs TARGET / DAY), for Postpay and TOL alike
+    (Nami 5 Dec 2026: both battles show the same days). Ranking: Postpay = %ACH WEEK; TOL = Rank Battle while today is a battle day,
+    else %ACH WEEK like Postpay (the battle result stays in column 'b')."""
     areas, days = t['areas'], t['days']; n = len(days)
-    if kind == 'post':
-        s, e = _window(areas, n, 'aw')
-        for a in areas: a['ach'] = a['paw'] / 100 if a['paw'] is not None else None
-        order = sorted(areas, key=lambda a: (-(a['ach'] or 0), a['rw'] or 99))
-        for a in areas: a['td'] = a['tpd']
-    else:
+    s, e = _window(areas, n, 'aw')
+    for a in areas: a['td'] = a['tpd']; a['wk'] = a['paw'] / 100 if a['paw'] is not None else None
+    bl = {}
+    if kind == 'tol':
         L = None
         tpd = [a for a in areas if a['tpd'] and a['tb']]
         if tpd: L = Counter(round(a['tb'] / a['tpd']) for a in tpd).most_common(1)[0][0]
-        s, e = _window(areas, n, 'ab', L)
-        for a in areas: a['ach'] = a['pb'] / 100 if a['pb'] is not None else None
-        order = sorted(areas, key=lambda a: (a['rb'] if a['rb'] else 99, -(a['ach'] or 0)))
-        for a in areas: a['td'] = a['tb'] / (e - s + 1) if a['tb'] else a['tpd']   # the battle target can differ from TARGET / DAY x days
+        bs, be = _window(areas, n, 'ab', L)
+        bl = {'bws': days[bs], 'bwe': days[be], 'bL': be - bs + 1}
+    d0 = _bkk().day
+    in_b = kind == 'tol' and bl['bws'] <= d0 <= bl['bwe']
+    if in_b: order = sorted(areas, key=lambda a: (a['rb'] if a['rb'] else 99, -(a['pb'] or 0)))
+    else: order = sorted(areas, key=lambda a: (-(a['wk'] or 0), a['rw'] or 99))
     ranks = []
     for d in range(s, e + 1):
         cum = {a['area']: (sum(a['v'][s:d + 1]) / (a['td'] * (d - s + 1)) if a['td'] else 0) for a in areas}
         o = sorted(areas, key=lambda a: -cum[a['area']])
-        if d == e:   # the last day is the sheet's own ranking (its Actual can differ a little from the daily columns)
-            o = order; cum = {a['area']: a['ach'] if a['ach'] is not None else cum[a['area']] for a in areas}
+        if d == e and not in_b:   # the last day is the sheet's own week ranking (its Actual can differ a little from the daily columns)
+            o = order; cum = {a['area']: a['wk'] if a['wk'] is not None else cum[a['area']] for a in areas}
         ranks.append({a['area']: (i + 1, round(cum[a['area']], 4), a['v'][d]) for i, a in enumerate(o)})
     out = []
     for i, a in enumerate(order):
-        out.append({'area': a['area'], 'rank': i + 1, 'tpd': round(a['td'], 1), 'target': (a['tw'] if kind == 'post' else a['tb']),
-                    'actual': (a['aw'] if kind == 'post' else a['ab']), 'ach': a['ach'],
-                    'mv': [[r[a['area']][0], r[a['area']][1], r[a['area']][2]] for r in ranks]})
-    return {'days': days[s:e + 1], 'rows': out, 'live': {**t.get('live', {}), 'ws': days[s], 'we': days[e], 'L': e - s + 1}}
+        r = {'area': a['area'], 'rank': i + 1, 'tpd': round(a['td'], 1), 'target': a['tb'] if in_b else a['tw'], 'actual': a['ab'] if in_b else a['aw'],
+             'ach': (a['pb'] / 100 if a['pb'] is not None else None) if in_b else a['wk'], 'mv': [[r[a['area']][0], r[a['area']][1], r[a['area']][2]] for r in ranks]}
+        if kind == 'tol': r['b'] = [a['rb'], a['pb'] / 100 if a['pb'] is not None else None, a['tb'], a['ab']]
+        out.append(r)
+    return {'days': days[s:e + 1], 'rows': out, 'live': {**t.get('live', {}), 'ws': days[s], 'we': days[e], 'L': e - s + 1, **bl}}
 
 # ---------- today's rank per update round (Nami 5 Dec 2026: today's movement follows the update rounds)
 def _bkk(): return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
 def today_ranks(t, b, kind):
-    """{area: rank} of today: Postpay = week %ACH (the ranking itself); TOL = Rank Battle while today is a battle day, else today's %ACH TO DAY"""
-    d = _bkk().day; L = b['live']
-    if kind == 'post' or L['ws'] <= d <= L['we']: return {r['area']: r['rank'] for r in b['rows']}
-    # TOL after the battle days: cumulative from the battle's first day to today vs the battle target per day (same as the page)
-    ix = {dd: i for i, dd in enumerate(t['days'])}
-    def cum(a):
-        td = a['tb'] / L['L'] if a['tb'] and L['L'] else a['tpd']
-        s = sum(a['v'][ix[x]] for x in range(L['ws'], d + 1) if x in ix)
-        return s / (td * (d - L['ws'] + 1)) if td else 0
-    o = sorted(t['areas'], key=lambda a: (-cum(a), a['rb'] or 99))
-    return {a['area']: i + 1 for i, a in enumerate(o)}
+    """{area: rank} of today: TOL during its battle days = Rank Battle, else %ACH WEEK (= the ranking itself)"""
+    return {r['area']: r['rank'] for r in b['rows']}
 def _snap(old, rk):
     """{date, r: [[HH:MM, {area: rank}], ...]}: one entry per round whose ranks changed, today only"""
     n = _bkk(); day = n.strftime('%Y-%m-%d')
-    sn = old if old and old.get('date') == day and old.get('v') == 2 else {'date': day, 'r': [], 'v': 2}   # v2: TOL rule after the battle days (5 Dec 2026)
+    sn = old if old and old.get('date') == day and old.get('v') == 3 else {'date': day, 'r': [], 'v': 3}   # v3: TOL ranked like Postpay after its battle days (5 Dec 2026)
     if not sn['r'] or sn['r'][-1][1] != rk: sn['r'].append([n.strftime('%H:%M'), rk])
     return sn
 

@@ -1043,17 +1043,17 @@ async function btForms(key, T) {   // today's form responses per area: closed / 
   for (const r of c) { const x = o(akey(r[0])), n = numv(r[2]) || 0; if (n > x[5]) { x[4] = String(r[1]).replace(/^\d+\s*/, '').replace('True Shop ', '').trim(); x[5] = n; } }
   return out;
 }
-// TOL after the battle days (Nami 5 Dec 2026: today's rank must use today's registers): cumulative from the battle's first day to today,
-// against the battle target per day - the same measure as the battle days before it
-function btCum(a, L, d) { let s = 0; for (let x = L.ws; x <= d; x++) s += a.v[x] || 0; const td = a.tb && L.L ? a.tb / L.L : a.tpd; return td ? s / (td * (d - L.ws + 1)) : 0; }
+// TOL battle days (bws..bwe): ranked by Rank Battle; any other day ranked like Postpay by %ACH WEEK (Nami 5 Dec 2026)
+const btBW = L => [L.bws ?? L.ws, L.bwe ?? L.we];
+const btInB = (key, d) => { if (key !== 'tol') return false; const [a, b] = btBW(DATA.battle.tol.live); return d >= a && d <= b; };
 function btTodayRanks(key, a, T) {   // same rule as battle.today_ranks
   const L = DATA.battle[key].live;
-  const o = key === 'post' ? [...a].sort((x, y) => (y.paw ?? -1) - (x.paw ?? -1) || (x.rw ?? 99) - (y.rw ?? 99))
-    : T.d >= L.ws && T.d <= L.we ? [...a].sort((x, y) => (x.rb || 99) - (y.rb || 99) || (y.pb ?? -1) - (x.pb ?? -1)) : [...a].sort((x, y) => btCum(y, L, T.d) - btCum(x, L, T.d) || (x.rb || 99) - (y.rb || 99));
+  const o = !btInB(key, T.d) ? [...a].sort((x, y) => (y.paw ?? -1) - (x.paw ?? -1) || (x.rw ?? 99) - (y.rw ?? 99))
+    : [...a].sort((x, y) => (x.rb || 99) - (y.rb || 99) || (y.pb ?? -1) - (x.pb ?? -1));
   return Object.fromEntries(o.map((x, i) => [x.area, i + 1]));
 }
 function btLocal(key, T, rk) {   // this browser's rounds of today (localStorage), one entry per change
-  const k = 'lnBtSnap2:' + key; let s = {}; try { s = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
+  const k = 'lnBtSnap3:' + key; let s = {}; try { s = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
   if (s.date !== T.iso) s = { date: T.iso, r: [] };
   if (rk) { const last = s.r[s.r.length - 1]; if (!last || JSON.stringify(last[1]) !== JSON.stringify(rk)) { s.r.push([T.hm, rk]); try { localStorage.setItem(k, JSON.stringify(s)); } catch (e) {} } }
   return s.r;
@@ -1072,18 +1072,19 @@ function btModel(key) {
   const B = DATA.battle, b = B[key], T = bkk(), m = B.month || B.asof.slice(0, 7), lv = LIVE[key], L = b.live || {}, post = key === 'post';
   const sv = Object.fromEntries(b.rows.map(r => [akey(r.area), r])), isT = T.ym === m;
   const past = b.days.map((d, i) => [d, i]).filter(([d]) => !isT || d < T.d);
-  const src = lv ? lv.map(a => ({ area: a.area, target: post ? a.tw : a.tb, actual: post ? a.aw : a.ab, ach: post ? a.paw : a.pb, rk: post ? -(a.paw ?? -1) * 1e3 + (a.rw ?? 99) / 100 : (a.rb || 99) - (a.pb ?? 0) / 1e3,
-    tpd: a.tpd, tv: a.v[T.d] || 0, at: a.at })) : b.rows.map(r => ({ area: r.area, target: r.target, actual: r.actual, ach: r.ach, rk: r.rank, tpd: r.tpd, tv: null, at: null }));
+  const inB = btInB(key, isT ? T.d : 0);
+  const src = lv ? lv.map(a => ({ area: a.area, target: inB ? a.tb : a.tw, actual: inB ? a.ab : a.aw, ach: inB ? a.pb : a.paw, rk: !inB ? -(a.paw ?? -1) * 1e3 + (a.rw ?? 99) / 100 : (a.rb || 99) - (a.pb ?? 0) / 1e3,
+    tpd: a.tpd, tv: a.v[T.d] || 0, at: a.at, b: post ? null : [a.rb, a.pb] })) : b.rows.map(r => ({ area: r.area, target: r.target, actual: r.actual, ach: r.ach, rk: r.rank, tpd: r.tpd, tv: null, at: null, b: r.b ? [r.b[0], r.b[1]] : null }));
   src.sort((x, y) => x.rk - y.rk);
   // today's rounds: the 30-min rounds kept by battle.py + this browser's 3-min rounds
-  let rounds = []; if (isT) { const sn = b.snap && b.snap.date === T.iso && b.snap.v === 2 ? b.snap.r : []; rounds = [...sn, ...btLocal(key, T)].sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); }
+  let rounds = []; if (isT) { const sn = b.snap && b.snap.date === T.iso && b.snap.v === 3 ? b.snap.r : []; rounds = [...sn, ...btLocal(key, T)].sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0); }
   const today = isT && (lv || rounds.length) ? T.d : null;
   const rows = src.map((a, i) => { const s = sv[akey(a.area)] || { mv: [], rm: {}, tpd: a.tpd };
     const ch = []; for (const [t, rk] of rounds) { const r = rk[a.area] ?? Object.entries(rk).find(([x]) => akey(x) === akey(a.area))?.[1]; if (r != null && (!ch.length || ch[ch.length - 1][1] !== r)) ch.push([t, r]); }
     return { area: a.area, rank: i + 1, target: a.target, actual: a.actual, ach: a.ach, tpd: a.tpd ?? s.tpd, mv: past.map(([, j]) => s.mv[j]).filter(Boolean), rm: { ...(s.rm || {}), ...(today && LIVE.rm[key] && LIVE.rm[key][akey(a.area)] ? { [today]: LIVE.rm[key][akey(a.area)] } : {}) },
-      td: today ? { ch, tv: a.tv, at: a.at } : null };
+      td: today ? { ch, tv: a.tv, at: a.at } : null, b: a.b };
   });
-  return { m, days: past.map(([d]) => d), today, rows, live: !!lv, inB: !post && T.d >= L.ws && T.d <= L.we };
+  return { m, days: past.map(([d]) => d), today, rows, live: !!lv, inB };
 }
 function btRemark(r, i, M, unit) {   // what happened on past day i (rank change + sheet's day result + form responses)
   const mv = r.mv[i], prev = i ? r.mv[i - 1][0] : null, d = M.days[i], f = (r.rm || {})[d];
@@ -1097,16 +1098,17 @@ function btTodayRemark(r, M, key, unit) {
   let h = `<b>วันนี้ ${dLab(M.m, M.today)}</b>${last != null ? ` อันดับ ${last} ${d > 0 ? `<span class="up">▲${d}</span>` : d < 0 ? `<span class="down">▼${-d}</span>` : '='}` : ''}`;
   if (t.tv != null) h += ` · ทำได้วันนี้ ${unit === 'บาท' ? big(t.tv) : fmt(t.tv)} ${unit} (${r.tpd ? pct(t.tv / r.tpd) : '—'} ของเป้าวัน)`;
   if (ch.length > 1) h += ` · ระหว่างวัน ${ch.map(([tm, x]) => `${tm} #${x}`).join(' › ')}`;
-  if (key === 'tol' && !M.inB) { const L = DATA.battle.tol.live, a = (LIVE.tol || []).find(x => akey(x.area) === akey(r.area)); h += ` · อันดับวันนี้ = สะสม ${dLab(M.m, L.ws)} ถึงวันนี้${a ? ' ' + pct(btCum(a, L, M.today)) : ''} (ต่อจากช่วง Battle ${dLab(M.m, L.ws)} – ${dLab(M.m, L.we)})`; }
+  if (key === 'tol') { const [x, y] = btBW(DATA.battle.tol.live); h += M.inB ? ` · ช่วง Battle ${dLab(M.m, x)} – ${dLab(M.m, y)}: อันดับตาม Rank Battle` : ` · อันดับ = %ACH สะสม Week ถึงวันนี้ ${pct(r.ach)}${r.b && r.b[0] ? ` · Battle ${dLab(M.m, x)} – ${dLab(M.m, y)} ได้อันดับ ${r.b[0]} (${pct(r.b[1])})` : ''}`; }
   return h + btForm((r.rm || {})[M.today]);
 }
 function btRank(key, title, sortLab, unit) {
   const b = DATA.battle[key];
   if (!b || !b.rows || !b.rows.length) return `<div class="wcard"><h3><span>${title}</span></h3><div class="empty">ยังไม่มีข้อมูลจาก Sheet</div></div>`;
-  const M = btModel(key), last = M.days.length - 1;
+  const M = btModel(key), last = M.days.length - 1, bw = key === 'tol' ? btBW(b.live) : null;
+  if (key === 'tol') sortLab = M.inB ? `Ranking ตาม Rank Battle (%Actual ช่วง Battle ${dLab(M.m, bw[0])} – ${dLab(M.m, bw[1])})` : `Ranking ตาม %ACH สะสม Week ถึงวันนี้ เหมือน Postpay (ช่วง Battle ${dLab(M.m, bw[0])} – ${dLab(M.m, bw[1])} จบแล้ว ผลอยู่คอลัมน์ Battle)`;
   const span = M.days.length ? `${dLab(M.m, M.days[0])} – ${dLab(M.m, M.today || M.days[last])}` : dLab(M.m, M.today);
   let h = `<div class="wcard"><h3><span>${title}</span></h3><div class="bhead"><span>${sortLab}</span><span>ช่วง ${span}</span><span>Remark จาก Sheet การตอบกลับ</span></div>
-    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">เขต</th><th>เป้า</th><th>ทำได้</th><th>%ACH</th><th class="l">Movement (อันดับรายวัน${M.today ? ' · <span class="tdyl">วันนี้ตามรอบอัพเดท</span>' : ''})</th><th class="l">Remark ${M.today ? 'วันนี้' : M.days.length ? dLab(M.m, M.days[last]) : ''}</th></tr></thead><tbody>`;
+    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">เขต</th><th>เป้า</th><th>ทำได้</th><th>%ACH</th><th class="l">Movement (อันดับรายวัน${M.today ? ' · <span class="tdyl">วันนี้ตามรอบอัพเดท</span>' : ''})</th>${bw ? `<th>Battle ${bw[0]}–${dLab(M.m, bw[1])}</th>` : ''}<th class="l">Remark ${M.today ? 'วันนี้' : M.days.length ? dLab(M.m, M.days[last]) : ''}</th></tr></thead><tbody>`;
   M.rows.forEach((r, ri) => {
     const mv = r.mv.map((x, i) => { const p = i ? r.mv[i - 1][0] : null, c = p == null ? '' : p > x[0] ? 'up' : p < x[0] ? 'down' : '';
       return `<b class="${c}" data-bt="${key}|${ri}|${i}">${x[0]}</b>`; });
@@ -1114,10 +1116,10 @@ function btRank(key, title, sortLab, unit) {
     if (r.td) { let p = r.mv.length ? r.mv[r.mv.length - 1][0] : null;
       tc = `<span class="mvt" data-bt="${key}|${ri}|t">วันนี้ ${r.td.ch.length ? r.td.ch.slice(-6).map(([tm, x]) => { const c = p == null ? '' : p > x ? 'up' : p < x ? 'down' : ''; p = x; return `<b class="${c}">${x}<small>${tm}</small></b>`; }).join('') : '<b>—</b>'}</span>`; }
     const seq = r.mv.map(x => x[0]).concat(r.td && r.td.ch.length ? [r.td.ch[r.td.ch.length - 1][1]] : []), f = seq.length >= 2 ? seq[seq.length - 2] - seq[seq.length - 1] : 0;
-    const pc = key === 'post' && r.ach != null && M.days.length + (M.today ? 1 : 0) ? `<span class="pill ${status(r.ach / ((M.days.length + (M.today ? 1 : 0)) / 8))[0]}" title="ทันเป้าตามวัน ${pct(r.ach / ((M.days.length + (M.today ? 1 : 0)) / 8))}">${pct(r.ach)}</span>` : pill(r.ach);
+    const pc = (key === 'post' || !M.inB) && r.ach != null && M.days.length + (M.today ? 1 : 0) ? `<span class="pill ${status(r.ach / ((M.days.length + (M.today ? 1 : 0)) / 8))[0]}" title="ทันเป้าตามวัน ${pct(r.ach / ((M.days.length + (M.today ? 1 : 0)) / 8))}">${pct(r.ach)}</span>` : pill(r.ach);
     h += `<tr class="${BT_ME(r.area) ? 'me' : ''}"><td>${r.rank}</td><td class="l">${esc(r.area)}</td><td>${unit === 'บาท' ? big(r.target) : fmt(r.target)}</td><td>${unit === 'บาท' ? big(r.actual) : fmt(r.actual)}</td><td>${pc}</td>
       <td class="l"><span class="mv">${mv.join('<small>›</small>')}${tc ? (mv.length ? '<small>›</small>' : '') + tc : ''}</span> ${f > 0 ? `<span class="up">▲${f}</span>` : f < 0 ? `<span class="down">▼${-f}</span>` : ''}</td>
-      <td class="rmk">${r.td ? btTodayRemark(r, M, key, unit) : last >= 0 ? btRemark(r, last, M, unit).replace(/^<b>[^<]*<\/b> /, '') : ''}</td></tr>`;
+      ${bw ? `<td>${r.b && r.b[0] ? `#${r.b[0]} · ${pct(r.b[1])}` : '—'}</td>` : ''}<td class="rmk">${r.td ? btTodayRemark(r, M, key, unit) : last >= 0 ? btRemark(r, last, M, unit).replace(/^<b>[^<]*<\/b> /, '') : ''}</td></tr>`;
   });
   return h + '</tbody></table></div></div>';
 }
@@ -1144,7 +1146,7 @@ function battleMain() {
   const st = LIVE.at ? `อัปเดตสดจาก Sheet ทุก 3 นาที · ล่าสุด ${LIVE.at} น.` : LIVE.err ? `ดึงสดไม่ได้ (${esc(LIVE.err)}) ใช้ข้อมูลรอบ ${esc(B.asof)} น.` : B.asof ? 'Sheet อัปเดต ' + esc(B.asof) + ' น. · กำลังดึงสด…' : '';
   return `<section class="card"><h2>⚔️ Battle หลัก <span style="font-weight:400;color:var(--muted);font-size:13px">ทุกเขต WW · Lower North ไฮไลต์ · ${st}</span></h2><div class="bgrid">
     ${btRank('post', '📶 Battle Postpay', 'Ranking ตาม %ACH รวม Week (Sheet 8 DAY · สีตามความทันเป้าของวันที่ผ่านไปจาก 8 วัน)', 'บาท')}
-    ${btRank('tol', '🌐 Battle TOL', 'Ranking ตาม Rank Battle (%Actual ช่วง Battle · Sheet Dashboard 8 Day Ranking)', 'ราย')}
+    ${btRank('tol', '🌐 Battle TOL', '', 'ราย')}
     </div><div class="bgrid" style="margin-top:12px">${btIphone(B.iphone)}</div></section>`;
 }
 function btTips() {
