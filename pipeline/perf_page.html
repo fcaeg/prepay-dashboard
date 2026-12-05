@@ -135,9 +135,9 @@ const CUR = mLbl(D.cur), PREV = mLbl(D.prev);
 const C = D.months[D.cur], P = D.months[D.prev] || null;
 const PILLARS = [
   {id:'sale', name:'Sale', th:'ยอดขาย', basis:'เทียบ Target สาขา (ถึงวันนี้)', items:D.products},
-  {id:'service', name:'Service & Retention', th:'บริการและรักษาฐานลูกค้า', basis:'เทียบเกณฑ์ผ่าน: Retention 88% · SL 85% · iCsat 92% · On Time 95%', pending:!D.ret&&!D.svc, items:['Ret. Postpay','Ret. TOL','Ret. TVS','Service Level','iCsat','On Time']},
+  {id:'service', name:'Service & Retention', th:'บริการและรักษาฐานลูกค้า', basis:'เทียบเกณฑ์ผ่าน: Retention 88% · SL 85% · iCsat 92% · On Time 95% · Churn Cap ยิ่งต่ำยิ่งดี', pending:!D.ret&&!D.svc, items:['Ret. Postpay','Ret. TOL','Ret. TVS','Service Level','iCsat','On Time','Churn Cap']},
   {id:'ebit', name:'EBIT & Revenue', th:'กำไรและรายได้', basis:'ต่อ ตร.ม. / ต่อคน เทียบค่าเฉลี่ย UPC ประเภทเดียวกัน', items:(D.pl&&D.pl.axes)||[], pending:!D.pl},
-  {id:'longevity', name:'Sale Longevity', th:'สินค้าต่อยอด', basis:'TMC / Ext. Warranty / Customer Hub เทียบ Target · Trade In / Down Sell เทียบค่าเฉลี่ย UPC', pending:!D.lon, items:['TMC','Ext. Warranty','Trade In','Customer Hub','Down Sell']},
+  {id:'longevity', name:'Sale Longevity', th:'สินค้าต่อยอด', basis:'TMC / Ext. Warranty / Customer Hub / Apple Sheep เทียบ Target · Trade In / Down Sell เทียบค่าเฉลี่ย UPC', pending:!D.lon, items:['TMC','Ext. Warranty','Trade In','Customer Hub','Down Sell','Apple Sheep']},
   {id:'staff', name:'Staff Productivity', th:'ผลิตภาพพนักงาน', basis:'ยอดพนักงาน เทียบ Indy Target (ถึงวันนี้)', items:D.products},
   {id:'brand', name:'Device by Brand', th:'Device รายแบรนด์', basis:'ยอดแต่ละแบรนด์ เทียบ Target by Brand (ถึงวันนี้)', pending:!(D.mix&&D.mix.Device), items:(D.mix&&D.mix.Device&&D.mix.Device.axes)||[]},
   {id:'giamix', name:'GIA', th:'GIA รายแบรนด์', basis:'ยอดแต่ละแบรนด์ เทียบ Target GIA (ถึงวันนี้)', pending:!(D.mix&&D.mix.GIA), items:(D.mix&&D.mix.GIA&&D.mix.GIA.axes)||[]}
@@ -217,9 +217,21 @@ const retPct = (m,br,p) => { const r=retRec(m,br,p); return r? r.save/r.req*100 
 const SV = D.svc; const SKEY = ['Service Level','iCsat','On Time'];
 const svcRec = (br,k) => { if(!SV) return null; const r = br==='ALL' ? SV.area[k] : (SV.shops[br]||{})[k]; return r&&r.den? r : null; };
 const svcPct = (br,k) => { const r=svcRec(br,k); return r? r.num/r.den*100 : null; };
-const retVals = (m,br) => [...RKEY.map(p=>{const v=RT?retPct(m,br,p):null; return v==null?null:v/RT.pass*100;}), ...SKEY.map(k=>{const v=svcPct(br,k); return v==null?null:v/SV.pass[k]*100;})];
-const retLabs = (m,br) => [...RKEY.map(p=>{const v=RT?retPct(m,br,p):null; return v==null?null:v.toFixed(1)+'%';}), ...SKEY.map(k=>{const v=svcPct(br,k); return v==null?null:v.toFixed(1)+'%';})];
-const LN = D.lon; const LKEY = ['True Mobile Care','Extended Warranty','Trade In','Customer Hub','Down Sell'];
+const retVals = (m,br) => [...RKEY.map(p=>{const v=RT?retPct(m,br,p):null; return v==null?null:v/RT.pass*100;}), ...SKEY.map(k=>{const v=SV?svcPct(br,k):null; return v==null?null:v/SV.pass[k]*100;}), (c=>c&&c.idx)(churnRec(br))];
+const retLabs = (m,br) => [...RKEY.map(p=>{const v=RT?retPct(m,br,p):null; return v==null?null:v.toFixed(1)+'%';}), ...SKEY.map(k=>{const v=SV?svcPct(br,k):null; return v==null?null:v.toFixed(1)+'%';}), (c=>c?(c.used==null?'–':'ใช้ '+c.used.toFixed(0)+'%'):null)(churnRec(br))];
+const LN = D.lon; const LKEY = ['True Mobile Care','Extended Warranty','Trade In','Customer Hub','Down Sell','Apple Sheep'];
+const XT = D.xt;   // HQ extra targets (Nami 5 Dec 2026): Apple Sheep / Extended / Mobile Care / Churn Cap per shop + staff
+if(LN && XT && XT.as_act){ const z={num:0,den:0}; const area={num:0,den:0};
+  D.shops.forEach(s=>{ const t=(XT.shops[s.shop]||{}).AS, a=XT.as_act.shops[s.shop]; if(!t&&!a) return; const r={num:a?a[1]:0, den:t?t[1]:0}; (LN.shops[s.shop]=LN.shops[s.shop]||{})['Apple Sheep']=r; area.num+=r.num; area.den+=r.den; });
+  LN.kpis['Apple Sheep']={mode:'target', asof:XT.as_act.asof, frac:XT.as_act.frac, area, bench:{UPC:z,BMA:z,All:z}, tsrc:'HQ '+(XT.ver.AS||''), month:XT.month}; }
+// Churn Cap (lower is better): actual = Rev Req - Rev Save of the Retention files (Postpay = TMH, True Online = TOL, True Visions = TVS) vs HQ cap x days passed
+const CKEY = [['Postpay',0],['True Online',1],['True Visions',2]];
+function churnRec(br){ const M=RT&&RT.months[RT.cur]; if(!XT||!M||XT.month!==RT.cur) return null;
+  const sl=shopsOf(br), cap=[0,0,0], act=[0,0,0]; let has=false;
+  sl.forEach(s=>{ const c=(XT.shops[s]||{}).CHURN; if(c){ has=true; c.forEach((v,i)=>cap[i]+=v); } CKEY.forEach(([p,i])=>{ const r=(M.shops[s]||{})[p]; if(r) act[i]+=r.rev_req-r.rev_save; }); });
+  if(!has) return null; const ds=Object.values(M.asof).filter(Boolean).sort(); const asof=ds[0]||''; const dim=new Date(+RT.cur.slice(0,4), +RT.cur.slice(5), 0).getDate();
+  const frac=asof?(+asof.slice(8))/dim:1, a=act.reduce((x,y)=>x+y,0), c=cap.reduce((x,y)=>x+y,0);
+  return {cap, act, a, c, frac, asof, used: c? a/(c*frac)*100 : null, idx: a>0? Math.min(150, c*frac/a*100) : 150}; }
 const lonRec = (br,k) => { const K=LN&&LN.kpis[k]; if(!K) return null; const r = br==='ALL' ? K.area : (LN.shops[br]||{})[k]; return r&&r.den? r : null; };
 const lonRate = z => z&&z.den? z.num/z.den : null;
 const lonVal = (br,k) => { const K=LN&&LN.kpis[k], r=lonRec(br,k); if(!K||!r) return null;   // {idx, label}
@@ -247,7 +259,7 @@ const HINT = {
   ['GIA','TSM daily_sales ตาม SALE_CODE (เดือนที่ไม่มี TSM ใช้ All Product แผ่น GIA)','ACC'],
   ['TVS','สูตรเดียวกับ Sale (รวมแพ็กเกจพ่วง) ตาม SALE_ID','QTY: TVS · Net: TVS_NEW'],
   ['Prepay','TSM daily_sales (SIM,PRE) ตาม SALE_CODE','Individual Target ไฟล์เดียวกับ Prepay Dashboard (PRE units / PRE net)']]},
-service:{title:'Service & Retention · เทียบเกณฑ์ผ่าน', how:'แต่ละแกนเทียบเกณฑ์ผ่านของตัวเอง (Retention 88% · Service Level 85% · iCsat 92% · On Time 95%) · %Save = Save ÷ Req (จำนวนลูกค้าที่ขอยกเลิก/ย้ายออกแล้วรักษาไว้ได้) สะสมตั้งแต่ต้นเดือน · ภาพรวม __AREA__ = Save รวม ÷ Req รวมของทุกสาขา · กราฟวาดเป็นดัชนี ค่าจริง ÷ เกณฑ์ (เส้นประ = ผ่านเกณฑ์พอดี) แต่ตัวเลขใต้ชื่อแกนแสดงค่าจริง · ไฟล์ใหม่ของเดือนเดียวกันแทนที่ของเดิม · ไม่เทียบเดือนก่อน',
+service:{title:'Service & Retention · เทียบเกณฑ์ผ่าน', how:'แต่ละแกนเทียบเกณฑ์ผ่านของตัวเอง (Retention 88% · Service Level 85% · iCsat 92% · On Time 95%) · %Save = Save ÷ Req (จำนวนลูกค้าที่ขอยกเลิก/ย้ายออกแล้วรักษาไว้ได้) สะสมตั้งแต่ต้นเดือน · ภาพรวม __AREA__ = Save รวม ÷ Req รวมของทุกสาขา · กราฟวาดเป็นดัชนี ค่าจริง ÷ เกณฑ์ (เส้นประ = ผ่านเกณฑ์พอดี) แต่ตัวเลขใต้ชื่อแกนแสดงค่าจริง · Churn Cap (ยิ่งต่ำยิ่งดี): ยอดหลุด = Rev Req − Rev Save ของ Postpay (TMH) + True Online + True Visions เทียบเพดานจากไฟล์ HQ Retention Churn Cap × วันที่ผ่านไป — ดัชนี = เพดานถึงวันนี้ ÷ ยอดหลุด (ใช้เพดานน้อย = ดัชนีสูง), ตัวเลขใต้แกน = % ใช้เพดาน · ไฟล์ใหม่ของเดือนเดียวกันแทนที่ของเดิม · ไม่เทียบเดือนก่อน',
   cols:['แกน','วัดอะไร','เทียบกับ'], rows:[
   ['Ret. Postpay','%Save ของ True Mobile (Postpay) จาก Retention_Shops ... Postpay','เกณฑ์ผ่าน 88% · ดู UPC / BMA / ทั้งประเทศ ในหน้า Detail'],
   ['Ret. TOL','%Save ของ True Online','เกณฑ์ผ่าน 88%'],
@@ -255,7 +267,7 @@ service:{title:'Service & Retention · เทียบเกณฑ์ผ่า�
   ['Service Level','SL% Overall จาก ServiceLevel_Shops (มีเฉพาะสาขาที่มีระบบคิว) · ภาพรวมถ่วงด้วยจำนวน Transaction','เกณฑ์ผ่าน 85%'],
   ['iCsat','%iCSAT ของเดือนนี้ จาก iCSAT_by_Shop · ภาพรวมถ่วงด้วยจำนวน Survey','เกณฑ์ผ่าน 92%'],
   ['On Time','งานที่ปิดในกำหนด ÷ (ปิดในกำหนด + ปิดเกินกำหนด + ค้างเกินกำหนด) จาก OnTime_by_Shop (งานที่ค้างแต่ยังไม่เกินกำหนดไม่นับ)','เกณฑ์ผ่าน 95%']]},
- longevity:{title:'Sale Longevity · สินค้าต่อยอด', how:'TMC, Extended Warranty และ Customer Hub (Consent): ยอดจริง ÷ Target ถึงวันนี้ (Target เดือน × วันล่าสุดของข้อมูล ÷ วันในเดือน) — 100 = ตาม Target · Trade In และ Down Sell ไม่มี Target จึงเทียบค่าเฉลี่ย UPC (รวมทุกสาขา UPC) — 100 = เท่าค่าเฉลี่ย · Down Sell ยิ่งต่ำยิ่งดี จึงกลับด้านดัชนี · ตัวเลขใต้ชื่อแกน: TMC / Ext. Warranty / Customer Hub = % ทำได้เทียบ Target ถึงวันนี้, Trade In / Down Sell = ค่าจริง · ไม่เทียบเดือนก่อน',
+ longevity:{title:'Sale Longevity · สินค้าต่อยอด', how:'TMC, Extended Warranty และ Customer Hub (Consent): ยอดจริง ÷ Target ถึงวันนี้ (Target เดือน × วันล่าสุดของข้อมูล ÷ วันในเดือน) — 100 = ตาม Target · Trade In และ Down Sell ไม่มี Target จึงเทียบค่าเฉลี่ย UPC (รวมทุกสาขา UPC) — 100 = เท่าค่าเฉลี่ย · Down Sell ยิ่งต่ำยิ่งดี จึงกลับด้านดัชนี · ตัวเลขใต้ชื่อแกน: TMC / Ext. Warranty / Customer Hub = % ทำได้เทียบ Target ถึงวันนี้, Trade In / Down Sell = ค่าจริง · Apple Sheep (Nami 5 Dec 2026): ยอดขาย ACC แบรนด์ APPLE จาก POS (บาท) ÷ Target Apple Sheep ของ HQ ถึงวันนี้ · TMC / Ext. Warranty ใช้ Target จากไฟล์ HQ (V.2 …) เมื่อเป็นเดือนเดียวกับไฟล์ KPI · ไม่เทียบเดือนก่อน',
   cols:['แกน','วัดอะไร','เทียบกับ'], rows:[
   ['TMC (True Mobile Care)','จำนวนที่ขายได้ จาก True_Mobile_Care_Shops','Target ถึงวันนี้'],
   ['Ext. Warranty','ยอดขาย ฿ จาก Extended_W_Shops (ดู Attach % = เครื่องที่ซื้อประกันเพิ่ม ÷ เครื่องที่ขาย ในหน้า Detail)','Target ฿ ถึงวันนี้'],
@@ -421,9 +433,14 @@ function ebitAnalysis(){
   });
 }
 function serviceAnalysis(){
-  const axes=['Ret. Postpay','Ret. TOL','Ret. TVS','Service Level','iCsat','On Time'];
+  const axes=['Ret. Postpay','Ret. TOL','Ret. TVS','Service Level','iCsat','On Time','Churn Cap'];
   return analysisCard('service', axes, i=>{
     const good=[], bad=[]; let note='';
+    if(i===6){ const c=churnRec(state.branch); if(!c) return lists([],[])+`<div class="note">${XT?'รอไฟล์ Retention_Shops ของเดือน '+mLbl(XT.month):'รอไฟล์ Retention Churn Cap'}</div>`;
+      (c.used<=100?good:bad).push(`ยอดหลุด ${Math.round(c.a).toLocaleString('th-TH')} ฿ = ${c.used.toFixed(0)}% ของเพดานถึงวันนี้`);
+      CKEY.forEach(([p,j])=>{ const t=c.cap[j]*c.frac; if(t>0){ const u=c.act[j]/t*100; (u<=100?good:bad).push(`${['TMH','TOL','TVS'][j]} ใช้เพดาน ${u.toFixed(0)}% (${Math.round(c.act[j]).toLocaleString('th-TH')} / ${Math.round(t).toLocaleString('th-TH')} ฿)`); } });
+      if(state.branch==='ALL') D.shops.forEach(s=>{ const r=churnRec(s.shop); if(r&&r.used!=null&&r.used>110) bad.push(`<b>${s.name.replace('True Shop ','')}</b> ใช้เพดาน ${r.used.toFixed(0)}%`); });
+      return lists(good.slice(0,8), bad.slice(0,9)); }
     if(i<3){ const p=RKEY[i], M=RT&&RT.months[RT.cur]; if(!M) return lists([],[]);
       const rows=D.shops.map(s=>{const r=(M.shops[s.shop]||{})[p]; return {name:s.name.replace('True Shop ',''), v:r&&r.req?r.save/r.req*100:null, r};});
       const r=shopRank(rows,92,RT.pass,x=>`%Save ${x.v.toFixed(1)}% (Req ${x.r.req}, ยกเลิก ${x.r.cancel})`); good.push(...r.good); bad.push(...r.bad);
@@ -457,6 +474,34 @@ function longevityAnalysis(){
       else (own>=100?good:bad).unshift(`${v.lab} ${own>=100?'ดีกว่า':'แย่กว่า'}ค่าเฉลี่ย UPC (${(ub.num/ub.den*100).toFixed(1)}%)`); }
     return lists(good.slice(0,8), bad.slice(0,9));
   });
+}
+
+/* ---------- HQ extra targets per salesperson (Nami 5 Dec 2026) ---------- */
+function xtStaffCard(){
+  if(!XT) return '';
+  const br=state.branch, sl=shopsOf(br), A=XT.as_act||{staff:{}}, fN=v=>v==null?'–':Math.round(v).toLocaleString('th-TH'), g=(o,p,i)=>o[p]?o[p][i]:null;
+  const nm=e=>(C.staff[e]&&C.staff[e].name)||e, role=e=>(C.staff[e]&&C.staff[e].role)||'';
+  const rows=Object.entries(XT.staff).filter(([e,o])=>sl.includes(o.s)).sort((a,b)=>sl.indexOf(a[1].s)-sl.indexOf(b[1].s)||nm(a[0]).localeCompare(nm(b[0]),'th'));
+  const tot={AS:[0,0],EXT:[0,0],TMC:[0,0],CH:[0,0,0],a:[0,0]};
+  const tr=rows.map(([e,o])=>{ const a=A.staff[e]; const t=g(o,'AS',1); if(a){tot.a[0]+=a[0];tot.a[1]+=a[1];}
+    ['AS','EXT','TMC'].forEach(p=>{ if(o[p]){tot[p][0]+=o[p][0];tot[p][1]+=o[p][1];} }); if(o.CHURN) o.CHURN.forEach((v,i)=>tot.CH[i]+=v);
+    const ach=t&&a? a[1]/(t*(A.frac||1))*100 : null, c=o.CHURN;
+    return `<tr><td style="text-align:left">${nm(e)} <span style="color:var(--muted);font-size:11px">${e}${role(e)?' · '+role(e):''}</span></td><td style="text-align:left">${nameOf(o.s)}</td>
+      <td>${fN(g(o,'AS',0))}</td><td>${fN(t)}</td><td>${a?fN(a[1]):'–'}</td><td>${ach==null?'–':`<span class="pill p-${cls(ach)}">${ach.toFixed(0)}%</span>`}</td>
+      <td>${fN(g(o,'EXT',0))}</td><td>${fN(g(o,'EXT',1))}</td><td>${fN(g(o,'TMC',0))}</td><td>${c?fN(c[0]):'–'}</td><td>${c?fN(c[1]):'–'}</td><td>${c?fN(c[2]):'–'}</td></tr>`; }).join('');
+  const T=`<tr style="font-weight:700"><td style="text-align:left" colspan="2">รวม ${rows.length} คน</td><td>${fN(tot.AS[0])}</td><td>${fN(tot.AS[1])}</td><td>${fN(tot.a[1])}</td><td></td><td>${fN(tot.EXT[0])}</td><td>${fN(tot.EXT[1])}</td><td>${fN(tot.TMC[0])}</td><td>${fN(tot.CH[0])}</td><td>${fN(tot.CH[1])}</td><td>${fN(tot.CH[2])}</td></tr>`;
+  return `<div class="card"><h3>เป้ารายพนักงาน (ไฟล์ HQ ${mLbl(XT.month)})</h3><div class="sub">${Object.entries(XT.ver).map(([p,v])=>({AS:'Apple Sheep',EXT:'Extended',TMC:'Mobile Care',CHURN:'Churn Cap'})[p]+' '+v).join(' · ')} · Apple Sheep ทำได้ = ยอด POS ตามรหัสพนักงานขาย ถึง ${A.asof||'-'} · Extended / Mobile Care / Churn Cap ยังไม่มียอดรายพนักงาน</div>
+    <div class="scroll"><table><thead><tr><th style="text-align:left">พนักงาน</th><th style="text-align:left">สาขา</th><th>Apple Sheep ชิ้น</th><th>Apple Sheep ฿</th><th>ทำได้ ฿</th><th>%ACH ถึงวันนี้</th><th>Extended สัญญา</th><th>Extended ฿</th><th>Mobile Care เครื่อง</th><th>Churn Cap TMH ฿</th><th>TOL ฿</th><th>TVS ฿</th></tr></thead><tbody>${tr}${T}</tbody></table></div></div>`;
+}
+function churnCard(){
+  if(!XT) return '';
+  const br=state.branch, c=churnRec(br), fN=v=>v==null?'–':Math.round(v).toLocaleString('th-TH');
+  if(!c) return `<div class="card" style="margin-bottom:16px"><h3>Churn Cap (ยิ่งต่ำยิ่งดี)</h3><div class="note">มีเพดาน Churn Cap ของ ${mLbl(XT.month)} แล้ว (ไฟล์ HQ ${XT.ver.CHURN||''}) · รอไฟล์ Retention_Shops ของเดือน ${mLbl(XT.month)} เพื่อคำนวณยอดหลุดจริง (ตอนนี้ไฟล์ Retention ล่าสุดเป็นของ ${mLbl(RT.cur)})</div></div>`;
+  const row=(lab,a,cap)=>{ const t=cap*c.frac, u=t? a/t*100 : null; return `<tr><td><b>${lab}</b></td><td>${fN(a)}</td><td>${fN(t)}<div style="font-size:11px;color:var(--muted)">เดือน ${fN(cap)}</div></td><td>${u==null?'–':`<span class="pill p-${u<=100?'good':u<=110?'warn':'bad'}">${u.toFixed(0)}%</span>`}</td><td>${fN(cap-a)}</td></tr>`; };
+  const shRows=D.shops.map(s=>({s,r:churnRec(s.shop)})).filter(x=>x.r).sort((a,b)=>(b.r.used??0)-(a.r.used??0)).map(({s,r})=>`<tr><td style="text-align:left" onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td><td>${fN(r.a)}</td><td>${fN(r.c*r.frac)}</td><td>${r.used==null?'–':`<span class="pill p-${r.used<=100?'good':r.used<=110?'warn':'bad'}">${r.used.toFixed(0)}%</span>`}</td></tr>`).join('');
+  return `<div class="grid g2" style="margin-bottom:16px"><div class="card"><h3>Churn Cap · ${br==='ALL'?'__AREA__':nameOf(br)} (ยิ่งต่ำยิ่งดี)</h3><div class="sub">ยอดหลุดจริง = Rev Req − Rev Save จากไฟล์ Retention (ถึง ${c.asof}) เทียบเพดาน HQ ${XT.ver.CHURN||''} × วันที่ผ่านไป · % ใช้เพดาน ≤ 100% = ผ่าน</div>
+    <table><thead><tr><th>สินค้า</th><th>ยอดหลุดจริง ฿</th><th>เพดานถึงวันนี้ ฿</th><th>% ใช้เพดาน</th><th>เหลือทั้งเดือน ฿</th></tr></thead><tbody>${row('TMH (Postpay)',c.act[0],c.cap[0])}${row('TOL',c.act[1],c.cap[1])}${row('TVS',c.act[2],c.cap[2])}${row('รวม',c.a,c.c)}</tbody></table></div>
+    <div class="card"><h3>Churn Cap รายสาขา</h3><div class="sub">เรียงจากใช้เพดานมากสุด</div><table><thead><tr><th style="text-align:left">สาขา</th><th>ยอดหลุด ฿</th><th>เพดานถึงวันนี้ ฿</th><th>% ใช้เพดาน</th></tr></thead><tbody>${shRows}</tbody></table></div></div>`;
 }
 
 /* ---------- views ---------- */
@@ -526,20 +571,21 @@ function detailLongevity(){
   const rows=LKEY.map(k=>{ const K=LN.kpis[k]; if(!K) return `<tr><td><b>${k}</b></td><td colspan="7" style="text-align:left;color:var(--muted)">รอไฟล์ข้อมูล</td></tr>`;
     const r=lonRec(br,k), v=lonVal(br,k), tgt=K.mode==='target';
     const bench=g=> tgt ? (K.bench[g].den? f1(K.bench[g].num/(K.bench[g].den*K.frac)*100) : '–') : f1(pctOf(K.bench[g]));
-    return `<tr><td><b>${k}</b><div style="font-size:11px;color:var(--muted)">ถึง ${K.asof}</div></td><td>${fN(r&&r.num)}</td><td>${tgt?fN(r&&r.den*K.frac)+'<div style="font-size:11px;color:var(--muted)">เดือน '+fN(r&&r.den)+'</div>':fN(r&&r.den)}</td><td>${v?v.lab:'–'}</td><td><span class="pill p-${cls(v&&v.idx)}">${v?Math.round(v.idx):'–'}</span></td><td>${bench('UPC')}</td><td>${bench('BMA')}</td><td>${bench('All')}</td></tr>`; }).join('');
+    return `<tr><td><b>${k}</b><div style="font-size:11px;color:var(--muted)">ถึง ${K.asof}${K.tsrc?' · Target '+K.tsrc:''}</div></td><td>${fN(r&&r.num)}</td><td>${tgt?fN(r&&r.den*K.frac)+'<div style="font-size:11px;color:var(--muted)">เดือน '+fN(r&&r.den)+'</div>':fN(r&&r.den)}</td><td>${v?v.lab:'–'}</td><td><span class="pill p-${cls(v&&v.idx)}">${v?Math.round(v.idx):'–'}</span></td><td>${bench('UPC')}</td><td>${bench('BMA')}</td><td>${bench('All')}</td></tr>`; }).join('');
   const sh=D.shops.map(s=>({s,v:LKEY.map(k=>lonVal(s.shop,k)), raw:LKEY.map(k=>(LN.shops[s.shop]||{})[k])})).map(x=>({...x,avg:avg(x.v.map(z=>z&&z.idx))})).sort((a,b)=>(a.avg??999)-(b.avg??999));
   
-  const shRows=sh.map(({s,v,raw,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map((z,i)=>`<td class="c" style="${hmColor(z&&z.idx)}">${z?z.lab+`<div style="font-size:10px;font-weight:400">${i===2?fN(raw[i].num)+' / '+fN(raw[i].den)+' เครื่อง':i===4?fN(raw[i].num)+' ฿':i===3?fN(raw[i].num)+' / '+fN(raw[i].den)+' consent':fN(raw[i].num)+(i===1?' ฿':' เครื่อง')}</div>`:'–'}</td>`).join('')}<td class="c"><span class="pill p-${cls(av)}">${fmtP(av)}</span></td></tr>`).join('');
+  const shRows=sh.map(({s,v,raw,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map((z,i)=>`<td class="c" style="${hmColor(z&&z.idx)}">${z?z.lab+`<div style="font-size:10px;font-weight:400">${i===2?fN(raw[i].num)+' / '+fN(raw[i].den)+' เครื่อง':i===4?fN(raw[i].num)+' ฿':i===3?fN(raw[i].num)+' / '+fN(raw[i].den)+' consent':fN(raw[i].num)+(i===1||i===5?' ฿':' เครื่อง')}</div>`:'–'}</td>`).join('')}<td class="c"><span class="pill p-${cls(av)}">${fmtP(av)}</span></td></tr>`).join('');
   return `<div class="row"><h2 style="margin:0">Sale Longevity${infoBtn('longevity')}</h2><span style="color:var(--muted)">ข้อมูลสะสม ${mLbl(LN.month)}</span></div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${mLbl(LN.month)}</h3><div class="sub">ตัวเลขใต้แกน: TMC / Ext. Warranty / Customer Hub = % เทียบ Target ถึงวันนี้ · Trade In / Down Sell = ค่าจริง</div>${radar(PILLARS[3].items,seriesFor('longevity',br))}${legendFor('longevity')}</div>
     <div class="card"><h3>ตัวเลข</h3><div class="sub">${br==='ALL'?'รวมทุกสาขาใน __AREA__':nameOf(br)}</div>
       <table><thead><tr><th>ตัวชี้วัด</th><th>ยอดจริง</th><th>Target ถึงวันนี้ / ฐาน</th><th>ค่า</th><th>ดัชนี</th><th>UPC</th><th>BMA</th><th>ทั้งประเทศ</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="note">TMC: จำนวนเครื่อง · Customer Hub: จำนวน Consent · Ext. Warranty: บาท · Trade In: ยอด Trade-in / ฐาน = เครื่องที่ขาย · Down Sell: บาทที่ลดลง / ฐาน = RC เดิม · คอลัมน์ UPC / BMA / ทั้งประเทศ = % ทำได้ (TMC, Ext.) หรือค่าเฉลี่ยของกลุ่ม (Trade In, Down Sell)</div></div>
+      <div class="note">TMC: จำนวนเครื่อง · Customer Hub: จำนวน Consent · Ext. Warranty: บาท · Trade In: ยอด Trade-in / ฐาน = เครื่องที่ขาย · Down Sell: บาทที่ลดลง / ฐาน = RC เดิม · Apple Sheep: บาท (ยอด ACC แบรนด์ APPLE จาก POS เทียบ Target Apple Sheep ของ HQ) · TMC / Ext. ใช้ Target จากไฟล์ HQ เมื่อเป็นเดือนเดียวกัน · คอลัมน์ UPC / BMA / ทั้งประเทศ = % ทำได้ (TMC, Ext.) หรือค่าเฉลี่ยของกลุ่ม (Trade In, Down Sell)</div></div>
   </div>
   ${longevityAnalysis()}
   <div class="card"><h3>รายสาขา</h3><div class="sub">เรียงจากสาขาที่แย่สุด · สีตามดัชนี (เขียว ≥ 100) · "–" = ไม่มีข้อมูล</div>
-    <div class="scroll"><table class="hm"><thead><tr><th>สาขา</th>${PILLARS[3].items.map(p=>`<th style="text-align:center">${p}</th>`).join('')}<th style="text-align:center">เฉลี่ย</th></tr></thead><tbody>${shRows}</tbody></table></div></div>`;
+    <div class="scroll"><table class="hm"><thead><tr><th>สาขา</th>${PILLARS[3].items.map(p=>`<th style="text-align:center">${p}</th>`).join('')}<th style="text-align:center">เฉลี่ย</th></tr></thead><tbody>${shRows}</tbody></table></div></div>
+  ${xtStaffCard()}`;
 }
 function detailService(){
   const br=state.branch, m=RT.cur, Mm=RT.months[m], pv=RT.prev;
@@ -551,9 +597,10 @@ function detailService(){
   const svcRows=SV?SKEY.map(k=>{ const v=svcPct(br,k), r=svcRec(br,k), b=SV.bench[k]||{}; const bp=z=>z&&z.den?(z.num/z.den*100).toFixed(1)+'%':'–';
     return `<tr><td><b>${k}</b><div style="font-size:11px;color:var(--muted)">ถึง ${SV.asof[k]||'-'}</div></td><td>${svp(k)(v)}</td><td>${SV.pass[k]}%</td><td>${v==null?'–':((v-SV.pass[k])>=0?'+':'')+(v-SV.pass[k]).toFixed(1)+' pp'}</td><td>${r?Math.round(r.den).toLocaleString('th-TH'):'–'}</td><td>${bp(b.UPC)}</td><td>${bp(b.BMA)}</td><td>${bp(b.All)}</td></tr>`;}).join(''):'<tr><td colspan="8">รอไฟล์ข้อมูล</td></tr>';
   const sh=D.shops.map(s=>({s,v:[...RKEY.map(p=>{const r=(Mm.shops[s.shop]||{})[p]; return r&&r.req? {pct:r.save/r.req*100, pass:RT.pass, n:r.req+' req', tip:'Cancel '+r.cancel} : null;}),
-      ...SKEY.map(k=>{const r=SV&&(SV.shops[s.shop]||{})[k]; return r&&r.den? {pct:r.num/r.den*100, pass:SV.pass[k], n:Math.round(r.den)+(k==='iCsat'?' survey':k==='On Time'?' งาน':' tx'), tip:''} : null;})]}))
-    .map(x=>({...x,avg:avg(x.v.map(z=>z&&z.pct/z.pass*100))})).sort((a,b)=>(a.avg??999)-(b.avg??999));
-  const shRows=sh.map(({s,v,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map(z=>`<td class="c" style="${hmColor(z&&z.pct/z.pass*100)}" title="${z?z.tip:''}">${z?z.pct.toFixed(1)+'%<div style=\"font-size:10px;font-weight:400\">'+z.n+'</div>':'–'}</td>`).join('')}</tr>`).join('');
+      ...SKEY.map(k=>{const r=SV&&(SV.shops[s.shop]||{})[k]; return r&&r.den? {pct:r.num/r.den*100, pass:SV.pass[k], n:Math.round(r.den)+(k==='iCsat'?' survey':k==='On Time'?' งาน':' tx'), tip:''} : null;}),
+      (c=>c&&c.used!=null? {pct:c.used, pass:100, inv:true, n:Math.round(c.a).toLocaleString('th-TH')+' ฿', tip:'เพดานถึงวันนี้ '+Math.round(c.c*c.frac).toLocaleString('th-TH')} : null)(churnRec(s.shop))]}))
+    .map(x=>({...x,avg:avg(x.v.map(z=>z&&(z.inv?(z.pct>0?100/z.pct*100:150):z.pct/z.pass*100)))})).sort((a,b)=>(a.avg??999)-(b.avg??999));
+  const shRows=sh.map(({s,v,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map(z=>`<td class="c" style="${hmColor(z&&(z.inv?(z.pct>0?100/z.pct*100:150):z.pct/z.pass*100))}" title="${z?z.tip:''}">${z?z.pct.toFixed(1)+'%<div style=\"font-size:10px;font-weight:400\">'+z.n+'</div>':'–'}</td>`).join('')}</tr>`).join('');
   return `<div class="row"><h2 style="margin:0">Service & Retention${infoBtn('service')}</h2><span style="color:var(--muted)">เทียบเกณฑ์ผ่าน · ข้อมูลสะสม ${mLbl(m)}</span></div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${mLbl(m)}</h3><div class="sub">ตัวเลข = ค่าจริง · รูปกราฟ = เทียบเกณฑ์ของแต่ละตัว (เส้นประ = ผ่านพอดี)</div>${radar(PILLARS[1].items,seriesFor('service',br))}${legendFor('service')}</div>
@@ -565,8 +612,9 @@ function detailService(){
       <div class="note">ฐาน: Service Level = จำนวน Transaction (ถ่วงน้ำหนัก) · iCsat = จำนวน Survey · On Time = งานที่ปิดแล้ว + ค้างเกินกำหนด</div></div>
   </div>
   ${serviceAnalysis()}
+  ${churnCard()}
   <div class="card"><h3>รายสาขา</h3><div class="sub">เรียงจากสาขาที่แย่สุด · สีเทียบเกณฑ์ของแต่ละตัว (เขียว = ผ่าน) · ตัวเล็ก = ฐานที่ใช้คำนวณ · "–" = ไม่มีข้อมูล (เช่น สาขาที่ไม่มีระบบคิวจะไม่มี Service Level)</div>
-    <div class="scroll"><table class="hm"><thead><tr><th>สาขา</th>${['Ret. Postpay','Ret. TOL','Ret. TVS','Service Level','iCsat','On Time'].map(p=>`<th style="text-align:center">${p}</th>`).join('')}</tr></thead><tbody>${shRows}</tbody></table></div></div>`;
+    <div class="scroll"><table class="hm"><thead><tr><th>สาขา</th>${['Ret. Postpay','Ret. TOL','Ret. TVS','Service Level','iCsat','On Time','Churn Cap'].map(p=>`<th style="text-align:center">${p}</th>`).join('')}</tr></thead><tbody>${shRows}</tbody></table></div></div>`;
 }
 function detailEbit(){
   const br=state.branch, M=PL.months[PL.last], Pm=PL.months[PL.prev]||null, sh0=M.shops[br];

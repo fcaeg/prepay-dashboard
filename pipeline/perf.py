@@ -515,6 +515,42 @@ def merge_longevity(fp):
     mine = out[out.shop.isin(shops())]
     print(f'perf: longevity {LON[k][0]} {asof}: {len(out)} shops, ours {len(mine)} · {mine.num.sum():,.0f} / {mine.den.sum():,.0f}')
 
+# ---------- extra HQ targets (Nami 5 Dec 2026, xtarget.py -> state/x_targets.csv): Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap ----------
+#   Sale Longevity: TMC / Ext. Warranty targets come from these files when they cover the KPI month (actuals stay from the KPI files);
+#   Apple Sheep = new Longevity axis (actual = TSM daily_sales GIA lines 'ACC' with brand APPLE, no FOC - shop + salesperson);
+#   Churn Cap = new Service & Retention axis, lower is better (actual = Rev Req - Rev Save of the Retention_Shops files, TMH = Postpay).
+def _is_apple_acc(desc):
+    p = [x.strip().upper() for x in str(desc).split(',')]
+    return len(p) > 2 and p[0] == 'ACC' and 'APPLE' in p[1:3] and not any('FOC' in x for x in p)
+
+def _xt_build(sh):
+    t = _load('x_targets.csv')
+    if t is None or not len(t): return None
+    month = t.month.max(); t = t[(t.month == month) & t.shop.isin(sh)].copy()
+    for c in ('q', 'n'): t[c] = pd.to_numeric(t[c], errors='coerce').fillna(0)
+    def pack(g):
+        o = {}
+        for p in ('AS', 'EXT', 'TMC', 'CHURN'):
+            x = g[g['prod'] == p]
+            if len(x): o[p] = [round(float(x[x['sub'] == k].n.sum()), 2) for k in ('TMH', 'TOL', 'TVS')] if p == 'CHURN' else [round(float(x.q.sum()), 2), round(float(x.n.sum()), 2)]
+        return o
+    out = {'month': month, 'ver': {p: t[t['prod'] == p].ver.iat[0] for p in ('AS', 'EXT', 'TMC', 'CHURN') if (t['prod'] == p).any()},
+           'shops': {c: pack(g) for c, g in t[t.level == 'shop'].groupby('shop')}, 'staff': {}}
+    for e, g in t[t.level == 'emp'].groupby('emp'): out['staff'][e] = {'s': g.shop.mode().iat[0], **pack(g)}
+    g = _load(f'gia_sales_{month}.csv.gz')   # Apple Sheep actual (month to date)
+    if g is not None:
+        g = g[g.SHOP_CODE.isin(sh) & g.DESCRIPTION.map(_is_apple_acc)].copy()
+        g['day'] = pd.to_datetime(g.BILL_DATE, format=FMT, errors='coerce').dt.strftime('%Y-%m-%d')
+        g['q'] = pd.to_numeric(g.QTY, errors='coerce').fillna(0); g['n'] = pd.to_numeric(g.NET_AMOUNT, errors='coerce').fillna(0)
+        g['emp'] = g.SALE_CODE.fillna('').astype(str).str.strip()
+        asof = (_meta().get('gia_sales_asof', '') or '')[:10]
+        if not asof.startswith(month): asof = g.day.max() if len(g) else f'{month}-01'
+        dim = calendar.monthrange(int(month[:4]), int(month[5:]))[1]
+        out['as_act'] = {'asof': asof, 'frac': round(int(asof[8:10]) / dim, 4),
+                         'shops': {s: [float(x.q.sum()), float(x.n.sum())] for s, x in g.groupby('SHOP_CODE')},
+                         'staff': {e: [float(x.q.sum()), float(x.n.sum())] for e, x in g.groupby('emp') if e}}
+    return out
+
 def _lon_build():
     v = _load('perf_lon.csv')
     if v is None: return None
@@ -527,6 +563,14 @@ def _lon_build():
         out['kpis'][lbl] = {'mode': mode, 'asof': asof, 'frac': round(frac, 4), 'area': agg(y[y.shop.isin(sh)]),
                             'bench': {'UPC': agg(y[y.grp == 'UPC']), 'BMA': agg(y[y.grp == 'BMA']), 'All': agg(y)}}
         for _, r in y[y.shop.isin(sh)].iterrows(): out['shops'].setdefault(r.shop, {})[lbl] = {'num': float(r.num), 'den': float(r.den)}
+    xt = _xt_build(sh)
+    if xt and xt['month'] == m:   # HQ target files (V.2 ...) replace the KPI files' own Target for our shops (Nami 5 Dec 2026)
+        for k, key, i in (('TMC', 'True Mobile Care', 0), ('EXT', 'Extended Warranty', 1)):
+            if key not in out['kpis'] or not any(k in v for v in xt['shops'].values()): continue
+            for s in sh:
+                r = out['shops'].setdefault(s, {}).setdefault(key, {'num': 0.0, 'den': 0.0}); r['kpi_den'] = r['den']
+                r['den'] = float(xt['shops'].get(s, {}).get(k, [0, 0])[i])
+            out['kpis'][key]['area']['den'] = sum(out['shops'][s][key]['den'] for s in sh); out['kpis'][key]['tsrc'] = 'HQ ' + xt['ver'].get(k, '')
     return out
 
 # ---------- Device by Brand / GIA by Category targets (Nami, 14 Nov 2026) ----------
@@ -819,6 +863,6 @@ def build():
                      'frac': round(frac, 4), 'actual_products': [p for p, a in act.items() if a is not None and len(a)], 'staff_products': [p for p in PALL if p in sact], 'frac_sp': {p: round((int(a.day.max()[8:]) / dim) if m == cur else 1.0, 4) for p, a in sact.items()}, 'src': src, 'frac_p': frac_p, 'last_day_p': {p: a.day.max() for p, a in act.items() if a is not None and len(a)}, 'shops': S, 'staff': E}
     data = {'cur': cur, 'prev': prev, 'products': PALL, 'shops': [{'shop': s, 'name': names.loc[s, 'name'], 'type': names.loc[s, 'type']} for s in sh],
             'months': months, 'sales_asof': m_.get('perf_sales_asof', ''), 'post_asof': m_.get('perf_post_asof', ''), 'raw_asof': m_.get('perf_raw_asof', {}), 'allprod_asof': m_.get('perf_allprod_asof', {}),
-            'notes': {}, 'pl': _pl_build(), 'ret': _ret_build(), 'svc': _svc_build(), 'lon': _lon_build(), 'dims': _dims_build(cur, prev), 'mix': _mix_build(cur, prev), 'mongkol': _mongkol_build(cur), 'stock': _stock_build()}
+            'notes': {}, 'pl': _pl_build(), 'ret': _ret_build(), 'svc': _svc_build(), 'lon': _lon_build(), 'xt': _xt_build(sh), 'dims': _dims_build(cur, prev), 'mix': _mix_build(cur, prev), 'mongkol': _mongkol_build(cur), 'stock': _stock_build()}
     os.makedirs(OUT, exist_ok=True); json.dump(data, open(os.path.join(OUT, 'perf_data.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     c = months[cur]; print(f"perf: built {cur} (to {c['last_day']}, frac {c['frac']}) · {len(sh)} shops · {len(c['staff'])} staff · actual {c['actual_products']}")

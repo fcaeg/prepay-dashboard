@@ -220,3 +220,8 @@ page `pipeline/perf_page.html` → `performance/index.html` (perf_page.py, built
   (block order read from the label rows; Dec'26 V.2 sums checked: LN Churn TMH 670,348 · Downsell TMH 1,320,337).
 - Page: Lower North tab "Target เพิ่มเติม" (ln.py `_xtargets` → DATA.xt): cards, shop table, staff table (search). Actual only for Mobile Care (units)
   and Extended (baht) from the latest True_Mobile_Care_Shops / Extended_W_Shops KPI file of the same month (perf_lon). Apple Sheep / Churn actuals: pending.
+- Shop Performance page (Nami, 5 Dec 2026): perf.`_xt_build` → D.xt. Sale Longevity: TMC / Ext. Warranty targets replaced by the HQ files when they
+  cover the KPI files' month (`tsrc`); new axis Apple Sheep (actual = gia_sales lines ACC + brand APPLE, no FOC, shop + SALE_CODE; vs HQ target to date)
+  + card "เป้ารายพนักงาน". Service & Retention: new axis Churn Cap, LOWER IS BETTER (Nami): actual = Rev Req − Rev Save of Retention_Shops
+  (Postpay = TMH, True Online = TOL, True Visions = TVS) vs cap × days passed; index = cap to date ÷ actual (max 150); shown only when the Retention
+  month = the cap month. Assumptions to confirm with Nami: Apple Sheep = Apple-brand ACC lines; churn value = Rev Req − Rev Save.
