@@ -505,16 +505,19 @@ const range = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(k); 
 const monday = k => { const w = kDate(k).getUTCDay(); return k - ((w + 6) % 7); };
 function periodDays(per = S.per, k = S.k) {
   if (per === 'today') return range(k, k);
-  if (per === 'wow') return range(monday(k), k);
+  if (per === 'wow') return range(monday(k), monday(k) + 6);  // Nami 5 Dec 2026: whole week Mon–Sun (target = Week Target; days not in yet count 0)
   if (per === 'mtd') return range(k - kDay(k) + 1, k);
   return range(Math.max(1, FIRST), k);
 }
 function compDays(per = S.per, k = S.k) {      // comparison period: same days a week / month earlier
-  if (per === 'today' || per === 'wow') return { ks: periodDays(per, k).map(x => x - 7), lab: per === 'today' ? 'เทียบวันเดียวกันสัปดาห์ก่อน' : 'เทียบสัปดาห์ก่อน (วันเดียวกัน)' };
+  if (per === 'today') return { ks: [k - 7], lab: 'เทียบวันเดียวกันสัปดาห์ก่อน' };
+  if (per === 'wow') { const e = Math.min(monday(k) + 6, LAST); return { ks: range(monday(k) - 7, e - 7), lab: `เทียบ Week ${isoWeek(k - 7)[1]}${e < monday(k) + 6 ? ' (วันเดียวกัน จ.–' + DOW[kDate(e).getUTCDay()] + ')' : ''}` }; }
   if (per === 'mtd') { const d = kDate(k), y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1; const pd = Math.min(kDay(k), dim(`${py}-${String(pm).padStart(2, '0')}`)); return { ks: range(dateK(py, pm, 1), dateK(py, pm, pd)), lab: 'เทียบเดือนก่อน (ช่วงเดียวกัน)' }; }
   return null;
 }
-const perLab = () => { const ks = periodDays(); const a = ks[0], b = ks[ks.length - 1]; return a === b ? kLab(a) : `${kLab(a)} – ${kLab(b)}`; };
+// ISO week (Mon–Sun, week 1 = the week with the year's first Thursday)
+const isoWeek = k => { const d = kDate(monday(k) + 3), y = d.getUTCFullYear(); return [y, 1 + Math.floor((d - Date.UTC(y, 0, 1)) / 864e5 / 7)]; };
+const perLab = () => { const ks = periodDays(); const a = ks[0], b = ks[ks.length - 1]; return (S.per === 'wow' ? `Week ${isoWeek(a)[1]} · ` : '') + (a === b ? kLab(a) : `${kLab(a)} – ${kLab(b)}`) + (S.per === 'wow' && b > LAST ? ` (ข้อมูลถึง ${kLab(LAST)})` : ''); };
 const PERNAME = { today: 'Today', wow: 'WOW', mtd: 'MTD', ytd: 'YTD' };
 
 // ---------- filters
@@ -523,6 +526,13 @@ const typeOrder = t => { const i = TYPES.indexOf(t); return i < 0 ? 9 : i; };
 const SHOPS = [...DATA.shops].sort((a, b) => typeOrder(a.type) - typeOrder(b.type) || a.name.localeCompare(b.name));
 const shopName = c => short((DATA.shops.find(s => s.c === c) || {}).name || c);
 function fillDays() {
+  $('fDay').dataset.mode = S.per === 'wow' ? 'w' : 'd'; $('fDay').previousElementSibling.setAttribute('aria-label', S.per === 'wow' ? 'สัปดาห์ก่อน' : 'วันก่อน');
+  $('fDay').closest('.fld').firstElementChild.textContent = S.per === 'wow' ? 'สัปดาห์ (Week จ.–อา.)' : 'ข้อมูลถึงวันที่';
+  if (S.per === 'wow') {  // week picker: value = last day with data in that week
+    const ws = []; for (let m = monday(LAST); m + 6 >= Math.max(LAST - 140, FIRST); m -= 7) ws.push(m);
+    $('fDay').innerHTML = ws.map(m => { const e = Math.min(m + 6, LAST), [y, w] = isoWeek(m); return `<option value="${e}">Week ${w} · ${kLab(m)} – ${kLab(m + 6)} ${String(y + 543).slice(2)}${m + 6 > LAST ? ' (ล่าสุด)' : ''}</option>`; }).join('');
+    return;
+  }
   const ks = range(Math.max(LAST - 120, FIRST), LAST).reverse();
   $('fDay').innerHTML = ks.map(k => `<option value="${k}">${DOW[kDate(k).getUTCDay()]} ${kLab(k)} ${String(kDate(k).getUTCFullYear() + 543).slice(2)}${k === LAST ? ' (ล่าสุด)' : ''}${k > TSM_LAST ? ' · Postpay/TOL สด' : ''}</option>`).join('');
 }
@@ -551,7 +561,9 @@ function initFilters() {
   $('fSkSB').onchange = e => { S.skSB = e.target.value; S.skN = 100; save(); render(); }; $('skMore').onclick = () => { S.skN += 300; stockItems(); };
 }
 function fillShops() { $('fShop').innerHTML = '<option value="">ทุกสาขา</option>' + SHOPS.filter(s => !S.type || s.type === S.type).map(s => `<option value="${s.c}" ${s.c === S.shop ? 'selected' : ''}>${esc(short(s.name))}</option>`).join(''); }
-function stepDay(d) { const o = [...$('fDay').options].map(x => +x.value); S.k = Math.min(LAST, Math.max(o[o.length - 1], S.k + d)); $('fDay').value = S.k; render(); }
+function stepDay(d) { const o = [...$('fDay').options].map(x => +x.value); S.k = S.per === 'wow' ? Math.min(LAST, Math.max(o[o.length - 1], monday(S.k) + 7 * d + 6)) : Math.min(LAST, Math.max(o[o.length - 1], S.k + d)); $('fDay').value = S.k; render(); }
+// the day picker becomes a week picker in WOW (S.k = the week's last day with data)
+function syncPicker() { const w = S.per === 'wow'; if (w) S.k = Math.min(monday(S.k) + 6, LAST); if (($('fDay').dataset.mode === 'w') !== w) fillDays(); $('fDay').value = S.k; }
 
 const status = r => r == null ? ['na', 'ยังไม่มีเป้า'] : r >= 1 ? ['ok', '✓ ถึงเป้า'] : r >= .9 ? ['warn', '! ใกล้เป้า'] : ['bad', '✕ ต่ำกว่าเป้า'];
 const pill = r => { const s = status(r); return r == null ? '<span class="pill na">—</span>' : `<span class="pill ${s[0]}">${s[0] === 'ok' ? '✓' : s[0] === 'warn' ? '!' : '✕'} ${pct(r)}</span>`; };
@@ -567,9 +579,9 @@ function kpis() {
       <div class="hero">${vP(st.a, p)}<small>${unit(p)}</small></div>
       <div class="bar"><b style="width:${w}%;background:${PR[p].color}"></b><i style="left:${100 / 1.5}%"></i></div>
       <dl class="stats"><dt>%ACH</dt><dd class="ach">${pct(st.ach)}</dd>
-      <dt>เป้า ${PERNAME[S.per]}</dt><dd>${st.t == null ? 'รอไฟล์เป้า' : vP(st.t, p)}</dd>
+      <dt>เป้า ${S.per === 'wow' ? 'Week' : PERNAME[S.per]}</dt><dd>${st.t == null ? 'รอไฟล์เป้า' : vP(st.t, p)}</dd>
       <dt>ขาด / เกินเป้า</dt><dd class="${st.t != null && st.aT >= st.t ? 'up' : 'down'}">${st.t == null ? '—' : (st.aT >= st.t ? '+' : '−') + vP(Math.abs(st.aT - st.t), p)}</dd>
-      ${cp ? `<dt title="${cp.lab}">${S.per === 'mtd' ? 'MoM' : 'WoW'}</dt><dd>${g == null ? '—' : `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${pct(Math.abs(g))}</span>`}</dd>` : ''}</dl></section>`;
+      ${cp ? `<dt title="${cp.lab}">${S.per === 'mtd' ? 'MoM' : 'WoW'}</dt><dd>${g == null ? '—' : `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${pct(Math.abs(g))}</span>`}${S.per === 'wow' && c ? ` <span style="color:var(--muted);font-weight:400;font-size:11.5px">(${cp.lab.replace('เทียบ ', '')} ${vP(c, p)})</span>` : ''}</dd>` : ''}</dl></section>`;
   }).join('');
 }
 
@@ -753,17 +765,18 @@ function splitName(m) { const b = BUCKETS(dim(m)); return b.join(''); }
 
 // ---------- shop table (grouped Matching Shop, Dtac Hall, Non Matching, Coco + subtotals)
 function shopTable() {
-  const ks = periodDays(), lanes = SHOPS.filter(s => !S.type || s.type === S.type);
+  const ks = periodDays(), lanes = SHOPS.filter(s => !S.type || s.type === S.type), cp = S.per === 'wow' ? compDays() : null, nc = cp ? 4 : 3;
+  const gw = (a, c) => !c ? '<td>—</td>' : `<td class="${a >= c ? 'up' : 'down'}">${a >= c ? '▲' : '▼'} ${pct(Math.abs(a / c - 1))}</td>`;
   const row = (name, codes, cls, c) => {
     const src = shopSrc(codes); let tot = 0;
-    const cells = PK.map(p => { const i = mi(p), st = groupStats(p, i, ks, src); if (!PR[p].qOnly) tot += groupStats(p, 1, ks, src).a; return `<td class="sep">${vP(st.a, p)}</td><td>${st.t == null ? '—' : vP(st.t, p)}</td><td>${pill(st.ach)}</td>`; }).join('');
+    const cells = PK.map(p => { const i = mi(p), st = groupStats(p, i, ks, src); if (!PR[p].qOnly) tot += groupStats(p, 1, ks, src).a; return `<td class="sep">${vP(st.a, p)}</td><td>${st.t == null ? '—' : vP(st.t, p)}</td><td>${pill(st.ach)}</td>${cp ? gw(st.a, groupStats(p, i, cp.ks, src).a) : ''}`; }).join('');
     return `<tr class="${cls}" ${c ? `data-c="${c}"` : ''}><td>${name}</td>${cells}<td class="sep">${big(tot)}</td></tr>`;
   };
-  let h = `<thead><tr class="grp"><th></th>${PK.map(p => `<th colspan="3" class="sep" style="border-bottom-color:${PR[p].color}">${PR[p].name} <span style="font-weight:400;color:var(--muted)">(${unit(p)})</span></th>`).join('')}<th class="sep">รวมยอดเงิน</th></tr>
-    <tr><th class="l">สาขา</th>${PK.map(() => '<th class="sep">ยอด</th><th>เป้า</th><th>%ACH</th>').join('')}<th class="sep">บาท</th></tr></thead><tbody>`;
+  let h = `<thead><tr class="grp"><th></th>${PK.map(p => `<th colspan="${nc}" class="sep" style="border-bottom-color:${PR[p].color}">${PR[p].name} <span style="font-weight:400;color:var(--muted)">(${unit(p)})</span></th>`).join('')}<th class="sep">รวมยอดเงิน</th></tr>
+    <tr><th class="l">สาขา</th>${PK.map(() => `<th class="sep">ยอด</th><th>${cp ? 'Week Target' : 'เป้า'}</th><th>%ACH</th>${cp ? `<th title="${esc(cp.lab)}">WoW</th>` : ''}`).join('')}<th class="sep">บาท</th></tr></thead><tbody>`;
   for (const t of TYPES.concat([...new Set(lanes.map(s => s.type))].filter(t => !TYPES.includes(t)))) {
     const g = lanes.filter(s => s.type === t); if (!g.length) continue;
-    h += `<tr class="sec"><td colspan="${PK.length * 3 + 2}">${esc(t)} · ${g.length} สาขา</td></tr>`;
+    h += `<tr class="sec"><td colspan="${PK.length * nc + 2}">${esc(t)} · ${g.length} สาขา</td></tr>`;
     h += g.map(s => row(`<span class="nm" title="${esc(s.name)}">${esc(short(s.name))}</span>`, [s.c], 'click' + (s.c === S.shop ? ' sel' : ''), s.c)).join('');
     if (g.length > 1) h += row('รวม ' + esc(t), g.map(s => s.c), 'sub');
   }
@@ -1164,11 +1177,11 @@ function header() {
   $('foot').innerHTML = `ที่มา: Device / GIA / Prepay = ไฟล์ daily_sales (TSM) ใน Google Drive ดึงอัตโนมัติทุก 15 นาที · Postpay / True Online = ฟอร์ม POSTPAID 101 By Shop / Register True Online By Shop (นับเฉพาะปิดการขายได้ เบอร์ซ้ำนับครั้งเดียว; เดือนก่อนมีฟอร์มใช้ Rawdata ของ HQ) · True Online นับจำนวน Register<br>
     เป้ารายวัน: <b>8779</b> = แบ่งเดือนเป็น 4 ช่วง 8-7-7-9 วัน (เดือน 30 วัน = 8778, 28 วัน = 8776) แต่ละช่วงได้สัดส่วนเป้าตามไฟล์ Summary 877X (ค่าเฉลี่ย 3 เดือน แยกสินค้า) แล้วเฉลี่ยเท่ากันทุกวันในช่วง · <b>Flat Rate</b> = เป้าเดือน ÷ จำนวนวัน<br>
     <b>Normal</b> = เป้าแต่ละวันคงที่ตามข้างบน · <b>Rollover</b> = เป้าที่เหลือของเดือน (เป้าเดือน − ยอดสะสมก่อนวันแรกของช่วง) กระจายใหม่ให้วันที่เหลือตามสัดส่วนเดียวกัน ขายขาดเป้าเมื่อวาน → เป้าวันนี้สูงขึ้น (มีผลกับ Today, WOW และ Heatmap รายวัน · MTD/YTD เท่ากับ Normal เพราะเริ่มต้นเดือน) · %ACH = ยอด ÷ เป้าของช่วงที่เลือก<br>
-    WOW = สัปดาห์ จ.–อา. ถึงวันที่เลือก เทียบวันเดียวกันของสัปดาห์ก่อน · MTD = 1 ถึงวันที่เลือก · YTD = 1 ม.ค. ถึงวันที่เลือก · สร้างหน้า ${BUILT}`;
+    WOW = เลือกเป็น Week (ISO Week 1–52, จ.–อา.) · เป้า = Week Target (เป้ารายวันรวม 7 วันของสัปดาห์) · WoW = เทียบ Week ก่อนหน้า (สัปดาห์ปัจจุบันเทียบวันเดียวกัน) · MTD = 1 ถึงวันที่เลือก · YTD = 1 ม.ค. ถึงวันที่เลือก · สร้างหน้า ${BUILT}`;
 }
 
 function render() {
-  hideTip(); TC.clear(); notes();
+  syncPicker(); hideTip(); TC.clear(); notes();
   $('splitLab').textContent = splitName(kMonth(S.k));
   $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pXt').hidden = S.tab !== 'xt'; $('pProd').hidden = S.tab !== 'prod';
   document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt');
@@ -1532,7 +1545,7 @@ function lfApply(fo, month) {   // replace this month's Postpay / True Online in
   for (const [p, sh, e, k, q, n] of DATA.ss) if (PT(p)) { const o = AS[e] || (AS[e] = {}); const a = o[p] || (o[p] = new Float64Array(2 * (OFF + 400))); a[2 * (k + OFF)] += q; a[2 * (k + OFF) + 1] += n; }
   // today: the day selector reaches the latest day with form entries (Device / GIA / Prepay of that day wait for the next TSM file)
   const lastK = fo.length ? Math.max(...fo.map(o => o.k)) : 0;
-  if (lastK > LAST) { const follow = S.k === LAST; LAST = lastK; fillDays(); if (follow) S.k = LAST; $('fDay').value = S.k; }
+  if (lastK > LAST) { const follow = S.k === LAST; LAST = lastK; fillDays(); if (follow) S.k = LAST; if (S.per === 'wow') S.k = Math.min(monday(S.k) + 6, LAST); $('fDay').value = S.k; }
 }
 async function lfLive() {
   const T = bkk(), month = T.ym, B = DATA.battle, codes = new Set(DATA.shops.map(s => s.c));
