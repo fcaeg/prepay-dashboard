@@ -314,7 +314,7 @@ h3 { font-size: 14px; margin: 4px 0 8px; font-weight: 600; }
   </section>
 
   <section class="card" id="s-model" hidden>
-    <div class="card-h"><h2>ยอดขายราย Model เทียบ Target</h2><span class="spacer"></span><button class="btn" data-x="model">⤓ Excel</button></div>
+    <div class="card-h"><h2>ยอดขายราย Model เทียบ Target</h2><span class="spacer"></span><button class="btn" id="png-model">⤓ PNG</button><button class="btn" data-x="model">⤓ Excel</button></div>
     <p class="note" id="n-model"></p>
     <div class="tw" id="t-model"></div>
   </section>
@@ -425,7 +425,7 @@ h3 { font-size: 14px; margin: 4px 0 8px; font-weight: 600; }
     <div class="card-h"><h2>Focus Model · ยอดขายรายวัน</h2>
       <div class="f"><label>Focus Model</label><div class="msel" id="f-fmodel"></div></div>
       <div class="seg" id="f-fmdim"><button data-v="model" aria-pressed="true">ราย Model</button><button data-v="area" aria-pressed="false">ราย Area</button><button data-v="shop" aria-pressed="false">รายสาขา</button></div>
-      <span class="spacer"></span><button class="btn" data-x="fm">⤓ Excel</button></div>
+      <span class="spacer"></span><button class="btn" id="png-fm">⤓ PNG</button><button class="btn" data-x="fm">⤓ Excel</button></div>
     <p class="note" id="n-fm"></p>
     <div class="cmp" id="fm-kpi"></div>
     <h3>QTY รายวัน (เครื่อง)</h3><div class="tw" id="t-fm-q"></div>
@@ -436,7 +436,7 @@ h3 { font-size: 14px; margin: 4px 0 8px; font-weight: 600; }
     <div class="card-h"><h2>Ranking รุ่น · Performance ราย Region / Area</h2>
       <div class="f"><label>รุ่น</label><div class="msel" id="f-rkmodel"></div></div>
       <div class="seg" id="f-rkunit"><button data-v="q" aria-pressed="true">QTY</button><button data-v="n" aria-pressed="false">Net Amount</button></div>
-      <span class="spacer"></span><button class="btn" data-x="rk">⤓ Excel</button></div>
+      <span class="spacer"></span><button class="btn" id="png-rk">⤓ PNG</button><button class="btn" data-x="rk">⤓ Excel</button></div>
     <div class="rk-title" id="rk-title"></div>
     <div class="rk-hero" id="rk-kpi"></div>
     <h3 class="rk-h">Performance ราย Region</h3><div class="tw" id="t-rk-z" style="max-height:none"></div>
@@ -1358,6 +1358,8 @@ function sFocus(mi) {
   $('#n-fm').innerHTML = `Focus Model: <b>${esc(ml.length > 6 ? ml.slice(0, 6).join(', ') + ` +${ml.length - 6}` : ml.join(', '))}</b> · ${THF[mi.m - 1]} ${mi.y + 543} วันที่ 1–${mi.asofDay} (Day-1) · `
     + `ตาราง QTY = เครื่อง, Net Amount = บาท (ไม่ขึ้นกับปุ่มหน่วยด้านบน) · ใช้ตัวกรอง Region / Area / ประเภท / PC / สาขา ด้านบน (ตัวกรอง Model ด้านบนไม่ใช้ในแท็บนี้)${fl.length ? ' · ตัวกรอง: ' + esc(fl.join(' / ')) : ''}`;
   const tl = `${THF[mi.m - 1]} ${mi.y + 543} 1–${mi.asofDay} · Focus Model: ${ml.join(', ')}`;
+  PNGX.fm = { own: 1, title: `Focus Model · ยอดขายรายวัน · ${ml.length > 5 ? ml.slice(0, 5).join(', ') + ` +${ml.length - 5}` : ml.join(', ')}`, sub: `${THF[mi.m - 1]} ${mi.y + 543} วันที่ 1–${mi.asofDay} · ${dim === 'model' ? 'ราย Model' : dim === 'area' ? 'ราย Area' : 'รายสาขา'}`,
+    kpis: [...$('#fm-kpi').querySelectorAll('.kpi')].map((e) => ({ l: e.querySelector('.l').textContent, v: e.querySelector('.v').textContent, s: e.querySelector('.s').textContent })), file: `Vivo_FocusModel_${mi.ym}-${String(mi.asofDay).padStart(2, '0')}.png` };
   EXPORT.fm = [toSheet('9 Focus QTY รายวัน', tq, `Focus Model · QTY รายวัน (เครื่อง) · ${tl}`), toSheet('9 Focus Net รายวัน', tn, `Focus Model · Net Amount รายวัน (บาท) · ${tl}`)];
 }
 // ---------- Model Ranking (Nami, 6 Dec 2026): pick models -> KPI cards, Region table, Area ranking by RR %Achieve (template: OPPO Reno16 board, vivo navy)
@@ -1418,6 +1420,9 @@ function sRank(mi) {
   $('#n-rk').innerHTML = `RR = Sale ÷ ${n} วัน × ${D_} วัน · RR %Achieve = RR ÷ Target ทั้งเดือน · Target/วัน = Target เดือน ÷ ${D_} · GAP = Sale − Target ทั้งเดือน · `
     + `ข้อมูลขายถึงวันที่ ${shortD(day)} (Day-1) · Stock ณ ${esc(D.meta.stock_asof || '–')} · ใช้ตัวกรอง Region / Area / ประเภท / PC / สาขา ด้านบน (ตัวกรอง Model ด้านบนไม่ใช้ในแท็บนี้)`;
   const tl = `${short(ks[0])}${ks.length > 1 ? ` +${ks.length - 1}` : ''} · 1–${shortD(day)} ${mi.y + 543} · ${q ? 'QTY' : 'Net Amount'}`;
+  PNGX.rk = { navy: 1, own: 1, title: $('#rk-title b').textContent, sub: `1–${shortD(day)} ${mi.y + 543} · วันที่ผ่านไป ${n} จาก ${D_} วัน · หน่วย ${q ? 'QTY (เครื่อง)' : 'Net Amount (บาท)'}`,
+    kpis: [...$('#rk-kpi').querySelectorAll('.rk-k')].map((e) => ({ l: e.querySelector('.l').textContent, v: e.querySelector('.v').textContent, s: [...e.querySelectorAll('.chip, .s')].map((x) => x.textContent).join(' · '), hero: e.classList.contains('hero') })),
+    file: `Vivo_Ranking_${(fams.length === 1 ? fams[0] : 'Models').replace(/\s+/g, '')}_${mi.ym}-${String(mi.asofDay).padStart(2, '0')}.png` };
   EXPORT.rk = [toSheet('10 Ranking Region', tZ, `Ranking รุ่น · Region · ${tl}`), toSheet('10 Ranking Area', tA, `Ranking รุ่น · Area (เรียง RR %Achieve) · ${tl}`)];
 }
 function sToday() {
@@ -1545,6 +1550,68 @@ document.addEventListener('click', (e) => {
   const r = b.getBoundingClientRect(); const w = p.offsetWidth; p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = (r.bottom + 6) + 'px';
 }, true);
 window.addEventListener('scroll', () => { const o = document.querySelector('.tippop'); if (o) o.remove(); }, true);
+// ---------- PNG of a whole tab (title, KPI cards, one or more tables) on canvas; used by tabs 2 / 9 / 10 (Nami, 6 Dec 2026)
+const PNGX = {};
+function tabPNG(o, sheets, fname) {
+  const F = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif'; const sc = 2, x0 = 24, pad = 9, rh = 26, NV = !!o.navy;
+  const TH = NV ? { head: '#0b1f5c', grp: '#1a3fb0', grpT: '#ffffff', tot: '#e8eefc', zebra: '#f4f7fe', title: '#0b1f5c', line: '#d5def5' } : { head: '#1f3a5f', grp: null, grpT: '#1f1e1c', tot: '#e2ded4', zebra: '#fafaf8', title: '#1f3a5f', line: '#e3e0d8' };
+  const GC = ['#dce6f7', '#e3f1e4', '#fbebd7', '#ece3f6', '#ddeff2', '#f6e1e6'];
+  const meas = document.createElement('canvas').getContext('2d');
+  const isAch = (h, k) => !/MTD/.test(h) && (k === 'ach' || /%Ach|RR %Achieve|ACH/.test(h)); const isGap = (h) => /^(Gap|GAP|ต่าง)/.test(h);
+  const txt = (v, k, h) => v === '' ? '' : v == null ? '–' : typeof v === 'number' ? (isAch(h, k) || k === 'pct' || /MTD$/.test(h) && /%/.test(h) ? P2(v) + '%' : k === 'mom' ? (v >= 0 ? '+' : '') + P2(v) + '%' : isGap(h) ? ((Math.round(v) || 0) > 0 ? '+' : '') + num(Math.round(v) || 0) : /\/วัน|เฉลี่ย/.test(h) && Math.abs(v) < 100 ? nf1.format(v) : num(v)) : String(v);
+  const heat = (v) => NV ? (v >= 1.1 ? ['#9fd8b4', '#0e4a28'] : v >= 1 ? ['#cfeedc', '#17633a'] : v >= 0.8 ? ['#fbecc0', '#7a5410'] : v >= 0.6 ? ['#fbd3b3', '#8a3b0c'] : ['#f6b3ad', '#7a1f19'])
+    : (v >= 1 ? ['#e3f3ea', '#1e7b45'] : v >= 0.8 ? ['#fbf0dc', '#a86a12'] : ['#fbe6e4', '#c0392b']);
+  const L = sheets.map((sh) => { const cw = sh.head.map((h, c) => { meas.font = `600 12px ${F}`; let w = meas.measureText(h).width; meas.font = `700 13px ${F}`;
+      sh.body.forEach((r, ri) => { w = Math.max(w, meas.measureText(txt(r[c], sh.kinds[c], h)).width + (c === 0 && sh.rowCls[ri] === 'ind' ? 14 : 0)); }); return Math.ceil(w) + pad * 2; });
+    const hasG = sh.groups.some(Boolean); return { sh, cw, tw: cw.reduce((a, b) => a + b, 0), hasG, h: 30 + (hasG ? rh : 0) + rh + sh.body.length * rh + 22 }; });
+  const W = Math.max(960, ...L.map((l) => l.tw + x0 * 2));
+  const K = o.kpis || []; const per = K.length ? Math.min(K.length, Math.max(2, Math.floor((W - x0 * 2 + 12) / 200))) : 0; const kw = per ? (W - x0 * 2 - (per - 1) * 12) / per : 0, kh = 96;
+  const kRows = per ? Math.ceil(K.length / per) : 0; const top = 78; const H = top + kRows * (kh + 12) + (kRows ? 8 : 0) + L.reduce((a, l) => a + l.h, 0) + 30;
+  const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc; const c = cv.getContext('2d'); c.scale(sc, sc); c.textBaseline = 'middle';
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  const fit = (t, w, font) => { c.font = font; t = String(t); if (c.measureText(t).width <= w) return t; while (t.length > 1 && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+  // title bar
+  if (NV) { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#0b1f5c'); g.addColorStop(1, '#1a3fb0'); c.fillStyle = g; rr(x0 - 8, 10, W - x0 * 2 + 16, 56, 12); c.fill(); }
+  c.textAlign = 'left'; c.fillStyle = NV ? '#ffffff' : TH.title; c.fillText(fit(o.title, W - x0 * 2, `700 19px ${F}`), x0, 30);
+  c.fillStyle = NV ? '#d6e0ff' : '#6b6862'; const ft = o.own ? filterText().split('  |  ').filter((x) => !/^(หน่วย|Model):/.test(x)).join('  |  ') : filterText();
+  c.fillText(fit(`${o.sub || ''}${o.sub ? ' · ' : ''}${ft}`, W - x0 * 2, `12px ${F}`), x0, 52);
+  let y = top + 4;
+  // KPI cards
+  K.forEach((k, i) => { const cx = x0 + (i % per) * (kw + 12), cy = y + Math.floor(i / per) * (kh + 12);
+    if (k.hero) { const g = c.createLinearGradient(cx, cy, cx + kw, cy + kh); g.addColorStop(0, '#0b1f5c'); g.addColorStop(1, '#3d6bff'); c.fillStyle = g; } else c.fillStyle = NV ? '#f4f7fe' : '#f6f5f1';
+    rr(cx, cy, kw, kh, 12); c.fill(); if (!k.hero) { c.strokeStyle = TH.line; c.lineWidth = 1; c.stroke(); }
+    const fg = k.hero ? '#ffffff' : (NV ? '#0b1f5c' : '#1f1e1c'), mu = k.hero ? '#d6e0ff' : '#6b6862'; c.textAlign = 'left';
+    c.fillStyle = mu; c.fillText(fit(k.l, kw - 24, `600 12px ${F}`), cx + 12, cy + 18);
+    c.fillStyle = /^\s*-/.test(k.v) && !k.hero ? '#c53b32' : fg; c.fillText(fit(k.v.trim(), kw - 24, `800 22px ${F}`), cx + 12, cy + 46);
+    c.font = `11.5px ${F}`; c.fillStyle = mu; const words = String(k.s || '').trim(); let line = '', ly = cy + 70, n = 0;
+    for (const tk of words.split(/(\s+)/)) { if (!tk) continue; if (c.measureText(line + tk).width > kw - 24 && line.trim()) { c.fillText(line.trim(), cx + 12, ly); ly += 15; line = ''; if (++n >= 2) break; } line += tk; } if (n < 2 && line.trim()) c.fillText(fit(line.trim(), kw - 24, `11.5px ${F}`), cx + 12, ly); });
+  y += kRows * (kh + 12) + (kRows ? 8 : 0);
+  // tables
+  for (const { sh, cw, tw, hasG } of L) {
+    c.textAlign = 'left'; c.fillStyle = TH.title; c.font = `700 14px ${F}`; if (NV) { c.fillStyle = '#1a3fb0'; c.fillRect(x0, y + 6, 4, 16); c.fillStyle = TH.title; }
+    c.fillText(sh.title.split(' · ').slice(0, 2).join(' · '), x0 + (NV ? 10 : 0), y + 14); y += 30;
+    if (hasG) { let ci = 0, x = x0, gi = 0; const nc = sh.head.length; while (ci < nc) { let cj = ci; while (cj + 1 < nc && sh.groups[cj + 1] === sh.groups[ci]) cj++; const w = cw.slice(ci, cj + 1).reduce((a, b) => a + b, 0);
+        c.fillStyle = sh.groups[ci] ? (TH.grp || GC[gi++ % GC.length]) : (NV ? TH.head : '#f3f2ee'); c.fillRect(x, y, w, rh);
+        c.fillStyle = sh.groups[ci] ? TH.grpT : '#1f1e1c'; c.font = `600 12px ${F}`; c.textAlign = 'center'; c.fillText(sh.groups[ci] || '', x + w / 2, y + rh / 2);
+        if (NV) { c.strokeStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + rh); c.stroke(); } x += w; ci = cj + 1; } y += rh; }
+    c.fillStyle = TH.head; c.fillRect(x0, y, tw, rh); let x = x0;
+    sh.head.forEach((h, ci) => { c.textAlign = sh.kinds[ci] === 'text' || ci === 0 ? 'left' : 'right'; c.fillStyle = '#ffffff'; c.font = `600 12px ${F}`; c.fillText(h, c.textAlign === 'left' ? x + pad : x + cw[ci] - pad, y + rh / 2); x += cw[ci]; }); y += rh;
+    sh.body.forEach((r, ri) => { const cls = sh.rowCls[ri]; const bold = cls === 'sub' || cls === 'tot';
+      c.fillStyle = cls === 'tot' ? TH.tot : cls === 'sub' ? (NV ? '#eef2fd' : '#f1efe9') : ri % 2 ? TH.zebra : '#ffffff'; c.fillRect(x0, y, tw, rh); let x = x0;
+      r.forEach((v, ci) => { const h = sh.head[ci], k = sh.kinds[ci]; let col = NV && bold ? '#0b1f5c' : '#1f1e1c'; c.font = `${bold ? '700 ' : ''}13px ${F}`;
+        if (isAch(h, k) && typeof v === 'number') { const [bg, fg] = heat(v); c.fillStyle = bg; c.fillRect(x + 2, y + 2, cw[ci] - 4, rh - 4); col = fg; c.font = `700 13px ${F}`; }
+        if ((k === 'mom' || isGap(h)) && typeof v === 'number') col = Math.round(v) >= 0 ? '#1e7b45' : '#c0392b';
+        if (NV && h === '#' && typeof v === 'number') { const mc = v === 1 ? ['#f5c542', '#4a3500'] : v === 2 ? ['#cfd6e2', '#2a3346'] : v === 3 ? ['#e0a679', '#4a2508'] : ['#e8eefc', '#0b1f5c'];
+          c.fillStyle = mc[0]; c.beginPath(); c.arc(x + cw[ci] / 2, y + rh / 2, 10, 0, 7); c.fill(); c.fillStyle = mc[1]; c.font = `800 11px ${F}`; c.textAlign = 'center'; c.fillText(String(v), x + cw[ci] / 2, y + rh / 2 + 0.5); x += cw[ci]; return; }
+        c.fillStyle = col; const left = k === 'text' || ci === 0; c.textAlign = left ? 'left' : 'right';
+        c.fillText(txt(v, k, h), left ? x + pad + (ci === 0 && cls === 'ind' ? 14 : 0) : x + cw[ci] - pad, y + rh / 2); x += cw[ci]; });
+      c.strokeStyle = TH.line; c.beginPath(); c.moveTo(x0, y + rh); c.lineTo(x0 + tw, y + rh); c.stroke(); y += rh; });
+    y += 22; }
+  c.textAlign = 'left'; c.fillStyle = '#9a978f'; c.font = `11px ${F}`; c.fillText(`Vivo Dashboard · ข้อมูลขายถึง ${D.meta.sales_asof || ''}`, x0, H - 16);
+  cv.toBlob((blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/png');
+}
+const fontsReady = () => document.fonts ? Promise.all(['600 12px', '700 13px', '13px', '12px', '11px', '11.5px', '700 14px', '700 19px', '800 22px', '800 11px'].map((f) => document.fonts.load(`${f} "Noto Sans Thai"`, 'กขabc0'))).catch(() => 0).then(() => document.fonts.ready) : Promise.resolve();
 // ---------- PNG of a table sheet (+ optional Top/Bottom sheet), drawn on canvas (no external library)
 function sheetPNG(sh, tb, fname) {
   const F = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif'; const sc = 2;
@@ -1622,6 +1689,9 @@ function initControls() {
     [null, `สาขาที่ไม่มี PC (${npc.length})`, true], ...npc.map((x) => [x.c, x.n]), ['</g>']], '');
   $('#f-pcshop').onchange = (e) => { S.pcshop = e.target.value; render(); };
   $('#png-area').onclick = () => requireDL(() => (document.fonts ? Promise.all(['600 12px', '11px', '13px', '700 13px', '700 20px', '12px', '700 15px', '12.5px', '700 14px'].map((f) => document.fonts.load(`${f} "Noto Sans Thai"`, 'กขabc0'))).catch(() => 0).then(() => document.fonts.ready) : Promise.resolve()).then(() => { const [sh, tb] = [].concat(EXPORT.area); sheetPNG(sh, tb, `Vivo_Area_${(D.meta.sales_asof || '').slice(0, 10)}.png`); }));
+  $('#png-model').onclick = () => requireDL(() => fontsReady().then(() => { const sh = [].concat(EXPORT.model)[0]; tabPNG({ title: sh.title, sub: '' }, [sh], `Vivo_Model_${(D.meta.sales_asof || '').slice(0, 10)}.png`); }));
+  $('#png-fm').onclick = () => requireDL(() => fontsReady().then(() => tabPNG(PNGX.fm, EXPORT.fm, PNGX.fm.file)));
+  $('#png-rk').onclick = () => requireDL(() => fontsReady().then(() => tabPNG(PNGX.rk, EXPORT.rk, PNGX.rk.file)));
   $('#pc-sumdl').onclick = () => requireDL(downloadPCSummary); $('#pc-gappng').onclick = () => requireDL(() => (document.fonts ? document.fonts.ready : Promise.resolve()).then(downloadGapPNG));
   $('#pc-back').onclick = () => { S.pcshop = ''; $('#f-pcshop').value = ''; render(); };
   const fm = $('#fmore'), fb = $('#fmore-btn');

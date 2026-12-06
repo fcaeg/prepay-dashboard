@@ -90,6 +90,7 @@ Same inputs as Prepay — every daily_sales / stock_balance_report run also keep
   the largest Net target this month, e.g. V80) + own QTY / Net toggle. KPI cards (latest day vs Target/day, MTD, month Target, RR, GAP + needed per day, Stock +
   shops with Target but 0 stock), Region table, Area ranking sorted by RR %Achieve (RR = Sale ÷ days passed × days in month). Sale columns per model when
   <= 4 models picked, else per family when <= 4 families. Excel export.
+- PNG buttons on tabs 2 / 9 / 10 (Nami, 6 Dec 2026): `tabPNG()` draws title + KPI cards + the tab's Excel sheets on a canvas (tab 10 in vivo navy, heat colours, rank medals); behind the download password like Excel.
 
 ## GIA Dashboard (https://fcaeg.github.io/prepay-dashboard/gia/)
 Gadget / IOT / Accessory sales of Nami's North shops, same daily_sales input (`pipeline/gia.py`, hooked into update.py; a GIA error never stops Prepay).
