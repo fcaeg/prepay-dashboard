@@ -378,6 +378,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <p class="sub" id="tsNote"></p>
       <div class="tools" style="align-items:end"><div class="fld"><span>รุ่น</span><select id="tsMM"></select></div><div class="seg" id="fTsF"><button data-v="" class="on">ทุกคน</button><button data-v="f">ยังไม่ถึงเป้า TECNO</button><button data-v="e">ยังไม่ถึงเป้า Entry</button><button data-v="z">ยังไม่ได้ขายเลย</button></div>
         <input type="search" id="tsQ" placeholder="ค้นหาชื่อ / รหัสพนักงาน / สาขา"></div>
+      <div id="tsMMK"></div>
       <div class="tblwrap"><table id="tsT"></table></div></section>
   </div>
 
@@ -1728,6 +1729,23 @@ function tsTab() {
   [...$('fTsF').children].forEach(b => b.hidden = (b.dataset.v === 'f' && !showF) || (b.dataset.v === 'e' && !showE));
   const fl = S.tsF && !((S.tsF === 'f' && !showF) || (S.tsF === 'e' && !showE)) ? S.tsF : '', q = ($('tsQ').value || '').trim().toLowerCase();
   [...$('fTsF').children].forEach(b => b.classList.toggle('on', b.dataset.v === fl));
+  // small headcount cards of the selected models (Nami 6 Dec 2026); a card with a filter sets the staff filter below
+  {
+    const W = list, n = W.length, box = (t, v, sub, f, cls) => `<div${f != null ? ` data-f="${f}" style="cursor:pointer${fl === f ? ';outline:2px solid var(--accent)' : ''}"` : ''}><small>${t}</small><b class="${cls || ''}">${v}</b>${sub ? ` <span style="color:var(--muted);font-size:12px">${sub}</span>` : ''}</div>`;
+    const pc = (a, b) => b ? ' · ' + pct(a / b) : '';
+    let c = [box('พนักงาน', fmt(n), 'คน', '')];
+    if (one != null) { const sold = W.filter(x => x.m[one] > 0).length, u = W.reduce((a, x) => a + x.m[one], 0);
+      c.push(box('ยอดขายรุ่นนี้', fmt(u), 'เครื่อง'), box('ขายรุ่นนี้แล้ว', fmt(sold), 'คน' + pc(sold, n), null, 'up'), box('ยังไม่ขายรุ่นนี้', fmt(n - sold), 'คน' + pc(n - sold, n), 'z', 'down')); }
+    else {
+      const gs = [showF && ['TECNO', x => x.f, TS_FOCUS.t, 'f'], showE && ['Entry', x => x.en, TS_ET, 'e']].filter(Boolean);
+      for (const [nm, v, t, f] of gs) { const ok = W.filter(x => v(x) >= t).length, u = W.reduce((a, x) => a + v(x), 0);
+        c.push(box(`ยอด ${nm}`, fmt(u), `/ ${fmt(n * t)} เครื่อง${pc(u, n * t)}`), box(`ถึงเป้า ${nm}`, fmt(ok), 'คน' + pc(ok, n), null, 'up'), box(`ยังไม่ถึงเป้า ${nm}`, fmt(n - ok), 'คน' + pc(n - ok, n), f, 'down')); }
+      if (gs.length > 1) { const both = W.filter(x => x.f >= TS_FOCUS.t && x.en >= TS_ET).length; c.push(box('ถึงเป้าทั้ง 2 กลุ่ม', fmt(both), 'คน' + pc(both, n), null, 'up')); }
+      const z = W.filter(x => !selQ(x)).length; c.push(box('ยังไม่ได้ขายเลย', fmt(z), 'คน' + pc(z, n), 'z', 'down'));
+    }
+    $('tsMMK').innerHTML = `<div class="fcn" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:4px 0 10px">${c.join('')}</div>`;
+    $('tsMMK').querySelectorAll('[data-f]').forEach(d => d.onclick = () => { S.tsF = S.tsF === d.dataset.f && d.dataset.f ? '' : d.dataset.f; save(); tsTab(); });
+  }
   const pass = x => (!fl || (fl === 'f' ? x.f < TS_FOCUS.t : fl === 'e' ? x.en < TS_ET : !selQ(x))) &&
     (!q || (x.e + ' ' + (DATA.names[x.e] || '') + ' ' + shopName(x.s)).toLowerCase().includes(q));
   const achC = (a, t) => `<td class="${a >= t ? 'up' : 'down'}">${pct(t ? a / t : null)}</td>`;
