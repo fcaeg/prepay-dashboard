@@ -10,7 +10,7 @@ Sheets (state/ln_forms.json, edit there if HQ starts a new sheet):
   Register True Online By Shop (การตอบกลับ) 13FqWqNdztO_2LZv_2pFyzsFS_r5PkpBmPnre-VlIbEI gid 1929383540
 HQ clears the response sheet each month, so the state file of a month is replaced only by a fetch that still holds rows of that month;
 earlier months stay as last seen.
-Also refreshes the War Room main battles (battle.update: Postpay / TOL area ranking tabs of the same sheets -> state/ln_battle.json).
+Also refreshes staff days off (dayoff.update: Nami's schedule sheet -> state/ln_dayoff.json) and the War Room main battles (battle.update: Postpay / TOL area ranking tabs of the same sheets -> state/ln_battle.json).
 Stored (state/ln_forms_<YYYY-MM>.csv.gz): kind P/T, ts (YYYY-MM-DD HH:MM:SS), shop, emp, channel, closed 1/0, phone, ptype, rev, reason, extra, dup
   Postpay  ptype = TYPE การนำเสนอ (Migrate / MNP / Sim Only ... ; for a lost sale the type offered), rev = column "Revenue" (package price),
            extra = ประเภทของเบอร์
@@ -125,6 +125,10 @@ def main():
     try:
         import tol_install; bchanged = tol_install.update(s, shops) or bchanged
     except Exception as e: print('tol_install: WARNING', repr(e)[:300])
+    # staff days off from Nami's schedule sheet (DB_Dashboard tab), Nami 6 Dec 2026
+    try:
+        import dayoff; bchanged = dayoff.update(s) or bchanged
+    except Exception as e: print('dayoff: WARNING', repr(e)[:300])
     if not parts: return
     df = pd.concat(parts)
     # a month is replaced as a whole, so only when BOTH sheets were read
