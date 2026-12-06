@@ -443,8 +443,8 @@ const PR = {
 };
 const $ = id => document.getElementById(id);
 const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], mpS: {}, mpGd: 'b', pb: 'UPC I', pbR: '*', pbG: 'b', skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
-try { Object.assign(S, JSON.parse(localStorage.getItem('lnmon') || '{}'), { k: null }); } catch (e) {}
-const save = () => { try { const { k, slN, skN, ...x } = S; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
+try { const o = JSON.parse(localStorage.getItem('lnmon') || '{}'); delete o.mpBo; Object.assign(S, o, { k: null }); } catch (e) {}  // mpBo is a Set: never restored (an old save holds {})
+const save = () => { try { const { k, slN, skN, mpBo, ...x } = S; for (const key in x) if (x[key] instanceof Set || x[key] instanceof Map) delete x[key]; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
 
 // ---------- format
 const fmt = (v, d = 0) => v == null || !isFinite(v) ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -1816,7 +1816,7 @@ function prodTab() {
   const subTxt = !sel ? '' : ` · เลือกย่อย: ${subLab(sel)} (ยอดจากรายการรายบิล${first ? ' ตั้งแต่ ' + kLab(first) : ''}) · ` + (d ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ (เป้ารายคน = เป้าสินค้าของคน × สัดส่วนเป้า${S.mpGd === 't' && p === 'G' ? 'ประเภท' : ' Brand'}นี้ของสาขา)` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย');
   $('mpSub').textContent = `${PR[p].name}${sel ? ' · ' + subLab(sel) : ''} · ${PERNAME[S.per]} · ${perLab()} · หน่วย ${unit(p)}${PR[p].qOnly ? ' (True Online นับจำนวน Register เท่านั้น)' : ''} · เป้า${S.split === 'flat' ? ' Flat Rate' : ' ' + splitName(m)} · ${S.roll === 'roll' ? 'Rollover' : 'Normal'} · RR = ${rrLab()} (${dim(m)} วัน) · RR %ACH = RR ÷ เป้าทั้งเดือน ${mLab(m)}${subTxt}`;
   ['mpShT', 'mpDT', 'mpStT', 'mpNsT'].forEach(id => $(id).textContent = '· ' + PR[p].name + (sel ? ' · ' + subLab(sel) : ''));
-  mpCards(); mpBrands(); mpNoSale(); mpShops(); mpDaily(); mpStaff();
+  for (const f of [mpCards, mpBrands, mpNoSale, mpShops, mpDaily, mpStaff]) { try { f(); } catch (e) { console.error(f.name, e); } }
 }
 // ---------- 'ทั้งหมด' selected (Nami 5 Dec 2026): Lower North by Brand / type / category - target vs actual, click a row for its branches
 // Device + one brand selected (Nami 5 Dec 2026): the same table by model, HQ Target by Brand at model level (tl[11] / ptg Dm = 'BRAND|MODEL')
@@ -1842,7 +1842,7 @@ function mpBrands() {
   const lab = byModel ? 'รุ่น' : p === 'D' ? 'Brand' : p === 'G' ? (S.mpGd === 't' ? 'ประเภท' : 'Brand') : p === 'P' ? 'ประเภทการขาย' : p === 'T' ? 'ช่องทาง' : 'ประเภทซิม';
   $('mpBxH').textContent = (hasT ? 'Target ราย ' : 'ยอดขายราย ') + (byModel ? 'Model' : lab) + ' · Lower North';
   $('mpBxT').textContent = '· ' + PR[p].name + (byModel ? ' · ' + subLab(mpSel()) : '');
-  const open = S.mpBo || (S.mpBo = new Set());
+  const open = S.mpBo instanceof Set ? S.mpBo : (S.mpBo = new Set());
   const cp = compDays(), cmpL = S.per === 'mtd' ? 'MoM' : S.per === 'wow' ? 'WoW' : S.per === 'today' ? 'WoW' : '';  // Nami 5 Dec 2026: %WoW on WOW, %MoM on MTD
   const gTxt = (a, c) => { if (!c) return a ? '<span class="up">ใหม่</span>' : '—'; const g = a / c - 1; return `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${pct(Math.abs(g))}</span>`; };
   const cells = src => { const st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), q = i ? groupStats(p, 0, ks, src).a : null, c = cp ? groupStats(p, i, cp.ks, src).a : null;
@@ -2064,8 +2064,8 @@ let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() 
 async function check() {
   if (document.hidden) return;
   try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text();
-    const m = t.match(/"asof":"([^"]*)"/), f = t.match(/"forms_fetched":"([^"]*)"/);
-    if ((m && m[1] !== DATA.asof) || (f && f[1] !== (DATA.forms_fetched || ''))) { save(); location.reload(); } } catch (e) {}
+    const m = t.match(/"asof":"([^"]*)"/), f = t.match(/"forms_fetched":"([^"]*)"/), b = t.match(/const BUILT = '([^']*)'/);
+    if ((m && m[1] !== DATA.asof) || (f && f[1] !== (DATA.forms_fetched || '')) || (b && b[1] !== BUILT)) { save(); location.reload(); } } catch (e) {}
 }
 setInterval(check, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 </script>
