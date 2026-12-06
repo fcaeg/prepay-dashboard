@@ -619,6 +619,10 @@ def build():
     try:
         import tol_install; data['tins'] = tol_install.for_page(mon['y0'])
     except Exception as e: print('ln: tol installs skipped', repr(e)); data['tins'] = None
+    # staff days off from Nami's schedule sheet (forms.py -> dayoff.update), Nami 6 Dec 2026: off staff leave the No Sale lists
+    try:
+        import dayoff; data['dayoff'] = dayoff.for_page(mon['y0'])
+    except Exception as e: print('ln: days off skipped', repr(e)); data['dayoff'] = None
     # PDT per staff vs Lower North / UPC I / UPC / Retail (Nami 5 Dec 2026, pdt.py)
     try:
         import pdt; data['pdt'] = pdt.build(month, shops)
