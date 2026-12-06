@@ -1174,5 +1174,11 @@
   "kind": "sales",
   "at": "2026-12-05 20:58",
   "ok": true
+ },
+ "1sSDccTnN1k94eBn30wSV2-NC3yazMd7s": {
+  "name": "ตารางงาน TS Central Phitsanulok Dec (1).xlsx",
+  "kind": "lnsched",
+  "at": "2026-12-06 10:56",
+  "ok": true
  }
 }
