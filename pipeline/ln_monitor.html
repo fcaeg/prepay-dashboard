@@ -1831,13 +1831,12 @@ function tsToday() {
   $('tsDayK').innerHTML = `<div class="chips">${TS_ENTRY.map((x, j) => chip(x[0], mt[j], j)).join('')}<span class="sub" style="margin:0 0 0 4px">· Entry วันนี้รายรุ่น · กดรุ่นเพื่อดูเฉพาะรุ่นนั้น</span></div>`;
   $('tsDayK').querySelectorAll('button[data-m]').forEach(b => b.onclick = () => { S.tsM = S.tsM === b.dataset.m ? '' : b.dataset.m; save(); tsToday(); });
   // shop table: click a branch to see who has no sale yet (and who is off) right under it
-  // No Sale MTD (Nami 6 Dec 2026) = staff with 0 of the group month to date (days off do not matter for the month)
-  const ncol = 2 + G.length * 4;
-  let h = `<thead><tr class="grp"><th></th><th class="sep"></th>${G.map(g => `<th colspan="4" class="sep">${esc(g.name)}</th>`).join('')}</tr>
-    <tr><th class="l">สาขา <span style="font-weight:400">(กดเพื่อดูรายชื่อ No Sale)</span></th><th class="sep">คน</th>${G.map(g => `<th class="sep">วันนี้</th><th>No Sale วันนี้</th><th>สะสม${g.t ? ' / เป้า' : ''}</th><th>No Sale MTD</th>`).join('')}</tr></thead><tbody>`;
+  const ncol = 2 + G.length * 3;
+  let h = `<thead><tr class="grp"><th></th><th class="sep"></th>${G.map(g => `<th colspan="3" class="sep">${esc(g.name)}</th>`).join('')}</tr>
+    <tr><th class="l">สาขา <span style="font-weight:400">(กดเพื่อดูรายชื่อ No Sale)</span></th><th class="sep">คน</th>${G.map(g => `<th class="sep">วันนี้</th><th>No Sale วันนี้</th><th>สะสม${g.t ? ' / เป้า' : ''}</th>`).join('')}</tr></thead><tbody>`;
   const line = (nm, g0, cls, c) => { const no = g0.filter(x => x.off).length, open = c && TS_OPEN.has(c);
-    return `<tr class="${cls}${c ? ' click' + (open ? ' sel' : '') : ''}"${c ? ` data-c="${c}"` : ''}><td>${c ? (open ? '▾ ' : '▸ ') : ''}${nm}</td><td class="sep">${g0.length}</td>` + G.map(g => { const d = g0.reduce((a, x) => a + g.d(x), 0), ns = g0.filter(x => !g.d(x) && !x.off).length, m = g0.reduce((a, x) => a + g.m(x), 0), nm0 = g0.filter(x => !g.m(x)).length;
-      return `<td class="sep"><b>${fmt(d)}</b></td><td class="${ns ? 'down' : 'up'}">${ns ? ns + ' คน' : '✓ ครบ'}${no ? `<span style="color:var(--muted);font-weight:400"> · หยุด ${no}</span>` : ''}</td><td>${fmt(m)}${g.t ? ' / ' + fmt(g0.length * g.t) : ''}</td><td class="${nm0 ? 'down' : 'up'}">${nm0 ? nm0 + ' คน' : '✓ ครบ'}</td>`; }).join('') + '</tr>'; };
+    return `<tr class="${cls}${c ? ' click' + (open ? ' sel' : '') : ''}"${c ? ` data-c="${c}"` : ''}><td>${c ? (open ? '▾ ' : '▸ ') : ''}${nm}</td><td class="sep">${g0.length}</td>` + G.map(g => { const d = g0.reduce((a, x) => a + g.d(x), 0), ns = g0.filter(x => !g.d(x) && !x.off).length, m = g0.reduce((a, x) => a + g.m(x), 0);
+      return `<td class="sep"><b>${fmt(d)}</b></td><td class="${ns ? 'down' : 'up'}">${ns ? ns + ' คน' : '✓ ครบ'}${no ? `<span style="color:var(--muted);font-weight:400"> · หยุด ${no}</span>` : ''}</td><td>${fmt(m)}${g.t ? ' / ' + fmt(g0.length * g.t) : ''}</td>`; }).join('') + '</tr>'; };
   const detail = g0 => { const parts = G.map(g => { const z = g0.filter(x => !g.d(x) && !x.off);
       return `<div style="margin:2px 0 6px"><b class="${z.length ? 'down' : 'up'}">${z.length ? '⛔ ยังไม่ขาย ' + esc(g.name) + ' · ' + z.length + ' คน' : '✓ ขาย ' + esc(g.name) + ' ครบทุกคน'}</b>${z.length ? `<div class="chips" style="margin-top:2px">${z.map(x => `<span class="chip z">${esc(DATA.names[x.e] || x.e)} (${fmt(g.m(x))}${g.t ? '/' + g.t : ''})</span>`).join('')}</div>` : ''}</div>`; });
     const off = g0.filter(x => x.off);
