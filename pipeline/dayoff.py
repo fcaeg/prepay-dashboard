@@ -23,6 +23,7 @@ import csv, datetime, io, json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__)); FP = os.path.join(HERE, 'state', 'ln_dayoff.json')
 SHEET = '1sp1Z831fvnCGdM_ksLW9chKJJd-tuTcb41-h7dF8VN8'; GID = 901
+CODE_GIDS = [2092814211, 1862762446]  # tabs รหัสกะ / รหัสสาขา Visit (code, meaning, hours, type)
 WORK = {'ทำงาน', 'Visit'}
 DEFAULT = {'H': 'หยุด', 'PH': 'หยุด', 'N': 'หยุด', 'V': 'ลา', 'V*': 'ลา', 'S': 'ลา', 'L': 'ลา', 'B': 'ลา', 'P': 'ชดทั้งวัน'}
 LN_AREA = 'UPC - Lower North'
@@ -79,7 +80,7 @@ def merge(st):
         for emp, (shop, at, codes) in st.get('sheet', {}).get(month, {}).items():
             staff.setdefault(month, {})[emp] = shop
             if any(codes.values()): best[emp] = (at, shop, codes, st.get('stypes', {}), {})
-        for emp, (shop, at, codes, fn) in st.get('files', {}).get(month, {}).items():
+        for emp, (shop, at, codes, fn, *_) in st.get('files', {}).get(month, {}).items():
             staff.setdefault(month, {}).setdefault(emp, shop)
             if any(codes.values()) and (emp not in best or at > best[emp][0]): best[emp] = (at, shop, codes, st.get('ftypes', {}).get(fn, {}), st.get('stypes', {}))
         out = []
@@ -103,7 +104,7 @@ def view(st):
 
 def update(s):
     """fetch the DB tab (CSV export with the service-account session) -> True when the stored data changed"""
-    st = load(); before = view(st)
+    st = load(); before = view(st); st0_codes = st.get('lncodes')
     r = s.get(f"https://docs.google.com/spreadsheets/d/{st.get('sheet_id') or SHEET}/export", params={'format': 'csv', 'gid': st.get('gid', GID)}, timeout=120)
     r.raise_for_status()
     types, off, staff, sched = parse(list(csv.reader(io.StringIO(r.content.decode('utf-8-sig')))), full=True)
@@ -113,10 +114,18 @@ def update(s):
         for emp, (shop, codes) in emps.items():
             prev = (old or {}).get(month, {}).get(emp)
             new[month][emp] = [shop, prev[1] if prev and prev[0] == shop and prev[2] == codes else ('' if old is None else t), codes]
-    st.update(sheet_id=SHEET, sheet=new, stypes=types); merge(st)
+    st.update(sheet_id=SHEET, sheet=new, stypes=types)
+    try:
+        ln = {}
+        for g in CODE_GIDS:
+            rc = s.get(f"https://docs.google.com/spreadsheets/d/{SHEET}/export", params={'format': 'csv', 'gid': g}, timeout=60); rc.raise_for_status()
+            for c, v in code_table(list(csv.reader(io.StringIO(rc.content.decode('utf-8-sig'))))).items(): ln.setdefault(c, v)
+        if ln: st['lncodes'] = ln
+    except Exception as e: print('dayoff: code tabs not read', repr(e)[:200])
+    merge(st)
     n = sum(len(v) for v in off.values())
     print(f'dayoff: {sum(len(v) for v in staff.values())} staff on the schedule, {n} days off in the sheet ({", ".join(sorted(staff)) or "no month"})')
-    if view(st) == before and old is not None and new == old: return False
+    if view(st) == before and old is not None and new == old and st.get('lncodes') == st0_codes: return False
     if view(st) != before: st['asof'] = t
     save(st)
     return view(st) != before
@@ -178,8 +187,62 @@ def norm(v):
     return re.sub(r'\s+', '', str(v or '')).lower()
 
 
-def parse_file(fp, name=''):
-    """Excel schedule -> (types {code: type}, {month: {emp: [shop, {day: code}]}})"""
+def code_table(rows):
+    """rows of a code tab (header row with รหัส) -> {code: [meaning, time, type]}"""
+    out = {}; hit = None
+    for i, r in enumerate(rows[:12]):
+        h = [norm(x) for x in r]
+        if 'รหัส' in h: hit = (i, h); break
+    if not hit: return out
+    i, h = hit; cc = h.index('รหัส')
+    cm = next((k for k, x in enumerate(h) if x.startswith(('ความหมาย', 'สาขา', 'กิจกรรม'))), None)
+    ctm = next((k for k, x in enumerate(h) if x.startswith('เวลา')), None)
+    ct = next((k for k, x in enumerate(h) if x.startswith('ประเภท')), None)
+    get = lambda r, k: (str(r[k]).strip() if k is not None and k < len(r) and r[k] is not None else '')
+    for r in rows[i + 1:]:
+        c = code_of(r[cc] if cc < len(r) else None)
+        if c and c not in out: out[c] = [get(r, cm), get(r, ctm), get(r, ct)]
+    return out
+
+
+def tkey(t):
+    """'10.00 - 20.00' / '10:00-20:00' -> '1000-2000' ('' if not a time range)"""
+    m = re.findall(r'(\d{1,2})[.:](\d{2})', str(t or ''))
+    return '-'.join(f'{int(a):02d}{b}' for a, b in m[:2]) if len(m) >= 2 else ''
+
+
+SYN = {'L': 'S', 'N': 'H', 'OFF': 'H', 'หยุด': 'H', 'ลาป่วย': 'S', 'ลากิจ': 'B', 'ลาพักร้อน': 'V'}
+
+
+def normalize(code, finfo, ln):
+    """a file's shift code -> the template's code (ln = {code: [meaning, time, type]} of the schedule sheet). Unknown codes stay as they are."""
+    if not ln or code in ln: return code
+    c = re.sub(r'\s+', '', code).upper()
+    for k in (c, c.rstrip('*')):
+        if k in ln: return k
+        if k in SYN and SYN[k] in ln: return SYN[k]
+    fm, ft, fty = (finfo.get(code) or finfo.get(c) or finfo.get(c.rstrip('*')) or ['', '', ''])
+    fty = fty or DEFAULT.get(c.rstrip('*'), '')
+    for tt in (ft, code):  # same working hours (the code tab's hours, or hours typed as the code)
+        if tkey(tt):
+            k = next((k for k, v in ln.items() if tkey(v[1]) == tkey(tt)), None)
+            if k: return k
+    if fm:  # same meaning (prefer a code without fixed hours)
+        ks = [k for k, v in ln.items() if norm(v[0]) == norm(fm) and (not fty or v[2] == fty or fty == 'Meeting')]
+        if ks: return sorted(ks, key=lambda k: bool(ln[k][1].strip(' -')))[0]
+    m = norm(fm)
+    pick = lambda *ks: next((k for k in ks if k in ln), code)
+    if fty == 'หยุด': return pick('H')
+    if fty == 'ลา': return pick('S') if 'ป่วย' in m else pick('B') if 'กิจ' in m else pick('V')
+    if fty == 'ชดทั้งวัน': return pick('P')
+    if fty == 'Meeting' or 'meeting' in m or 'ประชุม' in m: return pick('M')
+    if 'train' in m or 'อบรม' in m or 'เทรน' in m: return pick('T')
+    if fty in ('ทำงาน', 'Visit') or re.match(r'^\d', c): return pick('A3', 'A1')
+    return code
+
+
+def parse_file(fp, name='', info=None):
+    """Excel schedule -> (types {code: type}, {month: {emp: [shop, {day: code}, role, name, nick]}}); info gets {code: [meaning, time, type]}"""
     import openpyxl
     wb = openpyxl.load_workbook(fp, data_only=False)
     try: wv = openpyxl.load_workbook(fp, data_only=True)
@@ -195,6 +258,8 @@ def parse_file(fp, name=''):
         for r in range(r0 + 1, ws.max_row + 1):
             c, t = code_of(ws.cell(r, cc).value), str(ws.cell(r, ct).value or '').strip()
             if c and t and c not in types: types[c] = t
+        if info is not None:
+            for c, v in code_table([[ws.cell(r, k).value for k in range(1, min(ws.max_column, 12) + 1)] for r in range(r0, ws.max_row + 1)]).items(): info.setdefault(c, v)
     fy, fm = None, month_of(re.sub(r'[_\-]', ' ', name))
     m = re.search(r'(20\d{2}|25\d{2})', name)
     if m: fy = year_of(m.group(1))
@@ -230,6 +295,10 @@ def parse_file(fp, name=''):
         y, mo = y or fy or today.year, mo or fm or today.month
         month = f'{y:04d}-{mo:02d}'
         shop_c = next((c for k, c in cols.items() if k in ('สาขา', 'shop', 'ชื่อสาขา')), None)
+        role_c = next((c for k, c in cols.items() if k.startswith('ตำแหน่ง')), None)
+        name_c = next((c for k, c in cols.items() if k.startswith('ชื่อ-นามสกุล') or k in ('ชื่อ', 'ชื่อพนักงาน', 'name')), None)
+        nick_c = next((c for k, c in cols.items() if k.startswith('ชื่อเล่น')), None)
+        txt = lambda r, c: str(vs.cell(r, c).value or '').strip() if c else ''
         shop0 = ws.title
         for r in range(1, hr):  # LN template: รหัสสาขา label with the code to its right
             for c in range(1, min(ws.max_column, 30) + 1):
@@ -242,7 +311,7 @@ def parse_file(fp, name=''):
             codes = {str(d): code_of(vs.cell(r, c).value) for c, d in days.items()}
             codes = {d: c for d, c in codes.items() if c}
             shop = str(vs.cell(r, shop_c).value or '').strip() if shop_c else shop0
-            out.setdefault(month, {})[e] = [shop or shop0, codes]
+            out.setdefault(month, {})[e] = [shop or shop0, codes, txt(r, role_c), txt(r, name_c), txt(r, nick_c)]
     return types, out
 
 
@@ -254,20 +323,30 @@ def roster():
 
 
 def merge_file(fp):
-    """a schedule file from the Drive inbox -> state (newest wins per month and person)"""
-    name = os.path.basename(fp); types, sched = parse_file(fp, name)
-    st = load(); hr = roster(); t = now()
+    """a schedule file from the Drive inbox -> state (newest wins per month and person).
+    Shift codes are changed to the template's codes (normalize); the Apps Script "LN Auto Run" then writes the file's
+    schedules into the branch tabs of the Google Sheet (state "files", newer than its last import)."""
+    name = os.path.basename(fp); info = {}; types, sched = parse_file(fp, name, info)
+    st = load(); hr = roster(); t = now(); ln = st.get('lncodes', {})
+    for c, ty in types.items(): info.setdefault(c, ['', '', ty]); info[c][2] = info[c][2] or ty
     onsheet = {e for v in st.get('sheet', {}).values() for e in v}
-    files = st.setdefault('files', {}); kept = skipped = 0
+    files = st.setdefault('files', {}); kept = skipped = 0; cmap = {}; left = {}
     for month, emps in sched.items():
-        for emp, (shop, codes) in emps.items():
+        for emp, (shop, codes, role, nm, nick) in emps.items():
             sh, area = hr.get(emp, ('', ''))
             if emp not in onsheet and area != LN_AREA: skipped += 1; continue
-            files.setdefault(month, {})[emp] = [sh or shop, t, codes, name]; kept += 1
+            fixed = {}
+            for d, c in codes.items():
+                fixed[d] = cmap.setdefault(c, normalize(c, info, ln))
+                if ln and fixed[d] not in ln: left[fixed[d]] = types.get(c) or info.get(c, ['', '', ''])[2]
+            files.setdefault(month, {})[emp] = [sh or shop, t, fixed, name] + ([role, nm, nick] if emp not in onsheet else []); kept += 1
     if not kept: raise ValueError(f'{name}: no Lower North staff schedule found ({skipped} people of other areas)')
-    st.setdefault('ftypes', {})[name] = types
+    st.setdefault('ftypes', {})[name] = {c: ty for c, ty in left.items() if ty} if ln else types
+    st.setdefault('fmap', {})[name] = {a: b for a, b in cmap.items() if a != b}
     merge(st); st['asof'] = t; save(st)
-    print(f'dayoff: {name} -> {kept} Lower North staff ({", ".join(sorted(sched))}), {skipped} of other areas skipped, {len(types)} codes')
+    ch = ', '.join(f'{a}→{b}' for a, b in st['fmap'][name].items())
+    print(f'dayoff: {name} -> {kept} Lower North staff ({", ".join(sorted(sched))}), {skipped} of other areas skipped'
+          + (f' · codes changed to the template: {ch}' if ch else '') + (f' · codes not in the template: {", ".join(left)}' if left else ''))
 
 
 def for_page(y0):
@@ -284,7 +363,8 @@ def for_page(y0):
 if __name__ == '__main__':
     import sys
     if len(sys.argv) > 1 and sys.argv[1].lower().endswith(('.xlsx', '.xlsm')):   # local test: python pipeline/dayoff.py <schedule.xlsx>
-        t, sc = parse_file(sys.argv[1], os.path.basename(sys.argv[1]))
+        info = {}; t, sc = parse_file(sys.argv[1], os.path.basename(sys.argv[1]), info)
+        ln = load().get('lncodes', {}); print('normalize:', {c: normalize(c, info, ln) for c in sorted({c for v in sc.values() for e in v.values() for c in e[1].values()}) if normalize(c, info, ln) != c})
         print(len(t), 'codes', t, '·', {m: len(v) for m, v in sc.items()}, 'staff')
         for m, v in sc.items(): print(m, list(v.items())[:3])
     elif len(sys.argv) > 1:   # local test: python pipeline/dayoff.py <DB_Dashboard.csv>
