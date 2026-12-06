@@ -89,7 +89,7 @@ def kind(name):
     if n.startswith('daily_sales'): return 'sales'
     if '877x' in n and n.endswith('.xlsx'): return 'lnsplit'
     if re.search(r'war[ _-]?room', n) and n.endswith(('.xlsx', '.csv')): return 'lnwar'
-    if 'ตารางงาน' in n and (n.endswith(('.xlsx', '.xlsm', '.zip')) or not re.search(r'\.[a-z0-9]{2,4}$', n)): return 'lnsched'  # no extension = Google Sheet (exported as .xlsx)
+    if 'ตารางงาน' in n and (n.endswith(('.xlsx', '.xlsm', '.xls', '.zip')) or not re.search(r'\.[a-z0-9]{2,4}$', n)): return 'lnsched'  # no extension = Google Sheet (exported as .xlsx)
     if re.match(r'^20\d{4}_target (by brand|gia by category)', n): return 'mixtarget'
     if n.startswith('mongkol'): return 'mongkol'
     if 'all product' in n and 'raw' in n: return 'allprod'
@@ -129,6 +129,11 @@ def stock_time(name):
 def unpack(fp, k):
     """zip -> the file update.py needs (sales/stock keep the zip; xlsx inputs are extracted)"""
     if not fp.lower().endswith('.zip') or k in ('sales', 'stock'): return fp
+    if k == 'lnsched':  # zip of one or more schedules (xlsx / xls), all read
+        d = fp + '_x'; zipfile.ZipFile(fp).extractall(d)
+        xs = [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.lower().endswith(('.xlsx', '.xlsm', '.xls')) and not f.startswith(('.', '__', '~$'))]
+        if not xs: raise RuntimeError('no Excel file inside ' + os.path.basename(fp))
+        return xs
     if k in ('retention', 'service', 'longevity', 'mixtarget', 'mongkol'):  # zip of one or more files (csv / xlsx), each routed by its own name
         d = fp + '_x'; zipfile.ZipFile(fp).extractall(d)
         return [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.lower().endswith(('.csv', '.xlsx')) and not f.startswith(('.', '__', '~$'))]
@@ -136,7 +141,7 @@ def unpack(fp, k):
     xs = [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.lower().endswith(('.xlsx', '.xlsm', '.xls', '.xlsb')) and not f.startswith('~$')]
     if not xs: raise RuntimeError('no Excel file inside ' + os.path.basename(fp))
     x = xs[0]; nice = os.path.join(d, os.path.basename(fp)[:-4] + os.path.splitext(x)[1])  # keep the zip's name (has the month)
-    if kind(os.path.basename(x)) == k: return x
+    if kind(os.path.basename(x)) == k or os.path.abspath(x) == os.path.abspath(nice): return x
     shutil.copy(x, nice); return nice
 
 def refresh_dayoff(s, build=True):
@@ -169,13 +174,17 @@ def main():
         if refresh_dayoff(s): output('changed', 'true'); summary('ไม่มีไฟล์ใหม่ใน Google Drive • อัปเดตตารางวันหยุดจาก Google Sheet แล้ว'); return
         output('changed', 'false'); summary('ไม่มีไฟล์ใหม่ใน Google Drive'); return
     refresh_dayoff(s, build=False)  # update.py / build_page below rebuild the pages
-    tmp = tempfile.mkdtemp(); args = []; used = []
+    tmp = tempfile.mkdtemp(); args = []; used = []; bad = []
     stocks = sorted([x for x in todo if x[1] == 'stock'], key=lambda x: x[0]['createdTime'])
     keep_stock = stocks[-1][0]['id'] if stocks else None
     for f, k in sorted(todo, key=lambda x: x[0]['createdTime']):
         if k == 'stock' and f['id'] != keep_stock: used.append((f, k, 'older stock file - skipped')); continue
-        fp = unpack(download(s, f, os.path.join(tmp, f['id'])), k); used.append((f, k, fp))
-        if isinstance(fp, list):  # several csv files from one zip; each is routed by its own name
+        try: fp = unpack(download(s, f, os.path.join(tmp, f['id'])), k)
+        except Exception as e:  # one bad file never stops the others: it goes to Error
+            log('  could not open', f['name'], '-', repr(e)[:300]); bad.append((f, k)); continue
+        used.append((f, k, fp))
+        if isinstance(fp, list):  # several files from one zip; each is routed by its own name
+            if k == 'lnsched': args += [a for x in fp for a in ('--ln-schedule', x)]; continue
             for x in fp:
                 kx = kind(os.path.basename(x)) or k
                 if kx in ('retention', 'service', 'longevity'): args += ['--' + kx, x]
@@ -184,7 +193,7 @@ def main():
             continue
         args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'lnsched': ['--ln-schedule', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp]}[k]
     # update.py takes several --sales / --target values as one list each
-    merged, lists = [], {'--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': [], '--xtarget': []}
+    merged, lists = [], {'--ln-schedule': [], '--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': [], '--xtarget': []}
     for i in range(0, len(args), 2):
         if args[i] in lists: lists[args[i]].append(args[i + 1])
         else: merged += args[i:i + 2]
@@ -203,6 +212,9 @@ def main():
     dst = subfolder(s, folder, 'Done' if ok else 'Error'); now = datetime.datetime.now(BKK).strftime('%Y-%m-%d %H:%M')
     for f, k, _ in used:
         move(s, f, folder, dst); done[f['id']] = {'name': f['name'], 'kind': k, 'at': now, 'ok': ok}
+    if bad:
+        err = subfolder(s, folder, 'Error')
+        for f, k in bad: move(s, f, folder, err); done[f['id']] = {'name': f['name'], 'kind': k, 'at': now, 'ok': False}
     json.dump(done, open(DONE, 'w'), ensure_ascii=False, indent=1)
     head = [l for l in r.stdout.splitlines() if l.strip().startswith(('built:', 'YTD', 'sales:', 'stock:', 'target:', 'individual', 'manpower', 'vivo', 'gia'))]
     summary(('### ✅ อัปเดตแล้ว' if ok else '### ❌ อัปเดตไม่สำเร็จ — ไฟล์ถูกย้ายไปโฟลเดอร์ Error') + '\n\n' + '\n'.join('- ' + f['name'] + ' → ' + k for f, k, _ in used) + '\n\n```\n' + '\n'.join(head) + ('\n' + r.stderr[-1500:] if not ok else '') + '\n```')

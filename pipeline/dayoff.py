@@ -160,9 +160,9 @@ def year_of(v):
 def emp_id(v):
     if v is None: return ''
     if isinstance(v, float) and v.is_integer(): v = int(v)
-    e = str(v).strip()
+    e = str(v).strip().lstrip("'").strip()
     if re.fullmatch(r'\d{1,7}', e): e = e.zfill(8)
-    return e if re.fullmatch(r'[0-9A-Za-z]{6,10}', e) else ''
+    return e if re.fullmatch(r'[0-9A-Za-z]{6,10}', e) and re.search(r'\d{4}', e) else ''
 
 
 def code_of(v):
@@ -216,8 +216,14 @@ SYN = {'L': 'S', 'N': 'H', 'OFF': 'H', 'หยุด': 'H', 'ลาป่วย'
 
 def normalize(code, finfo, ln):
     """a file's shift code -> the template's code (ln = {code: [meaning, time, type]} of the schedule sheet). Unknown codes stay as they are."""
-    if not ln or code in ln: return code
+    if not ln: return code
     c = re.sub(r'\s+', '', code).upper()
+    fi = finfo.get(code) or finfo.get(c) or finfo.get(c.rstrip('*'))
+    if fi and tkey(fi[1]):  # the file's own hours for this code decide (branch templates may number shifts differently)
+        if code in ln and tkey(ln[code][1]) == tkey(fi[1]): return code
+        k = next((k for k, v in ln.items() if tkey(v[1]) == tkey(fi[1])), None)
+        if k: return k
+    if code in ln: return code
     for k in (c, c.rstrip('*')):
         if k in ln: return k
         if k in SYN and SYN[k] in ln: return SYN[k]
@@ -232,6 +238,12 @@ def normalize(code, finfo, ln):
         if ks: return sorted(ks, key=lambda k: bool(ln[k][1].strip(' -')))[0]
     m = norm(fm)
     pick = lambda *ks: next((k for k in ks if k in ln), code)
+    if not fty:  # English legends of older templates
+        if 'nationalday' in m or 'publicholiday' in m: return pick('PH')
+        if 'holiday' in m or 'dayoff' in m: return pick('H')
+        if 'vacation' in m or 'annual' in m: return pick('V')
+        if 'sick' in m or 'leave' in m: return pick('S')
+        if 'allday' in m: return pick('A3', 'A1')
     if fty == 'หยุด': return pick('H')
     if fty == 'ลา': return pick('S') if 'ป่วย' in m else pick('B') if 'กิจ' in m else pick('V')
     if fty == 'ชดทั้งวัน': return pick('P')
@@ -241,12 +253,27 @@ def normalize(code, finfo, ln):
     return code
 
 
+def xls_book(fp):
+    """.xls -> an openpyxl workbook holding the cell values (python-calamine reads the old format)"""
+    import openpyxl
+    from python_calamine import CalamineWorkbook
+    cw = CalamineWorkbook.from_path(fp); wb = openpyxl.Workbook(); wb.remove(wb.active)
+    for meta in cw.sheets_metadata:
+        ws = wb.create_sheet(meta.name[:31])
+        if str(getattr(meta, 'visible', 'visible')).lower().endswith(('hidden', 'veryhidden')): ws.sheet_state = 'hidden'
+        for row in cw.get_sheet_by_name(meta.name).to_python(skip_empty_area=False):
+            ws.append([None if v == '' else v for v in row])
+    return wb
+
+
 def parse_file(fp, name='', info=None):
     """Excel schedule -> (types {code: type}, {month: {emp: [shop, {day: code}, role, name, nick]}}); info gets {code: [meaning, time, type]}"""
     import openpyxl
-    wb = openpyxl.load_workbook(fp, data_only=False)
-    try: wv = openpyxl.load_workbook(fp, data_only=True)
-    except Exception: wv = None
+    if fp.lower().endswith('.xls'): wb = wv = xls_book(fp)  # old Excel format (values only)
+    else:
+        wb = openpyxl.load_workbook(fp, data_only=False)
+        try: wv = openpyxl.load_workbook(fp, data_only=True)
+        except Exception: wv = None
     types = {}
     for ws in wb.worksheets:  # code tabs: header row with รหัส + ประเภท
         hit = None
@@ -260,9 +287,23 @@ def parse_file(fp, name='', info=None):
             if c and t and c not in types: types[c] = t
         if info is not None:
             for c, v in code_table([[ws.cell(r, k).value for k in range(1, min(ws.max_column, 12) + 1)] for r in range(r0, ws.max_row + 1)]).items(): info.setdefault(c, v)
+    if info is not None:
+        for ws in wb.worksheets:
+            vs0 = wv[ws.title] if wv else ws
+            for row in vs0.iter_rows(min_row=1, max_row=min(vs0.max_row, 300), values_only=True):
+                row = list(row)
+                for i, v in enumerate(row):
+                    m = re.match(r'^\s*([A-Za-z0-9*]{1,4})\s*=\s*(.+)$', str(v or ''))
+                    if m: info.setdefault(m.group(1).upper(), ['', '', ''])[0] = info.get(m.group(1).upper(), ['', '', ''])[0] or m.group(2).strip()
+                    if i + 1 < len(row) and tkey(row[i + 1]) and code_of(v) and len(code_of(v)) <= 4:
+                        x = info.setdefault(code_of(v), ['', '', '']); x[1] = x[1] or str(row[i + 1])
     fy, fm = None, month_of(re.sub(r'[_\-]', ' ', name))
     m = re.search(r'(20\d{2}|25\d{2})', name)
     if m: fy = year_of(m.group(1))
+    m = re.search(r'(?<!\d)(20\d{2}|25\d{2})[ ._\-](\d{1,2})(?!\d)', name) or re.search(r'(?<!\d)(\d{1,2})[ ._\-](20\d{2}|25\d{2})(?!\d)', name)
+    if m and not fm:
+        a, b = m.groups(); fy, fm = (year_of(a), int(b)) if len(a) == 4 else (year_of(b), int(a))
+        if not 1 <= fm <= 12: fm = None
     out = {}
     for ws in wb.worksheets:
         if ws.sheet_state != 'visible' or 'แม่แบบ' in ws.title: continue
@@ -274,12 +315,15 @@ def parse_file(fp, name='', info=None):
             if ic: hr = r; break
         if not hr: continue
         cols = {norm(ws.cell(hr, c).value): c for c in range(1, ws.max_column + 1) if ws.cell(hr, c).value is not None}
-        days = {}
-        for c in range(ic + 1, ws.max_column + 1):
-            d = day_of(vs.cell(hr, c).value)
-            if d is None and vs is not ws: d = day_of(ws.cell(hr, c).value)
-            if d is not None and d not in days.values(): days[c] = d
+        for dr in (hr, hr + 1):  # day numbers in the header row, or the row below it (older shop templates)
+            days = {}
+            for c in range(ic + 1, ws.max_column + 1):
+                d = day_of(vs.cell(dr, c).value)
+                if d is None and vs is not ws: d = day_of(ws.cell(dr, c).value)
+                if d is not None and d not in days.values(): days[c] = d
+            if len(days) >= 28: break
         if len(days) < 28: continue
+        dts = [vs.cell(dr, c).value for c in days if isinstance(vs.cell(dr, c).value, (datetime.date, datetime.datetime))]
         # year / month: labels above the header (ปี / เดือน), else dates in the header, else the file name, else this month
         y = mo = None
         for r in range(1, hr):
@@ -289,14 +333,14 @@ def parse_file(fp, name='', info=None):
                 nxt = next((vs.cell(r, k).value for k in range(c + 1, c + 4) if vs.cell(r, k).value not in (None, '')), None)
                 if lab.startswith('ปี') and y is None: y = year_of(nxt)
                 elif lab.startswith('เดือน') and mo is None: mo = month_of(nxt)
-        dts = [vs.cell(hr, c).value for c in days if isinstance(vs.cell(hr, c).value, (datetime.date, datetime.datetime))]
         if dts and (y is None or mo is None): y, mo = y or dts[0].year, mo or dts[0].month
         today = datetime.date.today()
         y, mo = y or fy or today.year, mo or fm or today.month
         month = f'{y:04d}-{mo:02d}'
         shop_c = next((c for k, c in cols.items() if k in ('สาขา', 'shop', 'ชื่อสาขา')), None)
-        role_c = next((c for k, c in cols.items() if k.startswith('ตำแหน่ง')), None)
-        name_c = next((c for k, c in cols.items() if k.startswith('ชื่อ-นามสกุล') or k in ('ชื่อ', 'ชื่อพนักงาน', 'name')), None)
+        role_c = next((c for k, c in cols.items() if k.startswith(('ตำแหน่ง', 'position'))), None)
+        name_c = next((c for k, c in cols.items() if k.startswith('ชื่อ-นามสกุล') or k in ('ชื่อ', 'ชื่อพนักงาน', 'name', 'firstname')), None)
+        last_c = next((c for k, c in cols.items() if k in ('lastname', 'นามสกุล')), None)
         nick_c = next((c for k, c in cols.items() if k.startswith('ชื่อเล่น')), None)
         txt = lambda r, c: str(vs.cell(r, c).value or '').strip() if c else ''
         shop0 = ws.title
@@ -311,7 +355,7 @@ def parse_file(fp, name='', info=None):
             codes = {str(d): code_of(vs.cell(r, c).value) for c, d in days.items()}
             codes = {d: c for d, c in codes.items() if c}
             shop = str(vs.cell(r, shop_c).value or '').strip() if shop_c else shop0
-            out.setdefault(month, {})[e] = [shop or shop0, codes, txt(r, role_c), txt(r, name_c), txt(r, nick_c)]
+            out.setdefault(month, {})[e] = [shop or shop0, codes, txt(r, role_c), (txt(r, name_c) + ' ' + txt(r, last_c)).strip(), txt(r, nick_c)]
     return types, out
 
 
