@@ -15,6 +15,7 @@ Files are recognised by name (zip, csv or xlsx; zips are unpacked):
   Summary_877X* / *877X*.xlsx          -> Lower North Sale Monitoring: 8779 target split per product (ln.merge_split)
   *War Room*.xlsx (or a Google Sheet)  -> Lower North Sale Monitoring: War Room tab (ln.merge_warroom)
   *ตารางงาน*.xlsx (or a Google Sheet)   -> Lower North staff schedule / days off (dayoff.merge_file; newest wins over the schedule Google Sheet)
+Every run (new files or not) also re-reads the Lower North schedule Google Sheet (dayoff.update), so days off follow the sales round.
   *VIVO*Target*                        -> Vivo Dashboard targets
   *VIVO*Sale*                          -> Vivo Dashboard central-system sales (used up to its DATA_ASOF_DATE)
   *PC Brand* / *PC*vivo*              -> Vivo Dashboard PC per shop (PC Brand Update, or Update PC vivo with a "PC Active" column)
@@ -138,6 +139,18 @@ def unpack(fp, k):
     if kind(os.path.basename(x)) == k: return x
     shutil.copy(x, nice); return nice
 
+def refresh_dayoff(s, build=True):
+    """Lower North schedule Google Sheet -> state/ln_dayoff.json on the sales round too (Nami 6 Dec 2026; forms-sync also does it every 30 min).
+    Rebuilds the /ln/ page when the days off changed (build=True). Never stops the Drive sync."""
+    try:
+        sys.path.insert(0, HERE); import dayoff
+        if not dayoff.update(s): return False
+        if build:
+            import ln_page; ln_page.main()
+        return True
+    except Exception as e:
+        log('dayoff: WARNING', repr(e)[:300]); return False
+
 def main():
     folder = os.environ['DRIVE_FOLDER_ID'].strip(); s = session()
     done = json.load(open(DONE)) if os.path.exists(DONE) else {}
@@ -151,7 +164,11 @@ def main():
         files += list(newest.values()); log('reprocess:', sorted(newest))
     todo = [(f, kind(f['name'])) for f in files]; skip = [f['name'] for f, k in todo if not k]; todo = [(f, k) for f, k in todo if k]
     if skip: log('ignored (name not recognised):', skip)
-    if not todo: log('no new files'); output('changed', 'false'); summary('ไม่มีไฟล์ใหม่ใน Google Drive'); return
+    if not todo:
+        log('no new files')
+        if refresh_dayoff(s): output('changed', 'true'); summary('ไม่มีไฟล์ใหม่ใน Google Drive • อัปเดตตารางวันหยุดจาก Google Sheet แล้ว'); return
+        output('changed', 'false'); summary('ไม่มีไฟล์ใหม่ใน Google Drive'); return
+    refresh_dayoff(s, build=False)  # update.py / build_page below rebuild the pages
     tmp = tempfile.mkdtemp(); args = []; used = []
     stocks = sorted([x for x in todo if x[1] == 'stock'], key=lambda x: x[0]['createdTime'])
     keep_stock = stocks[-1][0]['id'] if stocks else None
