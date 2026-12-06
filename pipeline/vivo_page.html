@@ -126,6 +126,33 @@ tr.ns-row td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
 .pg.g0 { background: #f6cfcb; color: #7a1f19; } .pg.g1 { background: var(--bad-soft); color: var(--bad); } .pg.g2 { background: var(--warn-soft); color: var(--warn); } .pg.g3 { background: var(--ok-soft); color: var(--ok); }
 tr.pr-g0 td:first-child { box-shadow: inset 3px 0 0 #7a1f19; } tr.pr-g1 td:first-child { box-shadow: inset 3px 0 0 var(--bad); } tr.pr-g2 td:first-child { box-shadow: inset 3px 0 0 var(--warn); } tr.pr-g3 td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
 #t-fm-q td, #t-fm-q th, #t-fm-n td, #t-fm-n th { padding: 4px 6px; } .fz { color: var(--muted); opacity: .5; } th.we, td.we { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+/* tab 10 Model Ranking: vivo navy theme */
+#s-rk { --vn: #0b1f5c; --vb: #1a3fb0; --vl: #e8eefc; --vt: #c9d6f7; }
+#s-rk .rk-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+#s-rk .rk-k { position: relative; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(11,31,92,.08); }
+#s-rk .rk-k::after { content: ''; position: absolute; right: -26px; top: -26px; width: 78px; height: 78px; border-radius: 50%; background: var(--vl); opacity: .8; }
+#s-rk .rk-k > * { position: relative; z-index: 1; }
+#s-rk .rk-k .l { font-size: 12px; color: var(--muted); font-weight: 600; } #s-rk .rk-k .v { font-size: 26px; font-weight: 800; color: var(--vn); line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+#s-rk .rk-k .v small { font-size: 12px; font-weight: 500; color: var(--muted); } #s-rk .rk-k .s { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+#s-rk .rk-k.hero { background: linear-gradient(135deg, #0b1f5c 0%, #1a3fb0 70%, #3d6bff 100%); color: #fff; border: 0; }
+#s-rk .rk-k.hero::after { background: rgba(255,255,255,.12); } #s-rk .rk-k.hero .l, #s-rk .rk-k.hero .s, #s-rk .rk-k.hero .v small { color: rgba(255,255,255,.85); } #s-rk .rk-k.hero .v { color: #fff; }
+#s-rk .rk-k .v.neg { color: var(--bad); } #s-rk .rk-k .v.pos { color: var(--ok); }
+#s-rk .chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--vl); color: var(--vb); margin-top: 5px; }
+#s-rk .rk-k.hero .chip { background: rgba(255,255,255,.2); color: #fff; }
+#s-rk .bar { height: 6px; border-radius: 3px; background: var(--vl); margin-top: 7px; overflow: hidden; } #s-rk .bar i { display: block; height: 100%; background: var(--vb); border-radius: 3px; }
+#s-rk .rk-k.hero .bar { background: rgba(255,255,255,.25); } #s-rk .rk-k.hero .bar i { background: #fff; }
+#s-rk h3.rk-h { display: flex; align-items: center; gap: 8px; color: var(--vn); margin: 16px 0 8px; } #s-rk h3.rk-h::before { content: ''; width: 4px; height: 18px; border-radius: 2px; background: var(--vb); }
+#s-rk .tw { border: 1px solid var(--vt); border-radius: 10px; }
+#s-rk .tw thead th { background: var(--vn); color: #fff; border-color: rgba(255,255,255,.15); } #s-rk .tw thead tr:first-child th.g { background: var(--vb); color: #fff; }
+#s-rk .tw tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--vl) 35%, transparent); }
+#s-rk .tw tr.tot td { background: var(--vl) !important; font-weight: 800; color: var(--vn); }
+#s-rk td:has(> .hm) { padding: 0; } #s-rk .hm { display: block; padding: 6px 8px; text-align: right; font-weight: 700; }
+#s-rk .hm.h4 { background: #9fd8b4; color: #0e4a28; } #s-rk .hm.h3 { background: #cfeedc; color: #17633a; } #s-rk .hm.h2 { background: #fbecc0; color: #7a5410; } #s-rk .hm.h1 { background: #fbd3b3; color: #8a3b0c; } #s-rk .hm.h0 { background: #f6b3ad; color: #7a1f19; }
+#s-rk .rkn { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 50%; font-weight: 800; font-size: 12px; background: var(--vl); color: var(--vn); }
+#s-rk .rkn.r1 { background: #f5c542; color: #4a3500; } #s-rk .rkn.r2 { background: #cfd6e2; color: #2a3346; } #s-rk .rkn.r3 { background: #e0a679; color: #4a2508; }
+#s-rk .gp { color: var(--bad); font-weight: 700; } #s-rk .gp.ok { color: var(--ok); }
+#s-rk .rk-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; background: linear-gradient(90deg, #0b1f5c, #1a3fb0); color: #fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 4px; }
+#s-rk .rk-title b { font-size: 18px; letter-spacing: .2px; } #s-rk .rk-title span { font-size: 12px; opacity: .85; }
 .pd-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 4px 0 10px; }
 .pd-head b { font-size: 18px; }
 .pd-head span { color: var(--muted); font-size: 13px; }
@@ -266,6 +293,7 @@ h3 { font-size: 14px; margin: 4px 0 8px; font-weight: 600; }
     <button role="tab" data-t="wk" aria-selected="false">7 · แนวโน้มการขาย</button>
     <button role="tab" data-t="prod" aria-selected="false">8 · Productivity รายสาขา</button>
     <button role="tab" data-t="fm" aria-selected="false">9 · Focus Model</button>
+    <button role="tab" data-t="rk" aria-selected="false">10 · Ranking รุ่น</button>
   </nav>
 
   <section class="card" id="s-today">
@@ -403,6 +431,18 @@ h3 { font-size: 14px; margin: 4px 0 8px; font-weight: 600; }
     <h3>QTY รายวัน (เครื่อง)</h3><div class="tw" id="t-fm-q"></div>
     <h3 style="margin-top:14px">Net Amount รายวัน (บาท)</h3><div class="tw" id="t-fm-n"></div>
   </section>
+
+  <section class="card" id="s-rk" hidden>
+    <div class="card-h"><h2>Ranking รุ่น · Performance ราย Region / Area</h2>
+      <div class="f"><label>รุ่น</label><div class="msel" id="f-rkmodel"></div></div>
+      <div class="seg" id="f-rkunit"><button data-v="q" aria-pressed="true">QTY</button><button data-v="n" aria-pressed="false">Net Amount</button></div>
+      <span class="spacer"></span><button class="btn" data-x="rk">⤓ Excel</button></div>
+    <div class="rk-title" id="rk-title"></div>
+    <div class="rk-hero" id="rk-kpi"></div>
+    <h3 class="rk-h">Performance ราย Region</h3><div class="tw" id="t-rk-z" style="max-height:none"></div>
+    <h3 class="rk-h">Ranking ราย Area (เรียงตาม RR %Achieve)</h3><div class="tw" id="t-rk-a" style="max-height:none"></div>
+    <p class="note" id="n-rk"></p>
+  </section>
 </div>
 
 <div class="dlg" id="dl-gate" hidden>
@@ -499,10 +539,10 @@ const months = [...new Set([...D.sales.map((r) => r[0].slice(0, 7)), ...Object.k
 const AREAS = [...new Set(D.shops.map((s) => s.area).filter(Boolean))].sort((a, b) => ZONES.indexOf(zoneOf(a)) - ZONES.indexOf(zoneOf(b)) || a.localeCompare(b));
 const TYPES = ['Matching', 'Non Matching', 'Dtac Hall', 'Dtac Coco', 'ปิดแล้ว (SIS / Makro)'].filter((t) => D.shops.some((s) => s.type === t));
 
-const S = { month: months.find((m) => m === LATEST.slice(0, 7)) || months[0], metric: 'n', zone: new Set(), area: new Set(), type: new Set(), pc: new Set(), shop: new Set(), model: new Set(), tab: 'today', day: '', tdview: 'area', tper: 'week', wkdim: 'model', tmode: 'full', shopview: 'all', ptype: 'ALL', pband: '0.1', pgrp: '', fmodel: new Set(D.models.filter((m) => m.family === 'Y05').map((m) => m.k)), fmdim: 'model', pcshop: '', msmodel: 'ALL', locs: new Set(D.locs.map((_, i) => i).filter((i) => !D.locs.includes('MAIN_STOCK') || D.locs[i] === 'MAIN_STOCK')),
+const S = { month: months.find((m) => m === LATEST.slice(0, 7)) || months[0], metric: 'n', zone: new Set(), area: new Set(), type: new Set(), pc: new Set(), shop: new Set(), model: new Set(), tab: 'today', day: '', tdview: 'area', tper: 'week', wkdim: 'model', tmode: 'full', shopview: 'all', ptype: 'ALL', pband: '0.1', pgrp: '', fmodel: new Set(D.models.filter((m) => m.family === 'Y05').map((m) => m.k)), fmdim: 'model', rkmodel: null, rkunit: 'q', pcshop: '', msmodel: 'ALL', locs: new Set(D.locs.map((_, i) => i).filter((i) => !D.locs.includes('MAIN_STOCK') || D.locs[i] === 'MAIN_STOCK')),
   sort: { shop: ['ach', -1], stock: ['stock', -1], ms: ['act', -1] }, q: { shop: '', stock: '', ms: '', prod: '' } };
-try { const p = JSON.parse(localStorage.getItem('vivo-dash3') || '{}'); if (p.metric) S.metric = p.metric; if (p.tab) S.tab = p.tab; if (p.tmode) S.tmode = p.tmode; if (Array.isArray(p.fm2)) { S.fmodel.clear(); p.fm2.forEach((k) => MD[k] && S.fmodel.add(k)); } if (p.fmdim) S.fmdim = p.fmdim; } catch (e) {}
-const persist = () => { try { localStorage.setItem('vivo-dash3', JSON.stringify({ metric: S.metric, tab: S.tab, tmode: S.tmode, fm2: [...S.fmodel], fmdim: S.fmdim })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('vivo-dash3') || '{}'); if (p.metric) S.metric = p.metric; if (p.tab) S.tab = p.tab; if (p.tmode) S.tmode = p.tmode; if (Array.isArray(p.fm2)) { S.fmodel.clear(); p.fm2.forEach((k) => MD[k] && S.fmodel.add(k)); } if (p.fmdim) S.fmdim = p.fmdim; if (Array.isArray(p.rk)) S.rkmodel = new Set(p.rk.filter((k) => MD[k])); if (p.rkunit) S.rkunit = p.rkunit; } catch (e) {}
+const persist = () => { try { localStorage.setItem('vivo-dash3', JSON.stringify({ metric: S.metric, tab: S.tab, tmode: S.tmode, fm2: [...S.fmodel], fmdim: S.fmdim, rk: S.rkmodel ? [...S.rkmodel] : null, rkunit: S.rkunit })); } catch (e) {} };
 
 // ---------- month geometry: Target to date = month Target ÷ days in month × days passed (flat rate)
 const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
@@ -1320,6 +1360,66 @@ function sFocus(mi) {
   const tl = `${THF[mi.m - 1]} ${mi.y + 543} 1–${mi.asofDay} · Focus Model: ${ml.join(', ')}`;
   EXPORT.fm = [toSheet('9 Focus QTY รายวัน', tq, `Focus Model · QTY รายวัน (เครื่อง) · ${tl}`), toSheet('9 Focus Net รายวัน', tn, `Focus Model · Net Amount รายวัน (บาท) · ${tl}`)];
 }
+// ---------- Model Ranking (Nami, 6 Dec 2026): pick models -> KPI cards, Region table, Area ranking by RR %Achieve (template: OPPO Reno16 board, vivo navy)
+function rkDefault() { const tg = D.targets[S.month] || []; const by = new Map(); for (const [, k, , tn] of tg) { const f = (MD[k] || {}).family; if (f) by.set(f, (by.get(f) || 0) + tn); }
+  const top = [...by].sort((a, b) => b[1] - a[1])[0]; return new Set(top ? D.models.filter((m) => m.family === top[0]).map((m) => m.k) : []); }
+function sRank(mi) {
+  if (!S.rkmodel) S.rkmodel = rkDefault();
+  const sel = S.rkmodel; const q = S.rkunit === 'q'; const un = q ? 'เครื่อง' : 'บาท'; const fmt = (v) => num(v);
+  const okM = (k) => !sel.size || sel.has(k); const short = (k) => (MD[k] || { name: k }).name.replace(/^VIVO /, '');
+  // split columns: per model when <= 4 picked, else per family when <= 4 families, else none
+  const ks = sel.size ? [...sel] : D.models.map((m) => m.k); const fams = [...new Set(ks.map((k) => (MD[k] || {}).family || k))];
+  const split = ks.length <= 4 ? ks.map((k) => ({ id: k, lab: short(k), has: (x) => x === k })) : fams.length <= 4 ? fams.map((f) => ({ id: f, lab: f, has: (x) => ((MD[x] || {}).family || x) === f })) : [];
+  const day = mi.ref; const blank = () => ({ t: 0, d: 0, m: 0, st: 0, sp: split.map(() => 0), shops: new Set(), shopsT: new Set() });
+  const by = new Map(); const get = (key) => { let x = by.get(key); if (!x) by.set(key, x = blank()); return x; };
+  const keys = (c) => { const a = SH[c].area; return ['ALL', 'Z:' + zoneOf(a), 'A:' + a]; };
+  for (const [d, c, k, u, n] of D.sales) { if (d.slice(0, 7) !== mi.ym || d > day || !okShop(c) || !okM(k)) continue; const v = q ? u : n;
+    for (const key of keys(c)) { const x = get(key); x.m += v; if (d === day) x.d += v; split.forEach((s, i) => { if (s.has(k)) x.sp[i] += v; }); } }
+  for (const [c, k, tu, tn] of (D.targets[mi.ym] || [])) { if (!okShop(c) || !okM(k)) continue; for (const key of keys(c)) { const x = get(key); x.t += q ? tu : tn; x.shopsT.add(c); } }
+  const stk = new Map(); for (const [c, k, l, qq] of D.stock) { if (!S.locs.has(l) || !okShop(c) || !okM(k)) continue; stk.set(c, (stk.get(c) || 0) + qq);
+    const pr = q ? qq : qq * ((MD[k] || {}).rrp || 0); for (const key of keys(c)) get(key).st += q ? qq : pr; }
+  const D_ = mi.days, n = mi.asofDay, left = Math.max(0, D_ - n);
+  const fin = (name, x, cls) => { const td = x.t / D_; const rr = n ? x.m / n * D_ : 0;
+    return { name, _cls: cls || '', t: x.t, td, d: x.d, dach: ratio(x.d, td), dgap: x.d - td, sp: x.sp, m: x.m, rr, rra: ratio(rr, x.t), gap: x.m - x.t, mtd: ratio(x.m, x.t), st: x.st,
+      zero: [...x.shopsT].filter((c) => !(stk.get(c) > 0)).length, nT: x.shopsT.size }; };
+  const all = fin('Total', by.get('ALL') || blank(), 'tot');
+  const zrows = ZONES.filter((zn) => by.has('Z:' + zn)).map((zn) => fin(zn, by.get('Z:' + zn))); zrows.push(all);
+  const arows = AREAS.filter((a) => by.has('A:' + a)).map((a) => fin(a, by.get('A:' + a)))
+    .sort((a, b) => (b.rra ?? -1) - (a.rra ?? -1) || b.m - a.m); arows.forEach((r, i) => r.rank = i + 1);
+  const heat = (p) => p == null || !isFinite(p) ? '<span class="na">–</span>' : `<span class="hm ${p >= 1.1 ? 'h4' : p >= 1 ? 'h3' : p >= 0.8 ? 'h2' : p >= 0.6 ? 'h1' : 'h0'}">${P2(p)}%</span>`;
+  const gapF = (v) => { const r = Math.round(v) || 0; return `<span class="gp${r >= 0 ? ' ok' : ''}">${r > 0 ? '+' : ''}${fmt(r)}</span>`; };
+  const dl = `ยอดวันที่ ${shortD(day)}`, ml = `สะสม 1–${shortD(day)}`;
+  const cols = (first) => [...first,
+    { g: dl, h: 'Target/วัน', v: (r) => r.td, f: (v) => q ? nf1.format(v) : fmt(v), x: (v) => Math.round(v * 10) / 10 },
+    { g: dl, h: 'Actual', v: (r) => r.d, f: fmt }, { g: dl, h: '%Ach', p: 1, v: (r) => r.dach, f: heat }, { g: dl, h: 'Gap', v: (r) => r.dgap, f: (v) => gapF(Math.round(v)), x: (v) => Math.round(v) },
+    { g: ml, h: 'Target เดือน', v: (r) => r.t, f: fmt }, ...split.map((s, i) => ({ g: ml, h: `Sale ${esc(s.lab)}`, v: (r) => r.sp[i], f: fmt })),
+    { g: ml, h: 'Total', v: (r) => r.m, f: (v) => `<b>${fmt(v)}</b>`, x: (v) => v }, { g: ml, h: '%Ach MTD', p: 1, v: (r) => r.mtd, f: (v) => v == null ? '<span class="na">–</span>' : P2(v) + '%' },
+    { g: ml, h: `RR ${q ? 'QTY' : 'Net'}`, v: (r) => r.rr, f: fmt }, { g: ml, h: 'RR %Achieve', p: 1, v: (r) => r.rra, f: heat },
+    { g: ml, h: 'GAP', v: (r) => r.gap, f: gapF }, { h: q ? 'Stock' : 'Stock (RRP)', v: (r) => r.st, f: fmt }];
+  const tZ = renderTable($('#t-rk-z'), cols([{ h: 'Region', v: (r) => r.name, f: (v) => `<b>${esc(v)}</b>`, cls: 't', x: (v) => v }]), zrows);
+  const medal = (i) => `<span class="rkn${i <= 3 ? ' r' + i : ''}">${i}</span>`;
+  const atot = Object.assign({}, all, { rank: '' });
+  const tA = renderTable($('#t-rk-a'), cols([{ h: '#', v: (r) => r.rank, f: (v) => v === '' ? '' : medal(v), x: (v) => v },
+    { h: 'Area', v: (r) => r.name, f: (v) => `<b>${esc(v)}</b>`, cls: 't', x: (v) => v }, { h: 'Region', v: (r) => r._cls === 'tot' ? '' : zoneOf(r.name), cls: 't' }]), [...arows, atot]);
+  // KPI cards
+  const need = left ? Math.max(0, all.t - all.m) / left : 0; const bar = (p) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, (p || 0) * 100))}%"></i></div>`;
+  const spTxt = split.length ? split.map((s, i) => `${esc(s.lab)} ${fmt(all.sp[i])}`).join(' · ') : '';
+  const k = (l, v, sub, cls = '', vcls = '') => `<div class="rk-k ${cls}"><div class="l">${l}</div><div class="v ${vcls}">${v}</div>${sub}</div>`;
+  $('#rk-kpi').innerHTML = !mi.asofDay ? '<p class="note">ยังไม่มีข้อมูลเดือนนี้</p>' :
+    k(`ยอดวันที่ ${shortD(day)}`, `${fmt(all.d)} <small>/ ${q ? nf1.format(all.td) : fmt(all.td)} ${un}</small>`, `<span class="chip">%Ach ${all.dach == null ? '–' : P2(all.dach) + '%'}</span>${bar(all.dach)}<div class="s">Gap ${all.dgap >= 0 ? '+' : ''}${fmt(all.dgap)} ${un}</div>`, 'hero')
+    + k(`Sale สะสม 1–${shortD(day)}`, `${fmt(all.m)} <small>${un}</small>`, `<div class="s">${spTxt}</div>`)
+    + k('Target ทั้งเดือน', `${fmt(all.t)} <small>${un}</small>`, `<span class="chip">%Ach MTD ${all.mtd == null ? '–' : P2(all.mtd) + '%'}</span>${bar(all.mtd)}`)
+    + k('RR สิ้นเดือน', `${fmt(all.rr)} <small>${un}</small>`, `<span class="chip">RR %Achieve ${all.rra == null ? '–' : P2(all.rra) + '%'}</span>${bar(all.rra)}`)
+    + k('GAP (Sale − Target)', `${all.gap > 0 ? '+' : ''}${fmt(all.gap)} <small>${un}</small>`, `<div class="s">${left ? `ต้องขายเฉลี่ย ${q ? nf1.format(need) : fmt(need)} ${un}/วัน อีก ${left} วัน` : 'ครบเดือนแล้ว'}</div>`, '', all.gap >= 0 ? 'pos' : 'neg')
+    + k('Stock คงเหลือ', `${fmt(all.st)} <small>${q ? 'เครื่อง' : 'บาท (RRP)'}</small>`, `<span class="chip">สาขามี Target แต่ Stock = 0: ${all.zero} / ${all.nT}</span>${split.length && q ? `<div class="s">${split.map((s) => { let t = 0; for (const [c, kk, l, qq] of D.stock) if (S.locs.has(l) && okShop(c) && okM(kk) && s.has(kk)) t += qq; return `${esc(s.lab)} ${fmt(t)}`; }).join(' · ')}</div>` : ''}`);
+  const ml_ = sel.size ? ks.map(short) : ['ทุกรุ่น']; const fl = filterParts().filter((x) => x !== (S.model.size && modelLabel(3)));
+  $('#rk-title').innerHTML = `<b>${esc(fams.length === 1 && sel.size ? fams[0] + ' Series' : ml_.length > 4 ? ml_.slice(0, 4).join(', ') + ` +${ml_.length - 4}` : ml_.join(' + '))} · Performance Ranking</b>`
+    + `<span>ข้อมูล 1–${shortD(day)} ${mi.y + 543} · วันที่ผ่านไป ${n} จาก ${D_} วัน · ${esc(ml_.join(' + '))}${fl.length ? ' · ' + esc(fl.join(' / ')) : ''}</span>`;
+  $('#n-rk').innerHTML = `RR = Sale ÷ ${n} วัน × ${D_} วัน · RR %Achieve = RR ÷ Target ทั้งเดือน · Target/วัน = Target เดือน ÷ ${D_} · GAP = Sale − Target ทั้งเดือน · `
+    + `ข้อมูลขายถึงวันที่ ${shortD(day)} (Day-1) · Stock ณ ${esc(D.meta.stock_asof || '–')} · ใช้ตัวกรอง Region / Area / ประเภท / PC / สาขา ด้านบน (ตัวกรอง Model ด้านบนไม่ใช้ในแท็บนี้)`;
+  const tl = `${short(ks[0])}${ks.length > 1 ? ` +${ks.length - 1}` : ''} · 1–${shortD(day)} ${mi.y + 543} · ${q ? 'QTY' : 'Net Amount'}`;
+  EXPORT.rk = [toSheet('10 Ranking Region', tZ, `Ranking รุ่น · Region · ${tl}`), toSheet('10 Ranking Area', tA, `Ranking รุ่น · Area (เรียง RR %Achieve) · ${tl}`)];
+}
 function sToday() {
   const d = S.day; if (!d) { $('#n-today').textContent = 'ยังไม่มีข้อมูลยอดขาย'; return; }
   const y1 = addDays(d, -1), w1 = addDays(d, -7); const ym = d.slice(0, 7); const dim = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();
@@ -1510,6 +1610,11 @@ function initControls() {
       for (const m of D.models) { const g = m.tgt ? `${m.series} Series` : 'Non Target Model'; if (!grp.has(g)) grp.set(g, []); grp.get(g).push({ v: m.k, l: m.name.replace(/^VIVO /, '') }); }
       const order = (g) => g === 'Non Target Model' ? 99 : ({ X: 0, V: 1, Y: 2, T: 3 }[g[0]] ?? 9);
       return [...grp].sort((a, b) => order(a[0]) - order(b[0])).map(([g, kids]) => ({ g, kids })); }, persist, true);
+  if (!S.rkmodel) S.rkmodel = rkDefault();
+  multiSelect($('#f-rkmodel'), 'rkmodel', 'ทุกรุ่น', () => { const grp = new Map();
+      for (const m of D.models) { const g = m.tgt ? `${m.series} Series` : 'Non Target Model'; if (!grp.has(g)) grp.set(g, []); grp.get(g).push({ v: m.k, l: m.name.replace(/^VIVO /, '') }); }
+      const order = (g) => g === 'Non Target Model' ? 99 : ({ X: 0, V: 1, Y: 2, T: 3 }[g[0]] ?? 9);
+      return [...grp].sort((a, b) => order(a[0]) - order(b[0])).map(([g, kids]) => ({ g, kids })); }, persist, true);
   document.addEventListener('click', (e) => { if (!e.target.closest('.msel')) document.querySelectorAll('.msel .pop').forEach((p) => p.hidden = true); });
   fillSelect($('#f-msmodel'), [['ALL', 'ตาม Model ที่กรองด้านบน'], ...modelOptions().slice(1)], 'ALL');
   const pcs = D.shops.filter((x) => x.pc > 0).sort((a, b) => a.n.localeCompare(b.n)), npc = D.shops.filter((x) => !(x.pc > 0)).sort((a, b) => a.n.localeCompare(b.n));
@@ -1532,17 +1637,17 @@ function initControls() {
   $('#f-msmodel').onchange = (e) => { S.msmodel = e.target.value; render(); };
   const seg = (id, key) => { const el = $(id); const set = () => el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S[key])));
     set(); el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; set(); persist(); render(); }; };
-  seg('#f-metric', 'metric'); seg('#f-tmode', 'tmode'); seg('#f-wkdim', 'wkdim'); seg('#f-tper', 'tper'); seg('#f-tdview', 'tdview'); seg('#f-shopview', 'shopview'); seg('#f-ptype', 'ptype'); seg('#f-fmdim', 'fmdim');
+  seg('#f-metric', 'metric'); seg('#f-tmode', 'tmode'); seg('#f-wkdim', 'wkdim'); seg('#f-tper', 'tper'); seg('#f-tdview', 'tdview'); seg('#f-shopview', 'shopview'); seg('#f-ptype', 'ptype'); seg('#f-fmdim', 'fmdim'); seg('#f-rkunit', 'rkunit');
   $('#f-pband').onchange = (e) => { S.pband = e.target.value; render(); };
   const tabs = () => { document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === S.tab)));
-    for (const t of ['today', 'model', 'area', 'shop', 'stock', 'ms', 'wk', 'prod', 'fm']) $('#s-' + t).hidden = t !== S.tab; };
+    for (const t of ['today', 'model', 'area', 'shop', 'stock', 'ms', 'wk', 'prod', 'fm', 'rk']) $('#s-' + t).hidden = t !== S.tab; };
   $('#alert').onclick = () => { if (!$('#alert').classList.contains('okay')) $('#h-risk').scrollIntoView({ behavior: 'smooth' }); };
   tabs(); $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t; tabs(); persist(); };
   for (const [id, key] of [['#q-shop', 'shop'], ['#q-stock', 'stock'], ['#q-ms', 'ms'], ['#q-prod', 'prod']]) $(id).oninput = (e) => { S.q[key] = e.target.value.trim(); render(); };
   $('#locs').innerHTML = D.locs.length > 1 ? 'Location ที่นับเป็น Stock: ' + D.locs.map((l, i) => `<label><input type="checkbox" data-l="${i}"${S.locs.has(i) ? ' checked' : ''}> ${esc(l)}</label>`).join('') : '';
   $('#locs').onchange = (e) => { const i = +e.target.dataset.l; if (e.target.checked) S.locs.add(i); else S.locs.delete(i); render(); };
   document.querySelectorAll('[data-x]').forEach((b) => b.onclick = () => { const k = b.dataset.x; requireDL(() => downloadXlsx([].concat(EXPORT[k]), `Vivo_${k}_${S.month}.xlsx`)); });
-  $('#x-all').onclick = () => requireDL(() => downloadXlsx([...['today', 'model', 'area', 'shop', 'stock', 'ms', 'wk', 'prod', 'fm'].flatMap((k) => [].concat(EXPORT[k])), rawSheet()], `Vivo_Dashboard_${S.month}.xlsx`));
+  $('#x-all').onclick = () => requireDL(() => downloadXlsx([...['today', 'model', 'area', 'shop', 'stock', 'ms', 'wk', 'prod', 'fm', 'rk'].flatMap((k) => [].concat(EXPORT[k])), rawSheet()], `Vivo_Dashboard_${S.month}.xlsx`));
 }
 function rawSheet() {
   const rows = NETD.sales.filter(([d, c, k]) => d.slice(0, 7) === S.month && okShop(c) && okModel(k))
@@ -1553,7 +1658,7 @@ function rawSheet() {
 
 function render() {
   applyMetric(); const mi = monthInfo(S.month); EXPORT = {};
-  sToday(); const tot = sModel(mi); sArea(mi); sTrend(mi); sShop(mi); sProd(mi); sFocus(mi); const ts = sStock(); sMS(mi); kpis(mi, tot, ts);
+  sToday(); const tot = sModel(mi); sArea(mi); sTrend(mi); sShop(mi); sProd(mi); sFocus(mi); sRank(mi); const ts = sStock(); sMS(mi); kpis(mi, tot, ts);
 }
 
 // ---------- minimal XLSX writer (stored zip, no external library)

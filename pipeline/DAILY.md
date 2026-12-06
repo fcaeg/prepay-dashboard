@@ -86,6 +86,10 @@ Same inputs as Prepay — every daily_sales / stock_balance_report run also keep
   inside the filters at the top (Region / Area / PC / Model / unit). Summary cards (click = filter the list) + table by type + shop list; Excel export.
 - Tab 9 "Focus Model" (Nami, 27 Nov 2026): page-only. Own model picker (default = Y05, all capacities; the viewer's choice is saved in the browser; empty = all models; the top Model filter is not used),
   rows by Model / Area / shop, columns = days 1..Day-1 of the month; two tables: QTY and Net Amount (always Net, not the unit button); Excel export.
+- Tab 10 "Ranking รุ่น" (Nami, 6 Dec 2026; template = an OPPO Reno16 board, styled in vivo navy): page-only. Own model picker (default = the family with
+  the largest Net target this month, e.g. V80) + own QTY / Net toggle. KPI cards (latest day vs Target/day, MTD, month Target, RR, GAP + needed per day, Stock +
+  shops with Target but 0 stock), Region table, Area ranking sorted by RR %Achieve (RR = Sale ÷ days passed × days in month). Sale columns per model when
+  <= 4 models picked, else per family when <= 4 families. Excel export.
 
 ## GIA Dashboard (https://fcaeg.github.io/prepay-dashboard/gia/)
 Gadget / IOT / Accessory sales of Nami's North shops, same daily_sales input (`pipeline/gia.py`, hooked into update.py; a GIA error never stops Prepay).
