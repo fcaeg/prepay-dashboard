@@ -1882,11 +1882,11 @@ async function tsPng() {
   const wrap = (parts, w, font) => { x.font = font; const out = []; let cur = ''; for (const t of parts) { const nx = cur ? cur + ' · ' + t : t; if (x.measureText(nx).width > w && cur) { out.push(cur); cur = t; } else cur = nx; } if (cur) out.push(cur); return out; };
   const g = s => list.filter(r => r.s === s.c), rowsS = shops.filter(s => g(s).length);
   const sm = (arr, f) => arr.reduce((a, r) => a + f(r), 0);
-  const gw = G.length === 1 ? [180, 180, 200, 180] : [130, 150, 160, 150];
-  const cols = [['สาขา', 320, 'l'], ['คน', 60, 'r'], ...G.flatMap(gr => [[gr.short + ' วันนี้', gw[0], 'r'], ['No Sale ' + gr.short + ' วันนี้', gw[1], 'r'], [gr.short + ' สะสม' + (gr.t ? '/เป้า' : ''), gw[2], 'r'], ['No Sale ' + gr.short + ' MTD', gw[3], 'r']])];
+  const gw = G.length === 1 ? [180, 180, 200] : [130, 150, 160];
+  const cols = [['สาขา', 320, 'l'], ['คน', 60, 'r'], ...G.flatMap(gr => [[gr.short + ' วันนี้', gw[0], 'r'], ['No Sale ' + gr.short, gw[1], 'r'], [gr.short + ' สะสม' + (gr.t ? '/เป้า' : ''), gw[2], 'r']])];
   for (const c of cols) { x.font = `600 16px ${FFX}`; c[1] = Math.max(c[1], Math.ceil(x.measureText(c[0]).width) + 28); }
-  const W = Math.max(1000, P * 2 + cols.reduce((a, c) => a + c[1], 0)), nsCol = new Set(G.flatMap((_, j) => [3 + j * 4, 5 + j * 4])), dCol = new Set(G.map((_, j) => 2 + j * 4));
-  const vals = a => [a.length, ...G.flatMap(gr => [sm(a, gr.d), a.filter(r => !gr.d(r) && !r.off).length, `${sm(a, gr.m)}${gr.t ? ' / ' + a.length * gr.t : ''}`, a.filter(r => !gr.m(r)).length])];
+  const W = Math.max(1000, P * 2 + cols.reduce((a, c) => a + c[1], 0)), nsCol = new Set(G.map((_, j) => 3 + j * 3)), dCol = new Set(G.map((_, j) => 2 + j * 3));
+  const vals = a => [a.length, ...G.flatMap(gr => [sm(a, gr.d), a.filter(r => !gr.d(r) && !r.off).length, `${sm(a, gr.m)}${gr.t ? ' / ' + a.length * gr.t : ''}`])];
   const block = gr => rowsS.map(s => { const z = g(s).filter(r => !gr.d(r) && !r.off); return z.length ? [`${short(s.name)} (${z.length} คน)`, wrap(z.map(r => `${DATA.names[r.e] || r.e} (${gr.m(r)}${gr.t ? '/' + gr.t : ''})`), W - 2 * P - 60, `400 19px ${FFX}`)] : null; }).filter(Boolean);
   const bO = rowsS.map(s => { const z = g(s).filter(r => r.off); return z.length ? [`${short(s.name)} (${z.length} คน)`, wrap(z.map(r => `${DATA.names[r.e] || r.e} (${offLab(r.off)})`), W - 2 * P - 60, `400 19px ${FFX}`)] : null; }).filter(Boolean);
   const blocks = G.map(gr => ({ gr, b: block(gr), lines: wrap(('รุ่น: ' + gr.models + (gr.t ? ` (ยอดสะสม/เป้า ${gr.t} เครื่อง)` : ' (ยอดสะสมเดือน)')).split(' · '), W - 2 * P - 30, `500 19px ${FFX}`) }));
