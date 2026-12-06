@@ -1762,7 +1762,7 @@ $('tsMM').addEventListener('change', e => { S.tsMM = e.target.value; save(); tsT
 // in the schedule sheet left out (listed apart under หยุด / ลา วันนี้).
 // Filters (Nami 6 Dec 2026): วันที่ (sets the page day, so the month-to-date part follows it), รุ่น (TECNO + Entry / TECNO / Entry 9 รุ่น / one Entry model)
 // and พนักงาน (ทุกคน / มียอดขาย / No Sale / หยุด-ลา) for the staff list. The shop table, No Sale lists and the image follow the รุ่น filter.
-let TSD = null;
+let TSD = null; const TS_OPEN = new Set();   // branches opened in the No Sale lists (kept while the page is open)
 function tsRound() { const [d, t] = (DATA.asof || '').split(' '); const [y, m, dd] = (d || '').split('-').map(Number); return TSD && dateK(y, m, dd) === TSD.k ? (t || '').slice(0, 5) : 'ทั้งวัน'; }
 // groups shown for the model filter S.tsM: '' = TECNO + Entry, 'f' = TECNO POP 20C, 'e' = Entry 9 รุ่น, '0'..'8' = one Entry model (no own target: the target is 9 of any mix)
 function tsGroups() {
@@ -1806,10 +1806,12 @@ function tsToday() {
   $('tsDayT').innerHTML = h + line('รวม Lower North', list, 'tot') + '</tbody>';
   // No Sale lists, one per group
   const ns = g => { let o = ''; for (const s of shops) { const z = list.filter(x => x.s === s.c && !g.d(x) && !x.off); if (!z.length) continue;
-      o += `<div style="margin-top:6px"><b>${esc(short(s.name))}</b> <span style="color:var(--muted)">(${z.length} คน)</span><div class="chips" style="margin-top:2px">${z.map(x => `<span class="chip z">${esc(DATA.names[x.e] || x.e)} (${fmt(g.m(x))}${g.t ? '/' + g.t : ''})</span>`).join('')}</div></div>`; }
+      const key = g.id + '|' + s.c;   // names hidden until the branch is clicked (Nami 6 Dec 2026)
+      o += `<details class="tsns" data-k="${key}" style="margin-top:6px"${TS_OPEN.has(key) ? ' open' : ''}><summary style="cursor:pointer"><b>${esc(short(s.name))}</b> <span style="color:var(--bad)">(${z.length} คน)</span></summary><div class="chips" style="margin-top:2px">${z.map(x => `<span class="chip z">${esc(DATA.names[x.e] || x.e)} (${fmt(g.m(x))}${g.t ? '/' + g.t : ''})</span>`).join('')}</div></details>`; }
     return o || '<div class="sub" style="color:var(--ok)">✓ ทุกคนมียอดขายวันนี้แล้ว</div>'; };
-  const box = g => `<div class="h3">⛔ ยังไม่ขาย ${esc(g.name)} วันนี้ · ${list.filter(x => !g.d(x) && !x.off).length} คน</div><div class="sub" style="margin:2px 0 0">รุ่น: ${esc(g.models)}${g.t ? ` · เป้า ${g.t} เครื่อง/คน/เดือน` : ''}</div>${ns(g)}`;
+  const box = g => `<div class="h3">⛔ ยังไม่ขาย ${esc(g.name)} วันนี้ · ${list.filter(x => !g.d(x) && !x.off).length} คน</div><div class="sub" style="margin:2px 0 0">รุ่น: ${esc(g.models)}${g.t ? ` · เป้า ${g.t} เครื่อง/คน/เดือน` : ''} · กดชื่อสาขาเพื่อดูรายชื่อ</div>${ns(g)}`;
   $('tsNsF').innerHTML = box(G[0]); $('tsNsE').innerHTML = G[1] ? box(G[1]) : ''; $('tsNsE').hidden = !G[1];
+  document.querySelectorAll('#tsNsF details.tsns, #tsNsE details.tsns').forEach(d => d.ontoggle = () => { d.open ? TS_OPEN.add(d.dataset.k) : TS_OPEN.delete(d.dataset.k); });
   let oh = ''; for (const s of shops) { const z = list.filter(x => x.s === s.c && x.off); if (z.length) oh += `<span style="margin-right:12px"><b>${esc(short(s.name))}</b>: ${z.map(x => `${esc(DATA.names[x.e] || x.e)} <span style="color:var(--muted)">(${esc(offLab(x.off))})</span>`).join(', ')}</span>`; }
   $('tsOff').innerHTML = nOff ? `<div class="h3">🏖️ หยุด / ลา วันนี้ · ${nOff} คน <span style="font-weight:400;color:var(--muted);font-size:12px">(ไม่นับใน No Sale)</span></div><div class="sub" style="margin:2px 0 0;line-height:1.8">${oh}</div>` : `<div class="sub">${DOFF.asof ? 'ไม่มีพนักงานหยุดวันนี้ตามตารางงาน' : offNote()}</div>`;
   tsStaffDay();
