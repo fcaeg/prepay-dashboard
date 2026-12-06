@@ -1872,54 +1872,60 @@ function tsStaffDay() {
 }
 // image of this round (light theme): today's sales by shop + No Sale names of the selected models, with the model names
 async function tsPng() {
+  // Image (Nami 6 Dec 2026): per-branch summary only (no name lists) - TODAY table (sold / No Sale today per group, day off)
+  // and ยอดสะสมถึงปัจจุบัน table (MTD units / target, %ACH, staff at target, No Sale MTD = staff with 0 units this month).
   try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 20px "Noto Sans Thai"`, 'ทดสอบ'))); await document.fonts.ready; } catch (e) {}
   const { list, shops, k, N } = TSD, rd = tsRound(), T = bkk(), G = tsGroups();
-  const FFX = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif', C = { bg: '#ffffff', fg: '#1f1e1c', mu: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', ok: '#23864f', okS: '#e3f3ea', bad: '#c53b32', badS: '#fbe6e4', acc: '#2a78d6' };
+  const FFX = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif', C = { bg: '#ffffff', fg: '#1f1e1c', mu: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', ok: '#23864f', bad: '#c53b32', acc: '#2a78d6', mtd: '#23864f' };
   const P = 44, S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
-  const wrap = (parts, w, font) => { x.font = font; const out = []; let cur = ''; for (const t of parts) { const nx = cur ? cur + ' · ' + t : t; if (x.measureText(nx).width > w && cur) { out.push(cur); cur = t; } else cur = nx; } if (cur) out.push(cur); return out; };
   const g = s => list.filter(r => r.s === s.c), rowsS = shops.filter(s => g(s).length);
-  const sm = (arr, f) => arr.reduce((a, r) => a + f(r), 0);
-  const gw = G.length === 1 ? [180, 180, 200] : [130, 150, 160];
-  const cols = [['สาขา', 320, 'l'], ['คน', 60, 'r'], ...G.flatMap(gr => [[gr.short + ' วันนี้', gw[0], 'r'], ['No Sale ' + gr.short, gw[1], 'r'], [gr.short + ' สะสม' + (gr.t ? '/เป้า' : ''), gw[2], 'r']])];
-  for (const c of cols) { x.font = `600 16px ${FFX}`; c[1] = Math.max(c[1], Math.ceil(x.measureText(c[0]).width) + 28); }
-  const W = Math.max(1000, P * 2 + cols.reduce((a, c) => a + c[1], 0)), nsCol = new Set(G.map((_, j) => 3 + j * 3)), dCol = new Set(G.map((_, j) => 2 + j * 3));
-  const vals = a => [a.length, ...G.flatMap(gr => [sm(a, gr.d), a.filter(r => !gr.d(r) && !r.off).length, `${sm(a, gr.m)}${gr.t ? ' / ' + a.length * gr.t : ''}`])];
-  const block = gr => rowsS.map(s => { const z = g(s).filter(r => !gr.d(r) && !r.off); return z.length ? [`${short(s.name)} (${z.length} คน)`, wrap(z.map(r => `${DATA.names[r.e] || r.e} (${gr.m(r)}${gr.t ? '/' + gr.t : ''})`), W - 2 * P - 60, `400 19px ${FFX}`)] : null; }).filter(Boolean);
-  const bO = rowsS.map(s => { const z = g(s).filter(r => r.off); return z.length ? [`${short(s.name)} (${z.length} คน)`, wrap(z.map(r => `${DATA.names[r.e] || r.e} (${offLab(r.off)})`), W - 2 * P - 60, `400 19px ${FFX}`)] : null; }).filter(Boolean);
-  const blocks = G.map(gr => ({ gr, b: block(gr), lines: wrap(('รุ่น: ' + gr.models + (gr.t ? ` (ยอดสะสม/เป้า ${gr.t} เครื่อง)` : ' (ยอดสะสมเดือน)')).split(' · '), W - 2 * P - 30, `500 19px ${FFX}`) }));
-  const bh = b => b.length ? b.reduce((a, r) => a + 32 + r[1].length * 28 + 6, 0) : 34, rh = 42;
-  const H = P + 30 + 32 + 26 + 96 + 24 + rh * (rowsS.length + 2) + blocks.reduce((a, o) => a + 50 + o.lines.length * 28 + bh(o.b), 0) + (bO.length ? 50 + bh(bO) : 0) + 40 + P;
+  const sm = (arr, f) => arr.reduce((a, r) => a + f(r), 0), work = a => a.filter(r => !r.off);
+  // column: [title, width, kind] kind: 'l' text, 'r' number, 'ns' no-sale count (red / ✓), 'b' bold number
+  const colsD = [['สาขา', 300, 'l'], ['คน', 56, 'r'], ['หยุด/ลา', 84, 'r'], ...G.flatMap(gr => [[gr.short + ' วันนี้', 120, 'b'], ['คนขาย ' + gr.short, 120, 'r'], ['No Sale ' + gr.short, 140, 'ns']])];
+  const valsD = a => [a.length, a.filter(r => r.off).length || '-', ...G.flatMap(gr => [sm(a, gr.d), `${work(a).filter(r => gr.d(r) > 0).length} / ${work(a).length}`, work(a).filter(r => !gr.d(r)).length])];
+  const colsM = [['สาขา', 300, 'l'], ['คน', 56, 'r'], ...G.flatMap(gr => [[gr.short + ' สะสม' + (gr.t ? '/เป้า' : ''), 150, 'b'], ...(gr.t ? [['%ACH', 84, 'r'], ['ถึงเป้า', 96, 'r']] : []), ['No Sale ' + gr.short + ' MTD', 136, 'ns']])];
+  const valsM = a => [a.length, ...G.flatMap(gr => { const u = sm(a, gr.m), t = a.length * (gr.t || 0); return [`${u}${gr.t ? ' / ' + t : ''}`, ...(gr.t ? [t ? Math.round(u / t * 100) + '%' : '-', `${a.filter(r => gr.m(r) >= gr.t).length} คน`] : []), a.filter(r => !gr.m(r)).length]; })];
+  const fit = cols => { x.font = `600 16px ${FFX}`; for (const c of cols) c[1] = Math.max(c[1], Math.ceil(x.measureText(c[0]).width) + 28); return cols.reduce((a, c) => a + c[1], 0); };
+  const W = Math.max(1000, P * 2 + Math.max(fit(colsD), fit(colsM))), rh = 42;
+  // stretch the narrower table to the full width (extra space to the branch column)
+  for (const cols of [colsD, colsM]) cols[0][1] += W - 2 * P - cols.reduce((a, c) => a + c[1], 0);
+  const work0 = work(list);
+  const KD = G.flatMap(gr => [[gr.short + ' วันนี้', `${sm(list, gr.d)} เครื่อง`], ['No Sale ' + gr.short + ' วันนี้', `${work0.filter(r => !gr.d(r)).length} / ${work0.length} คน`]]);
+  const KM = G.flatMap(gr => [[gr.short + ' สะสม' + (gr.t ? '/เป้า' : ''), `${sm(list, gr.m)}${gr.t ? ' / ' + N * gr.t : ' เครื่อง'}`], ['No Sale ' + gr.short + ' MTD', `${list.filter(r => !gr.m(r)).length} / ${N} คน`]]);
+  const secH = 76, cardH = 96, tblH = rh * (rowsS.length + 2);
+  const H = P + 30 + 32 + 20 + (secH + cardH + 12 + tblH) * 2 + 30 + 44 + P;
   cv.width = W * S2; cv.height = H * S2; x.scale(S2, S2); x.textBaseline = 'alphabetic';
   x.fillStyle = C.bg; x.fillRect(0, 0, W, H); x.fillStyle = C.acc; x.fillRect(0, 0, W, 10);
   let y = P + 28; x.fillStyle = C.fg; x.font = `700 32px ${FFX}`; x.fillText(`Tracking เครื่องโหล · ${DOW[kDate(k).getUTCDay()]} ${kLab(k)}${rd === 'ทั้งวัน' ? '' : ' · รอบ ' + rd + ' น.'}`, P, y);
   y += 32; x.fillStyle = C.mu; x.font = `400 19px ${FFX}`; x.fillText(`Lower North${S.type ? ' · ' + S.type : ''}${S.shop ? ' · ' + short(shopName(S.shop)) : ''} · ${shops.length} สาขา · ${N} คน · รุ่น: ${tsModelLab()} · TECNO เป้า ${TS_FOCUS.t}/คน · Entry 9 รุ่น เป้า ${TS_ET}/คน (ต่อเดือน)`, P, y);
-  y += 26;
-  const work = list.filter(r => !r.off), K = G.flatMap(gr => [[gr.short + ' วันนี้', `${sm(list, gr.d)} เครื่อง`], ['คนที่ขาย ' + gr.short + ' วันนี้', `${work.filter(r => gr.d(r) > 0).length} / ${work.length}`]]);
-  const kw = (W - 2 * P - (K.length - 1) * 14) / K.length;
-  K.forEach(([t, v], j) => { const kx = P + j * (kw + 14); x.fillStyle = C.soft; x.beginPath(); x.roundRect ? x.roundRect(kx, y, kw, 84, 12) : x.rect(kx, y, kw, 84); x.fill();
-    x.fillStyle = C.mu; x.font = `600 17px ${FFX}`; let tt = t; while (x.measureText(tt).width > kw - 30 && tt.length > 2) tt = tt.slice(0, -2) + '…'; x.fillText(tt, kx + 16, y + 30); x.fillStyle = C.fg; x.font = `700 30px ${FFX}`; x.fillText(v, kx + 16, y + 70); });
-  y += 96 + 12;
-  const xs = []; let cx = P; for (const c of cols) { xs.push(cx); cx += c[1]; }
-  const cellX = (j, al) => al === 'r' ? xs[j] + cols[j][1] - 12 : xs[j] + 12;
-  x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); x.fillStyle = C.mu; x.font = `600 16px ${FFX}`;
-  cols.forEach((c, j) => { x.textAlign = c[2] === 'r' ? 'right' : 'left'; x.fillText(c[0], cellX(j, c[2]), y + 28); }); y += rh;
-  const drawRow = (name, v, tot) => { if (tot) { x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); }
-    x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + rh); x.lineTo(cx, y + rh); x.stroke();
-    [name, ...v].forEach((val, j) => { const c = cols[j]; x.textAlign = c[2] === 'r' ? 'right' : 'left'; const isNs = nsCol.has(j), bad = isNs && val > 0;
-      x.fillStyle = bad ? C.bad : isNs ? C.ok : C.fg; x.font = `${tot || dCol.has(j) || bad ? 700 : j === 0 ? 500 : 400} 19px ${FFX}`;
-      let t = isNs ? (val ? val + ' คน' : '✓ ครบ') : String(val); while (x.measureText(t).width > c[1] - 20 && t.length > 2) t = t.slice(0, -2) + '…'; x.fillText(t, cellX(j, c[2]), y + 28); });
-    y += rh; };
-  for (const s of rowsS) drawRow(short(s.name), vals(g(s)), 0);
-  drawRow('รวม Lower North', vals(list), 1); x.textAlign = 'left';
-  for (const { gr, b, lines } of blocks) {
-    y += 50; x.fillStyle = b.length ? C.bad : C.ok; x.font = `700 23px ${FFX}`; x.fillText(`⛔ ยังไม่ขาย ${gr.name} วันนี้ · ${list.filter(r => !gr.d(r) && !r.off).length} คน`, P, y);
-    x.fillStyle = C.mu; x.font = `500 19px ${FFX}`; for (const l of lines) { y += 28; x.fillText(l, P + 22, y); }
-    if (!b.length) { y += 34; x.fillStyle = C.ok; x.font = `600 19px ${FFX}`; x.fillText('✓ ทุกคนมียอดขายวันนี้แล้ว', P + 22, y); }
-    for (const [hd, ls] of b) { y += 32; x.fillStyle = C.fg; x.font = `700 19px ${FFX}`; x.fillText(hd, P + 22, y); x.font = `400 19px ${FFX}`; for (const l of ls) { y += 28; x.fillText(l, P + 46, y); } y += 6; }
-  }
-  if (bO.length) { y += 50; x.fillStyle = C.mu; x.font = `700 23px ${FFX}`; x.fillText(`🏖️ หยุด / ลา วันนี้ · ${list.filter(r => r.off).length} คน (ไม่นับใน No Sale)`, P, y);
-    for (const [hd, ls] of bO) { y += 32; x.fillStyle = C.fg; x.font = `700 19px ${FFX}`; x.fillText(hd, P + 22, y); x.fillStyle = C.mu; x.font = `400 19px ${FFX}`; for (const l of ls) { y += 28; x.fillText(l, P + 46, y); } y += 6; } }
-  x.fillStyle = C.mu; x.font = `400 15px ${FFX}`; x.fillText(`Lower North Sale Monitoring · ยอดจากไฟล์ TSM${rd === 'ทั้งวัน' ? '' : ' ถึง ' + rd + ' น.'} · สร้าง ${T.iso} ${T.hm} น.`, P, H - 18);
+  y += 20;
+  const section = (tag, col, sub) => { y += 22; x.font = `700 20px ${FFX}`; const tw = x.measureText(tag).width + 28; x.fillStyle = col; x.beginPath(); x.roundRect ? x.roundRect(P, y, tw, 34, 7) : x.rect(P, y, tw, 34); x.fill();
+    x.fillStyle = '#fff'; x.fillText(tag, P + 14, y + 25); x.fillStyle = C.fg; x.font = `700 21px ${FFX}`; x.fillText(sub, P + tw + 14, y + 26);
+    x.strokeStyle = C.line; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y + 40); x.lineTo(W - P, y + 40); x.stroke(); y += secH - 10; };
+  const cards = K => { const kw = (W - 2 * P - (K.length - 1) * 14) / K.length;
+    K.forEach(([t, v], j) => { const kx = P + j * (kw + 14); x.fillStyle = C.soft; x.beginPath(); x.roundRect ? x.roundRect(kx, y, kw, 84, 12) : x.rect(kx, y, kw, 84); x.fill();
+      x.fillStyle = C.mu; x.font = `600 17px ${FFX}`; let tt = t; while (x.measureText(tt).width > kw - 30 && tt.length > 2) tt = tt.slice(0, -2) + '…'; x.fillText(tt, kx + 16, y + 30);
+      x.fillStyle = C.fg; x.font = `700 28px ${FFX}`; x.fillText(v, kx + 16, y + 70); });
+    y += cardH + 12; };
+  const table = (cols, vals) => {
+    const xs = []; let cx = P; for (const c of cols) { xs.push(cx); cx += c[1]; }
+    const cellX = (j, al) => al === 'l' ? xs[j] + 12 : xs[j] + cols[j][1] - 12;
+    x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); x.fillStyle = C.mu; x.font = `600 16px ${FFX}`;
+    cols.forEach((c, j) => { x.textAlign = c[2] === 'l' ? 'left' : 'right'; x.fillText(c[0], cellX(j, c[2]), y + 28); }); y += rh;
+    const row = (name, v, tot) => { if (tot) { x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); }
+      x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + rh); x.lineTo(cx, y + rh); x.stroke();
+      [name, ...v].forEach((val, j) => { const c = cols[j], ns = c[2] === 'ns', bad = ns && val > 0; x.textAlign = c[2] === 'l' ? 'left' : 'right';
+        x.fillStyle = bad ? C.bad : ns ? C.ok : C.fg; x.font = `${tot || c[2] === 'b' || bad ? 700 : j === 0 ? 500 : 400} 19px ${FFX}`;
+        let t = ns ? (val ? val + ' คน' : '✓ ครบ') : String(val); while (x.measureText(t).width > c[1] - 20 && t.length > 2) t = t.slice(0, -2) + '…'; x.fillText(t, cellX(j, c[2]), y + 28); });
+      y += rh; };
+    for (const s of rowsS) row(short(s.name), vals(g(s)), 0);
+    row('รวม Lower North', vals(list), 1); x.textAlign = 'left'; };
+  section('TODAY', C.acc, `${DOW[kDate(k).getUTCDay()]} ${kLab(k)}${rd === 'ทั้งวัน' ? '' : ' · รอบ ' + rd + ' น.'}`); cards(KD); table(colsD, valsD);
+  const k1 = k - kDay(k) + 1;
+  section('ยอดสะสมถึงปัจจุบัน', C.mtd, `${kLab(k1)} – ${kLab(k)} (${k - k1 + 1} วัน)`); cards(KM); table(colsM, valsM);
+  y += 30; x.fillStyle = C.mu; x.font = `400 16px ${FFX}`;
+  x.fillText(`No Sale วันนี้ = คนที่ทำงานวันนี้ (ไม่นับคนหยุด/ลา) แต่ยังไม่มียอด · No Sale MTD = คนที่ยังไม่มียอดเลยตั้งแต่ต้นเดือน`, P, y);
+  x.font = `400 15px ${FFX}`; x.fillText(`Lower North Sale Monitoring · ยอดจากไฟล์ TSM${rd === 'ทั้งวัน' ? '' : ' ถึง ' + rd + ' น.'} · สร้าง ${T.iso} ${T.hm} น. · รายชื่อดูได้ในหน้าเว็บ (กดชื่อสาขา)`, P, H - 18);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')), iso = kDate(k).toISOString().slice(0, 10), mk = { '': '', f: '_TECNO', e: '_Entry' }[S.tsM || ''] ?? '_' + tsModelLab().replace(/[^0-9A-Za-z]+/g, '');
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `LN_Tracking_${iso}_${rd === 'ทั้งวัน' ? 'day' : rd.replace(':', '')}${mk}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   return cv;
