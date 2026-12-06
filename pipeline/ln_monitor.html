@@ -1485,10 +1485,12 @@ async function warPng(key) {
     ks = M.days.concat(M.today ? [M.today] : []).map(d => kOf(iso(d))); unitTxt = post ? 'เลขหมาย' : 'Register';
   }
   const L = lnSold(key, ks);
+  // iPhone (Nami 6 Dec 2026): the "sold" list = today's sales; the "not sold" list = no sale at all since the battle started
+  const kT = key === 'iphone' && ks.length ? (ks.includes(kOf(T.iso)) ? kOf(T.iso) : ks[ks.length - 1]) : null, LS = kT ? lnSold(key, [kT]) : L;
   // layout
   const P = 40, W = Math.max(1080, P * 2 + cols.reduce((a, c) => a + c[1], 0)), rh = 40, S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
   const wrap = (txt, w, font) => { x.font = font; const out = []; let cur = ''; for (const part of txt.split(/(\s·\s|,\s)/)) { if (x.measureText(cur + part).width > w && cur) { out.push(cur); cur = part.replace(/^(\s·\s|,\s)/, ''); } else cur += part; } if (cur) out.push(cur); return out; };
-  const soldTxt = L.sold.map(o => `${o.name} ${fmt(o.q)}${key === 'post' && o.n ? ' (' + big(o.n) + ' ฿)' : ''}`).join(' · ') || '—';
+  const soldTxt = LS.sold.map(o => `${o.name} ${fmt(o.q)}${key === 'post' && o.n ? ' (' + big(o.n) + ' ฿)' : ''}`).join(' · ') || (kT ? 'วันนี้ยังไม่มีสาขาขาย' : '—');
   const sL = wrap(soldTxt, W - 2 * P - 20, `500 21px ${FFX}`), nL = wrap(L.none.join(' · ') || 'ทุกสาขาขายแล้ว', W - 2 * P - 20, `500 21px ${FFX}`);
   const fL = foot ? wrap(foot, W - 2 * P, `400 19px ${FFX}`) : [];
   const H = P + 50 + 34 + 16 + rh * (rows.length + 1) + 24 + fL.length * 28 + 50 + 34 + sL.length * 32 + 16 + 34 + nL.length * 32 + 30 + P;
@@ -1518,9 +1520,9 @@ async function warPng(key) {
   y += 24; x.fillStyle = C.mu; x.font = `400 19px ${FFX}`; for (const l of fL) { x.fillText(l, P, y); y += 28; }
   // Lower North shops
   y += 14; x.fillStyle = C.fg; x.font = `700 24px ${FFX}`; x.fillText(`Lower North · ${key === 'iphone' ? 'iPhone' : key === 'post' ? 'Postpay' : 'True Online'} ในช่วง Battle (${SHOPS.length} สาขา)`, P, y);
-  y += 36; x.fillStyle = C.ok; x.font = `700 21px ${FFX}`; x.fillText(`✓ ขายแล้ว ${L.sold.length} สาขา (${unitTxt})`, P, y);
+  y += 36; x.fillStyle = C.ok; x.font = `700 21px ${FFX}`; x.fillText(kT ? `✓ ขายวันนี้ (${kLab(kT)}) ${LS.sold.length} สาขา (${unitTxt})` : `✓ ขายแล้ว ${L.sold.length} สาขา (${unitTxt})`, P, y);
   y += 32; x.fillStyle = C.fg; x.font = `500 21px ${FFX}`; for (const l of sL) { x.fillText(l, P + 20, y); y += 32; }
-  y += 8; x.fillStyle = C.bad; x.font = `700 21px ${FFX}`; x.fillText(`✕ ยังไม่ขาย ${L.none.length} สาขา`, P, y);
+  y += 8; x.fillStyle = C.bad; x.font = `700 21px ${FFX}`; x.fillText(kT ? `✕ ยังไม่ขายเลยตั้งแต่เริ่ม Battle (${kLab(ks[0])} – ${kLab(kT)}) ${L.none.length} สาขา` : `✕ ยังไม่ขาย ${L.none.length} สาขา`, P, y);
   y += 32; x.fillStyle = C.fg; x.font = `500 21px ${FFX}`; for (const l of nL) { x.fillText(l, P + 20, y); y += 32; }
   x.fillStyle = C.mu; x.font = `400 15px ${FFX}`; x.fillText(`Lower North Sale Monitoring · ${T.iso} ${T.hm} น.`, P, H - 18);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png')), name = `LN_WarRoom_${key}_${T.iso}.png`;
