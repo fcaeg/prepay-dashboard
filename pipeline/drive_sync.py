@@ -14,6 +14,7 @@ Files are recognised by name (zip, csv or xlsx; zips are unpacked):
   Master Prepaid*                      -> matcode master
   Summary_877X* / *877X*.xlsx          -> Lower North Sale Monitoring: 8779 target split per product (ln.merge_split)
   *War Room*.xlsx (or a Google Sheet)  -> Lower North Sale Monitoring: War Room tab (ln.merge_warroom)
+  *ตารางงาน*.xlsx (or a Google Sheet)   -> Lower North staff schedule / days off (dayoff.merge_file; newest wins over the schedule Google Sheet)
   *VIVO*Target*                        -> Vivo Dashboard targets
   *VIVO*Sale*                          -> Vivo Dashboard central-system sales (used up to its DATA_ASOF_DATE)
   *PC Brand* / *PC*vivo*              -> Vivo Dashboard PC per shop (PC Brand Update, or Update PC vivo with a "PC Active" column)
@@ -87,6 +88,7 @@ def kind(name):
     if n.startswith('daily_sales'): return 'sales'
     if '877x' in n and n.endswith('.xlsx'): return 'lnsplit'
     if re.search(r'war[ _-]?room', n) and n.endswith(('.xlsx', '.csv')): return 'lnwar'
+    if 'ตารางงาน' in n and (n.endswith(('.xlsx', '.xlsm', '.zip')) or not re.search(r'\.[a-z0-9]{2,4}$', n)): return 'lnsched'  # no extension = Google Sheet (exported as .xlsx)
     if re.match(r'^20\d{4}_target (by brand|gia by category)', n): return 'mixtarget'
     if n.startswith('mongkol'): return 'mongkol'
     if 'all product' in n and 'raw' in n: return 'allprod'
@@ -163,7 +165,7 @@ def main():
                 elif kx == 'mixtarget': args += ['--mix-target', x]
                 elif kx == 'mongkol': args += ['--mongkol', x]
             continue
-        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp]}[k]
+        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'lnsched': ['--ln-schedule', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp]}[k]
     # update.py takes several --sales / --target values as one list each
     merged, lists = [], {'--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': [], '--xtarget': []}
     for i in range(0, len(args), 2):
