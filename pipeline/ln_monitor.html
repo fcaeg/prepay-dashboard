@@ -362,8 +362,14 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <!-- ===== Tracking Staff (Nami 5 Dec 2026): first section = Tracking เครื่องโหล (HQ December campaign) ===== -->
   <div id="pTs" hidden>
     <p class="sub" id="tsSub" style="margin-top:-4px"></p>
+    <section class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 id="tsDayH" style="margin:0">ยอดขายวันนี้</h2>
+        <button id="tsPng" class="linebtn" style="background:var(--accent);margin-left:auto">🖼️ ดาวน์โหลดรูปรอบนี้</button></div>
+      <p class="sub" id="tsDaySub"></p>
+      <div id="tsDayK"></div>
+      <div class="tblwrap" style="margin-top:8px"><table id="tsDayT"></table></div>
+      <div class="fcgrid" style="margin-top:12px"><div id="tsNsF"></div><div id="tsNsE"></div></div></section>
     <div class="kgrid" id="tsK"></div>
-    <section class="card"><h2>Tracking เครื่องโหล</h2>
+    <section class="card"><h2>Tracking เครื่องโหล · สะสมเดือนนี้</h2>
       <p class="sub" id="tsNote"></p>
       <div class="tools"><div class="seg" id="fTsF"><button data-v="" class="on">ทุกคน</button><button data-v="f">ยังไม่ถึงเป้า TECNO</button><button data-v="e">ยังไม่ถึงเป้า Entry</button><button data-v="z">ยังไม่ได้ขายเลย</button></div>
         <input type="search" id="tsQ" placeholder="ค้นหาชื่อ / รหัสพนักงาน / สาขา"></div>
@@ -1670,13 +1676,14 @@ const tsIdx = l => { const k = tsKey(l); if (TS_FOCUS.re.test(k)) return -1; for
 function tsTab() {
   const m = kMonth(S.k), k1 = S.k - kDay(S.k) + 1, k2 = Math.min(S.k, LAST), shops = selShops(), codes = new Set(shops.map(s => s.c));
   const dummy = e => /^dummy/i.test(DATA.names[e] || '');
-  const st = new Map(), row = (e, s) => { if (!st.has(e)) st.set(e, { e, s, f: 0, m: Array(TS_ENTRY.length).fill(0) }); return st.get(e); };
+  const st = new Map(), row = (e, s) => { if (!st.has(e)) st.set(e, { e, s, f: 0, m: Array(TS_ENTRY.length).fill(0), tf: 0, te: 0, tm: Array(TS_ENTRY.length).fill(0) }); return st.get(e); };
   for (const [e, o] of Object.entries(MP)) if (o[2] && codes.has(o[0]) && !mpHidden(e) && !dummy(e)) row(e, o[0]);
   for (const r of DATA.tl) {
     if (r[2] !== 'D' || r[0] < k1 || r[0] > k2 || !codes.has(r[3])) continue;
     const j = tsIdx(r[5]); if (j == null) continue;
     const x = row(r[4], MP[r[4]] && MP[r[4]][2] && codes.has(MP[r[4]][0]) ? MP[r[4]][0] : r[3]);
     if (j < 0) x.f += r[6]; else x.m[j] += r[6];
+    if (r[0] === k2) { if (j < 0) x.tf += r[6]; else { x.te += r[6]; x.tm[j] += r[6]; } }   // today (the selected / latest day)
   }
   // stock of each model per shop (latest stock file): -1 = focus
   const stk = new Map(); for (const r of ((DATA.stk || {}).items || [])) { if (r[1] !== 'D') continue; const j = tsIdx(r[15] || r[3]); if (j == null) continue;
@@ -1684,6 +1691,7 @@ function tsTab() {
   const hasStk = DATA.stk && (DATA.stk.items || []).length, stOf = (c, j) => stk.get(c + '|' + j) || 0;
   const list = [...st.values()].filter(x => !dummy(x.e) && !mpHidden(x.e)).map(x => Object.assign(x, { en: x.m.reduce((a, b) => a + b, 0), cov: x.m.filter(v => v > 0).length }));
   const N = list.length, F = list.reduce((a, x) => a + x.f, 0), E = list.reduce((a, x) => a + x.en, 0);
+  TSD = { list, shops: SHOPS.filter(s => codes.has(s.c)), k: k2, N }; tsToday();
   const okF = list.filter(x => x.f >= TS_FOCUS.t).length, okE = list.filter(x => x.en >= TS_ET).length, zero = list.filter(x => !x.f && !x.en).length;
   const D = dim(m), dd = Math.max(0, k2 - k1 + 1), rr = v => dd ? v / dd * D : null;
   const cls = r => r == null ? '' : r >= 1 ? 'up' : 'down';
@@ -1725,6 +1733,88 @@ function tsTab() {
 }
 $('fTsF').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; S.tsF = b.dataset.v; $('fTsF').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); tsTab(); });
 $('tsQ').addEventListener('input', () => { if (S.tab === 'tst') tsTab(); });
+// ---------- Tracking เครื่องโหล · วันนี้ (Nami 6 Dec 2026): intraday follow-up of the selected day (latest day by default) + an image per round
+// "รอบ" = time of the latest sale data on the page (TSM files land through the day). No Sale วันนี้ = 0 units of that group today (staff on a day off are listed too: the roster has no schedule).
+let TSD = null;
+function tsRound() { const [d, t] = (DATA.asof || '').split(' '); const [y, m, dd] = (d || '').split('-').map(Number); return TSD && dateK(y, m, dd) === TSD.k ? (t || '').slice(0, 5) : 'ทั้งวัน'; }
+function tsToday() {
+  if (!TSD) return;
+  const { list, shops, k, N } = TSD, rd = tsRound();
+  const TF = list.reduce((a, x) => a + x.tf, 0), TE = list.reduce((a, x) => a + x.te, 0), sF = list.filter(x => x.tf > 0).length, sE = list.filter(x => x.te > 0).length;
+  $('tsDayH').textContent = `ยอดขายวันนี้ · ${DOW[kDate(k).getUTCDay()]} ${kLab(k)}${rd === 'ทั้งวัน' ? '' : ' · รอบ ' + rd + ' น.'}`;
+  $('tsDaySub').textContent = `ยอดขาย (เครื่อง) ของวันที่ ${kLab(k)} จากไฟล์ TSM ที่เข้ามาระหว่างวัน${rd === 'ทั้งวัน' ? '' : ' (ข้อมูลถึง ' + rd + ' น.)'} · No Sale วันนี้ = ยังไม่มียอดรุ่นกลุ่มนั้นในวันนี้ (รายชื่อตาม HR ไม่ได้ตัดคนที่หยุด) · ตัวเลขในวงเล็บ = ยอดสะสมเดือนนี้ / เป้ารายคน · กดปุ่มเพื่อดาวน์โหลดรูปส่งในกลุ่มแต่ละรอบ`;
+  const mt = TS_ENTRY.map((_, j) => list.reduce((a, x) => a + x.tm[j], 0));
+  const chip = (t, v) => `<span class="chip${v ? '' : ' z'}">${esc(t)} <b>${fmt(v)}</b></span>`;
+  $('tsDayK').innerHTML = `<div class="fcn" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div><small>🎯 TECNO POP 20C วันนี้</small><b>${fmt(TF)}</b> เครื่อง</div><div><small>คนที่ขาย TECNO วันนี้</small><b>${sF}</b> / ${N} คน</div>
+      <div><small>📱 Entry Model วันนี้</small><b>${fmt(TE)}</b> เครื่อง</div><div><small>คนที่ขาย Entry วันนี้</small><b>${sE}</b> / ${N} คน</div></div>
+    <div class="chips">${TS_ENTRY.map((x, j) => chip(x[0], mt[j])).join('')}</div>`;
+  let h = `<thead><tr class="grp"><th></th><th class="sep"></th><th colspan="3" class="sep">TECNO POP 20C</th><th colspan="3" class="sep">Entry Model 9 รุ่น</th></tr>
+    <tr><th class="l">สาขา</th><th class="sep">คน</th><th class="sep">วันนี้</th><th>No Sale วันนี้</th><th>สะสม / เป้า</th><th class="sep">วันนี้</th><th>No Sale วันนี้</th><th>สะสม / เป้า</th></tr></thead><tbody>`;
+  const line = (nm, g, cls) => { const f = g.reduce((a, x) => a + x.tf, 0), e = g.reduce((a, x) => a + x.te, 0), nf = g.filter(x => !x.tf).length, ne = g.filter(x => !x.te).length;
+    const mf = g.reduce((a, x) => a + x.f, 0), me = g.reduce((a, x) => a + x.en, 0);
+    return `<tr class="${cls}"><td>${nm}</td><td class="sep">${g.length}</td><td class="sep"><b>${fmt(f)}</b></td><td class="${nf ? 'down' : 'up'}">${nf ? nf + ' คน' : '✓ ครบ'}</td><td>${fmt(mf)} / ${fmt(g.length * TS_FOCUS.t)}</td>
+      <td class="sep"><b>${fmt(e)}</b></td><td class="${ne ? 'down' : 'up'}">${ne ? ne + ' คน' : '✓ ครบ'}</td><td>${fmt(me)} / ${fmt(g.length * TS_ET)}</td></tr>`; };
+  for (const s of shops) { const g = list.filter(x => x.s === s.c); if (g.length) h += line(`<span class="nm">${esc(short(s.name))}</span>`, g, ''); }
+  h += line('รวม Lower North', list, 'tot') + '</tbody>';
+  $('tsDayT').innerHTML = h;
+  const ns = (key, mk, t) => { let o = ''; for (const s of shops) { const g = list.filter(x => x.s === s.c && !x[key]); if (!g.length) continue;
+      o += `<div style="margin-top:6px"><b>${esc(short(s.name))}</b> <span style="color:var(--muted)">(${g.length} คน)</span><div class="chips" style="margin-top:2px">${g.map(x => `<span class="chip z">${esc(DATA.names[x.e] || x.e)} (${fmt(x[mk])}/${t})</span>`).join('')}</div></div>`; }
+    return o || '<div class="sub" style="color:var(--ok)">✓ ทุกคนมียอดขายวันนี้แล้ว</div>'; };
+  $('tsNsF').innerHTML = `<div class="h3">⛔ ยังไม่ขาย TECNO POP 20C วันนี้ · ${list.filter(x => !x.tf).length} คน</div><div class="sub" style="margin:2px 0 0">รุ่น: ${esc(TS_FOCUS.n)} · เป้า ${TS_FOCUS.t} เครื่อง/คน/เดือน</div>${ns('tf', 'f', TS_FOCUS.t)}`;
+  $('tsNsE').innerHTML = `<div class="h3">⛔ ยังไม่ขาย Entry Model วันนี้ · ${list.filter(x => !x.te).length} คน</div><div class="sub" style="margin:2px 0 0">รุ่น (รุ่นไหนก็ได้): ${TS_ENTRY.map(x => esc(x[0])).join(' · ')} · เป้า ${TS_ET} เครื่อง/คน/เดือน</div>${ns('te', 'en', TS_ET)}`;
+}
+// image of this round (light theme): today's sales by shop + No Sale names for TECNO POP and Entry Model, with the model names
+async function tsPng() {
+  try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 20px "Noto Sans Thai"`, 'ทดสอบ'))); await document.fonts.ready; } catch (e) {}
+  const { list, shops, k, N } = TSD, rd = tsRound(), T = bkk();
+  const FFX = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif', C = { bg: '#ffffff', fg: '#1f1e1c', mu: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', ok: '#23864f', okS: '#e3f3ea', bad: '#c53b32', badS: '#fbe6e4', acc: '#2a78d6' };
+  const P = 44, S2 = 2, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const wrap = (parts, w, font) => { x.font = font; const out = []; let cur = ''; for (const t of parts) { const nx = cur ? cur + ' · ' + t : t; if (x.measureText(nx).width > w && cur) { out.push(cur); cur = t; } else cur = nx; } if (cur) out.push(cur); return out; };
+  const g = s => list.filter(x => x.s === s.c), rowsS = shops.filter(s => g(s).length);
+  const sm = (arr, f) => arr.reduce((a, r) => a + f(r), 0);
+  const cols = [['สาขา', 320, 'l'], ['คน', 60, 'r'], ['TECNO วันนี้', 130, 'r'], ['No Sale TECNO', 150, 'r'], ['TECNO สะสม/เป้า', 160, 'r'], ['Entry วันนี้', 120, 'r'], ['No Sale Entry', 140, 'r'], ['Entry สะสม/เป้า', 160, 'r']], W = P * 2 + cols.reduce((a, c) => a + c[1], 0);
+  const vals = a => [a.length, sm(a, r => r.tf), a.filter(r => !r.tf).length, `${sm(a, r => r.f)} / ${a.length * TS_FOCUS.t}`, sm(a, r => r.te), a.filter(r => !r.te).length, `${sm(a, r => r.en)} / ${a.length * TS_ET}`];
+  const block = (key, mk, t) => rowsS.map(s => { const z = g(s).filter(r => !r[key]); return z.length ? [`${short(s.name)} (${z.length} คน)`, wrap(z.map(r => `${DATA.names[r.e] || r.e} (${r[mk]}/${t})`), W - 2 * P - 60, `400 19px ${FFX}`)] : null; }).filter(Boolean);
+  const bF = block('tf', 'f', TS_FOCUS.t), bE = block('te', 'en', TS_ET), modL = wrap(TS_ENTRY.map(r => r[0]), W - 2 * P - 30, `500 19px ${FFX}`);
+  const bh = b => b.length ? b.reduce((a, r) => a + 32 + r[1].length * 28 + 6, 0) : 34, rh = 42;
+  const H = P + 30 + 32 + 26 + 96 + 24 + rh * (rowsS.length + 2) + 50 + 30 + 28 + bh(bF) + 50 + 30 + modL.length * 28 + bh(bE) + 40 + P;
+  cv.width = W * S2; cv.height = H * S2; x.scale(S2, S2); x.textBaseline = 'alphabetic';
+  x.fillStyle = C.bg; x.fillRect(0, 0, W, H); x.fillStyle = C.acc; x.fillRect(0, 0, W, 10);
+  let y = P + 28; x.fillStyle = C.fg; x.font = `700 32px ${FFX}`; x.fillText(`Tracking เครื่องโหล · ${DOW[kDate(k).getUTCDay()]} ${kLab(k)}${rd === 'ทั้งวัน' ? '' : ' · รอบ ' + rd + ' น.'}`, P, y);
+  y += 32; x.fillStyle = C.mu; x.font = `400 19px ${FFX}`; x.fillText(`Lower North${S.type ? ' · ' + S.type : ''}${S.shop ? ' · ' + short(shopName(S.shop)) : ''} · ${shops.length} สาขา · ${N} คน · TECNO POP 20C เป้า ${TS_FOCUS.t}/คน · Entry Model 9 รุ่น เป้า ${TS_ET}/คน (ต่อเดือน)`, P, y);
+  y += 26;
+  const K = [['TECNO POP 20C วันนี้', `${sm(list, r => r.tf)} เครื่อง`], ['คนที่ขาย TECNO วันนี้', `${list.filter(r => r.tf).length} / ${N}`], ['Entry Model วันนี้', `${sm(list, r => r.te)} เครื่อง`], ['คนที่ขาย Entry วันนี้', `${list.filter(r => r.te).length} / ${N}`]];
+  const kw = (W - 2 * P - 3 * 14) / 4;
+  K.forEach(([t, v], j) => { const kx = P + j * (kw + 14); x.fillStyle = C.soft; x.beginPath(); x.roundRect ? x.roundRect(kx, y, kw, 84, 12) : x.rect(kx, y, kw, 84); x.fill();
+    x.fillStyle = C.mu; x.font = `600 17px ${FFX}`; x.fillText(t, kx + 16, y + 30); x.fillStyle = C.fg; x.font = `700 30px ${FFX}`; x.fillText(v, kx + 16, y + 70); });
+  y += 96 + 12;
+  const xs = []; let cx = P; for (const c of cols) { xs.push(cx); cx += c[1]; }
+  const cellX = (j, al) => al === 'r' ? xs[j] + cols[j][1] - 12 : xs[j] + 12;
+  x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); x.fillStyle = C.mu; x.font = `600 16px ${FFX}`;
+  cols.forEach((c, j) => { x.textAlign = c[2] === 'r' ? 'right' : 'left'; x.fillText(c[0], cellX(j, c[2]), y + 28); }); y += rh;
+  const drawRow = (name, v, tot) => { if (tot) { x.fillStyle = C.soft; x.fillRect(P, y, cx - P, rh); }
+    x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(P, y + rh); x.lineTo(cx, y + rh); x.stroke();
+    [name, ...v].forEach((val, j) => { const c = cols[j]; x.textAlign = c[2] === 'r' ? 'right' : 'left'; const bad = (j === 3 || j === 6) && val > 0;
+      x.fillStyle = bad ? C.bad : (j === 3 || j === 6) ? C.ok : C.fg; x.font = `${tot || j === 2 || j === 5 || bad ? 700 : j === 0 ? 500 : 400} 19px ${FFX}`;
+      let t = (j === 3 || j === 6) ? (val ? val + ' คน' : '✓ ครบ') : String(val); while (x.measureText(t).width > c[1] - 20 && t.length > 2) t = t.slice(0, -2) + '…'; x.fillText(t, cellX(j, c[2]), y + 28); });
+    y += rh; };
+  for (const s of rowsS) drawRow(short(s.name), vals(g(s)), 0);
+  drawRow('รวม Lower North', vals(list), 1); x.textAlign = 'left';
+  const sect = (title, sub, lines, b) => {
+    y += 50; x.fillStyle = b.length ? C.bad : C.ok; x.font = `700 23px ${FFX}`; x.fillText(title, P, y);
+    x.fillStyle = C.mu; x.font = `500 19px ${FFX}`; for (const l of lines) { y += 28; x.fillText(l, P + 22, y); }
+    if (!b.length) { y += 34; x.fillStyle = C.ok; x.font = `600 19px ${FFX}`; x.fillText('✓ ทุกคนมียอดขายวันนี้แล้ว', P + 22, y); }
+    for (const [hd, ls] of b) { y += 32; x.fillStyle = C.fg; x.font = `700 19px ${FFX}`; x.fillText(hd, P + 22, y); x.font = `400 19px ${FFX}`; for (const l of ls) { y += 28; x.fillText(l, P + 46, y); } y += 6; } };
+  sect(`⛔ ยังไม่ขาย TECNO POP 20C วันนี้ · ${list.filter(r => !r.tf).length} คน`, '', [`รุ่น: ${TS_FOCUS.n} · (ยอดสะสม/เป้า ${TS_FOCUS.t} เครื่อง)`], bF);
+  sect(`⛔ ยังไม่ขาย Entry Model วันนี้ · ${list.filter(r => !r.te).length} คน`, '', [`รุ่นไหนก็ได้ (ยอดสะสม/เป้า ${TS_ET} เครื่อง):`, ...modL], bE);
+  x.fillStyle = C.mu; x.font = `400 15px ${FFX}`; x.fillText(`Lower North Sale Monitoring · ยอดจากไฟล์ TSM${rd === 'ทั้งวัน' ? '' : ' ถึง ' + rd + ' น.'} · สร้าง ${T.iso} ${T.hm} น.`, P, H - 18);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), iso = kDate(k).toISOString().slice(0, 10);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `LN_Tracking_${iso}_${rd === 'ทั้งวัน' ? 'day' : rd.replace(':', '')}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return cv;
+}
+$('tsPng').addEventListener('click', async () => { const b = $('tsPng'), t = b.textContent; b.textContent = 'กำลังสร้างรูป…'; try { await tsPng(); } finally { b.textContent = t; } });
+
 
 // ---------- Main products tab (Nami 5 Dec 2026): pick one of the 5 main products (the products with a monthly shop target and an 8779 split:
 // Postpay, Device, GIA, True Online, Prepay). Area cards, shop table, daily sales and staff - all follow the filters at the top.
