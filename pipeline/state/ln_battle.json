@@ -730,8 +730,98 @@
 }
 },
 {
-"area": "BMA IV - South East",
+"area": "UPC - Central Northeast",
 "rank": 9,
+"tpd": 70199.0,
+"target": 561596.0,
+"actual": 317112.0,
+"ach": 0.565,
+"mv": [
+[
+10,
+0.7954,
+55837.0
+],
+[
+7,
+0.788,
+54798.0
+],
+[
+7,
+0.769,
+51306.0
+],
+[
+9,
+0.7422,
+46473.0
+],
+[
+9,
+0.7396,
+51177.0
+],
+[
+9,
+0.565,
+57521.0
+]
+],
+"rm": {
+"1": [
+97,
+165,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+55,
+"Lotus's Yasothon",
+15
+],
+"2": [
+95,
+157,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+44,
+"Robinson Mukdahan",
+14
+],
+"3": [
+82,
+110,
+"ลูกค้าเป็น BL True",
+31,
+"Robinson Mukdahan",
+12
+],
+"4": [
+77,
+67,
+"ลูกค้าเป็น BL True",
+14,
+"Central Ubonratchathani",
+12
+],
+"5": [
+85,
+128,
+"ลูกค้าเป็น BL True",
+27,
+"Robinson Mukdahan",
+14
+],
+"6": [
+99,
+58,
+"ลูกค้าเป็น BL True",
+12,
+"Robinson Mukdahan",
+17
+]
+}
+},
+{
+"area": "BMA IV - South East",
+"rank": 10,
 "tpd": 83277.0,
 "target": 666219.0,
 "actual": 375703.0,
@@ -763,7 +853,7 @@
 64902.0
 ],
 [
-9,
+10,
 0.564,
 57897.0
 ]
@@ -816,96 +906,6 @@
 8,
 "The Mall Bangkapi",
 20
-]
-}
-},
-{
-"area": "UPC - Central Northeast",
-"rank": 10,
-"tpd": 70199.0,
-"target": 561596.0,
-"actual": 316014.0,
-"ach": 0.563,
-"mv": [
-[
-10,
-0.7954,
-55837.0
-],
-[
-7,
-0.788,
-54798.0
-],
-[
-7,
-0.769,
-51306.0
-],
-[
-9,
-0.7422,
-46473.0
-],
-[
-9,
-0.7396,
-51177.0
-],
-[
-10,
-0.563,
-56423.0
-]
-],
-"rm": {
-"1": [
-97,
-165,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-55,
-"Lotus's Yasothon",
-15
-],
-"2": [
-95,
-157,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-44,
-"Robinson Mukdahan",
-14
-],
-"3": [
-82,
-110,
-"ลูกค้าเป็น BL True",
-31,
-"Robinson Mukdahan",
-12
-],
-"4": [
-77,
-67,
-"ลูกค้าเป็น BL True",
-14,
-"Central Ubonratchathani",
-12
-],
-"5": [
-85,
-128,
-"ลูกค้าเป็น BL True",
-27,
-"Robinson Mukdahan",
-14
-],
-"6": [
-97,
-58,
-"ลูกค้าเป็น BL True",
-12,
-"Robinson Mukdahan",
-17
 ]
 }
 },
@@ -1351,9 +1351,9 @@
 ],
 "6": [
 95,
-200,
+209,
 "ใช้เติมเงิน รู้สึกประหยัดกว่า",
-43,
+46,
 "Central World 4Fl.",
 24
 ]
@@ -1865,6 +1865,26 @@
 "UPC - West": 8,
 "BMA IV - South East": 9,
 "UPC - Central Northeast": 10,
+"BMA II - South West": 11,
+"UPC - Lower North": 12,
+"UPC - Upper Northeast": 13,
+"UPC - Upper North": 14,
+"BMA V - Central": 15
+}
+],
+[
+"21:31",
+{
+"BMA I - North West": 1,
+"UPC - Lower South": 2,
+"UPC - Upper South": 3,
+"UPC - Central": 4,
+"UPC - East": 5,
+"UPC - Lower Northeast": 6,
+"BMA III - North East": 7,
+"UPC - West": 8,
+"UPC - Central Northeast": 9,
+"BMA IV - South East": 10,
 "BMA II - South West": 11,
 "UPC - Lower North": 12,
 "UPC - Upper Northeast": 13,
@@ -3247,6 +3267,6 @@
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-06 21:01",
+"asof": "2026-12-06 21:31",
 "month": "2026-12"
 }
