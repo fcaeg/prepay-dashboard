@@ -143,6 +143,15 @@ def _lines(month, ww):
                                  'cat': s.DESCRIPTION.map(pre_cat), 'q': sign.astype(float), 'n': sign * _num(s.NET_AMOUNT)}))
     return pd.concat(out, ignore_index=True) if out else None
 
+def shop_types():
+    """shop -> Shop Type as on the Lower North page (ln.TYPE): Matching Shop / Dtac Hall / Coco; other True Shops (Non Matching, Lotus, Makro, SIS ...) = Non Matching"""
+    m = _load('shop_master.csv')
+    if m is None: return {}
+    def t(ch):
+        c = (ch or '').upper()
+        return 'Dtac Hall' if 'HALL' in c else 'Coco' if 'COCO' in c else 'Matching Shop' if c.endswith(' MATCHING') and 'NON' not in c else 'Non Matching'
+    return {r.SHOP_CODE: t(r.CHANNEL) for r in m.itertuples()}
+
 def build(month, page_shops):
     """-> {month, asof: {prod: last day}, roles: [[role, n Retail]], hc: {scope: {role: n}}, v: {prod: {dim: {scope: {role: {cat: [q, n]}}}}}}
     scope = LN (the page's shops) / UPC I / UPC / Retail / a page shop code; role '*' = every role"""
@@ -152,13 +161,15 @@ def build(month, page_shops):
     shop_area = m[m.area != ''].groupby('shop').area.agg(lambda a: a.value_counts().index[0]).to_dict()
     st = m[(m.sales_role == '1') & ~m.role.isin(HIDE) & (m.leave == '') & (m.shop != '') & ~m.area.str.contains('VDO|Retail Operation')].copy()
     st['role'] = st.role.str.replace(r'_OS$', '', regex=True)  # Nami 5 Dec 2026: outsource staff count in the same position (ITF_OS = ITF, RR_Sales_OS = RR_Sales)
+    ty = shop_types()
     def scopes(shop, area):
         s = []
         if shop in page: s += [shop, 'LN']
         if area in UPC1: s.append('UPC I')
         if area.startswith('UPC -'): s.append('UPC')
         if area and 'VDO' not in area: s.append('Retail')
-        return s
+        t = ty.get(shop)  # Nami 8 Dec 2026: a shop is compared with the same Shop Type -> scopes 'UPC I|Coco', 'Retail|Matching Shop' ...
+        return s + [f'{x}|{t}' for x in s if t and x in ('UPC I', 'UPC', 'Retail')]
     hc = {}
     for r in st.itertuples():
         for sc in scopes(r.shop, r.area):
