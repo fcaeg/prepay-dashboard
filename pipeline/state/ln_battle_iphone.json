@@ -1,25 +1,73 @@
 {
- "title": "Game Plan Battle iPhone",
+ "title": "Game Plan Battle iPhone · Dec Challenge",
  "start": "2026-12-05",
- "end": "2026-12-07",
+ "end": "2026-12-11",
  "ww_min": 650,
  "voucher": 100,
- "rule": "นับ iPhone ทุกรุ่น · เงื่อนไข 1) iPhone ทั้ง WW ต้องขายมากกว่า 650 เครื่อง/วัน 2) ถ้า WW ผ่าน Area ที่ขายเกินเป้ารับ Voucher 100 บาทต่อเครื่องที่เกินเป้า",
+ "rule": "นับ iPhone ทุกรุ่น · 5–7 ธ.ค.: iPhone ทั้ง WW ต้องขายมากกว่า 650 เครื่อง/วัน และถ้า WW ผ่าน Area ที่ขายเกินเป้ารับ Voucher 100 บาทต่อเครื่องที่เกินเป้า · 8–11 ธ.ค.: เป้าใหม่ต่อวันตามรูป iPhone Dec Challenge (WW 390 เครื่อง/วัน)",
  "targets": {
-  "BMA I (North West)": 88,
-  "BMA II (South West)": 61,
-  "BMA III (North East)": 74,
-  "BMA IV (South East)": 78,
-  "BMA V (Central)": 68,
-  "Central": 24,
-  "Central Northeast": 16,
-  "East": 51,
-  "Lower North": 12,
-  "Lower Northeast": 29,
-  "Lower South": 16,
-  "Upper North": 33,
-  "Upper Northeast": 29,
-  "Upper South": 39,
-  "West": 33
- }
+  "BMA I (North West)": 53,
+  "BMA II (South West)": 37,
+  "BMA III (North East)": 45,
+  "BMA IV (South East)": 46,
+  "BMA V (Central)": 41,
+  "Central": 14,
+  "Central Northeast": 9,
+  "East": 30,
+  "Lower North": 7,
+  "Lower Northeast": 17,
+  "Lower South": 10,
+  "Upper North": 20,
+  "Upper Northeast": 17,
+  "Upper South": 24,
+  "West": 20
+ },
+ "phases": [
+  {
+   "from": "2026-12-05",
+   "to": "2026-12-07",
+   "targets": {
+    "BMA I (North West)": 88,
+    "BMA II (South West)": 61,
+    "BMA III (North East)": 74,
+    "BMA IV (South East)": 78,
+    "BMA V (Central)": 68,
+    "Central": 24,
+    "Central Northeast": 16,
+    "East": 51,
+    "Lower North": 12,
+    "Lower Northeast": 29,
+    "Lower South": 16,
+    "Upper North": 33,
+    "Upper Northeast": 29,
+    "Upper South": 39,
+    "West": 33
+   },
+   "ww_min": 650,
+   "voucher": 100
+  },
+  {
+   "from": "2026-12-08",
+   "to": "2026-12-11",
+   "targets": {
+    "BMA I (North West)": 53,
+    "BMA II (South West)": 37,
+    "BMA III (North East)": 45,
+    "BMA IV (South East)": 46,
+    "BMA V (Central)": 41,
+    "Central": 14,
+    "Central Northeast": 9,
+    "East": 30,
+    "Lower North": 7,
+    "Lower Northeast": 17,
+    "Lower South": 10,
+    "Upper North": 20,
+    "Upper Northeast": 17,
+    "Upper South": 24,
+    "West": 20
+   },
+   "ww_min": 390,
+   "voucher": 0
+  }
+ ]
 }
