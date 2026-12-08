@@ -714,7 +714,7 @@ function subBundle(ks, pk) {
 // FRM groups: shops each FRM looks after (Nami). Shops not on this page (Lotus's company shops) have no sales here and are listed as missing.
 const FRM = [
   { k: 'F1', t: 'FRM สิโรธร', shops: { '80101308': 'Robinson Kamphaengphet', '10055259': "Lotus's Kanuworaluk", '80101658': "Lotus's Lomsak", '10055277': "Lotus's Bueng Samphan" } },
-  { k: 'F2', t: 'FRM (คนที่ 2)', shops: { '80101656': "Lotus's Phitsanulok", '80100865': 'Taphan Hin', '10055264': "Lotus's Maesod Tak", '10055271': "Lotus's Tak", '80101665': 'สลกบาตร' } },
+  { k: 'F2', t: 'FRM พรสุดา', shops: { '80101656': "Lotus's Phitsanulok", '80100865': 'Taphan Hin', '10055264': "Lotus's Maesod Tak", '10055271': "Lotus's Tak", '80101665': 'สลกบาตร' } },
 ];
 const AN_GROUPS = [['all', 'ทั้งหมด'], ['Matching Shop', 'Matching'], ['Dtac Hall', 'Dtac Hall'], ['Non Matching', 'Non Matching'], ['Coco', 'Dtac Coco'], ...FRM.map(f => [f.k, f.t])];
 const AN_PRODS = PRODS.filter(p => !p.sub);
