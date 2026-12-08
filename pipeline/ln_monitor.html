@@ -488,7 +488,7 @@ const kLab = k => { const d = kDate(k); return `${d.getUTCDate()} ${TH[d.getUTCM
 const dim = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
 const mLab = m => { const [y, mo] = m.split('-').map(Number); return TH[mo - 1] + ' ' + String(y + 543).slice(2); };
 let LAST = (() => { const [d] = (DATA.asof || '').split(' '); const [y, m, dd] = d.split('-').map(Number); return dateK(y, m, dd); })();
-const TSM_LAST = LAST, FIRST = Math.min(...DATA.ds.map(r => r[2]));
+const TSM_LAST = LAST, FIRST = Math.min(...DATA.ds.map(r => r[2])), TLMIN = DATA.tl.reduce((a, r) => Math.min(a, r[0]), 1e9);
 const OFF = 40;   // array offset so k down to -39 fits
 
 // ---------- actuals: A[p][shop] = Float64Array pairs (q at 2i, n at 2i+1) indexed by k + OFF
@@ -2089,6 +2089,20 @@ function modList(b) {
   for (const m in DATA.ptg || {}) for (const c in DATA.ptg[m]) for (const k in (DATA.ptg[m][c].Dm || {})) if (k.startsWith(pre) && !g.has(k)) g.set(k, 0);
   return [...g.keys()].sort((a, c) => g.get(c) - g.get(a));
 }
+// tiny 4-point trend line (Nami 8 Dec 2026): last point = this week (dashed segment + hollow dot when it is a run rate)
+function spark4(v, rr, f = x => fmt(x, 0)) {
+  const W = 92, H = 26, pd = 4, ok = v.filter(x => x != null); if (ok.length < 2) return '<span style="color:var(--muted)">—</span>';
+  const mx = Math.max(...ok), mn = Math.min(0, ...ok), sx = j => pd + j * (W - 2 * pd) / 3, sy = x => H - pd - (mx > mn ? (x - mn) / (mx - mn) : .5) * (H - 2 * pd);
+  const pts = v.map((x, j) => x == null ? null : [sx(j), sy(x)]), last = pts[3], prev = pts[2];
+  const col = v[3] != null && v[2] != null ? (v[3] < v[2] ? 'var(--bad)' : 'var(--ok)') : 'var(--muted)';
+  let d = ''; for (let j = 0; j < 3; j++) if (pts[j] && pts[j + 1] && j < 2) d += `M${pts[j][0].toFixed(1)},${pts[j][1].toFixed(1)}L${pts[j + 1][0].toFixed(1)},${pts[j + 1][1].toFixed(1)}`;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle;overflow:visible"><path d="${d}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"/>`;
+  if (prev && last) s += `<path d="M${prev[0].toFixed(1)},${prev[1].toFixed(1)}L${last[0].toFixed(1)},${last[1].toFixed(1)}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round"${rr ? ' stroke-dasharray="3 3"' : ''}/>`;
+  pts.forEach((q, j) => { if (q && j < 3) s += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.5" fill="var(--muted)"/>`; });
+  if (last) s += `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${rr ? 'var(--panel)' : col}" stroke="${col}" stroke-width="2"/>`;
+  const nums = v.map(x => x == null ? '–' : f(x)).join(' · ');
+  return s + `</svg> <span style="font-size:11.5px;color:var(--muted);white-space:nowrap">${nums}</span>`;
+}
 function mpBrands() {
   const byModel = S.mp === 'D' && !!mpSel();
   const p = S.mp, show = !mpSel() || byModel; $('mpBxCard').hidden = !show; if (!show) return;
@@ -2099,13 +2113,19 @@ function mpBrands() {
   const open = S.mpBo instanceof Set ? S.mpBo : (S.mpBo = new Set());
   const cp = compDays(), cmpL = S.per === 'mtd' ? 'MoM' : S.per === 'wow' ? 'WoW' : S.per === 'today' ? 'WoW' : '';  // Nami 5 Dec 2026: %WoW on WOW, %MoM on MTD
   const gTxt = (a, c) => { if (!c) return a ? '<span class="up">ใหม่</span>' : '—'; const g = a / c - 1; return `<span class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '▲' : '▼'} ${pct(Math.abs(g))}</span>`; };
+  // WOW (Nami 8 Dec 2026): previous week's figure, the change (+/-) and a Last 4 Week trend line (3 weeks before + this week)
+  // so a big drop this week can be read against a rise in the weeks before. This week, if not finished, = RR (actual ÷ days with data × 7).
+  const wk = S.per === 'wow', m0 = monday(S.k), W4 = wk ? [3, 2, 1, 0].map(n => ({ ks: range(m0 - 7 * n, m0 - 7 * n + 6), w: isoWeek(m0 - 7 * n)[1] })) : null;
+  const trend = (src, cur) => { const lo = /^s[ms]:/.test(src.id) ? TLMIN : FIRST, v = W4.map((o, j) => j === 3 ? cur : o.ks[0] < lo ? null : groupStats(p, i, o.ks, src).a);
+    return { v, html: `<td class="sep" title="${W4.map((o, j) => `Week ${o.w}: ${v[j] == null ? 'ไม่มีข้อมูล' : vP(v[j], p)}${j === 3 && wowRR(ks) ? ' (RR)' : ''}`).join(' · ')}">${spark4(v, wowRR(ks), x => vP(x, p))}</td>` }; };
+  const dTxt = (a, c) => { const d = a - c; return Math.abs(d) < 1e-9 ? '<span style="color:var(--muted)">0</span>' : `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${vP(Math.abs(d), p)}</span>`; };
   const cells = src => { const st = groupStats(p, i, ks, src), rr = rrOf(p, i, src, rks), q = i ? groupStats(p, 0, ks, src).a : null, c = cp ? groupStats(p, i, cp.ks, src).a : null;
-    return { st, rr, html: `<td class="sep">${st.t == null ? '—' : vP(st.t, p)}</td><td>${vP(st.a, p)}</td>${i ? `<td>${fmt(q)}</td>` : ''}<td>${pill(st.ach)}</td><td>${gapTxt(st, p)}</td>${cp ? `<td title="${esc(cp.lab)}: ${vP(c, p)}">${gTxt(st.a, c)}</td>` : ''}<td class="sep">${rr.M == null ? '—' : vP(rr.M, p)}</td><td>${rr.rr == null ? '—' : vP(rr.rr, p)}</td><td>${pill(rr.r)}</td>` }; };
+    return { st, rr, html: `<td class="sep">${st.t == null ? '—' : vP(st.t, p)}</td><td>${vP(st.a, p)}</td>${i ? `<td>${fmt(q)}</td>` : ''}<td>${pill(st.ach)}</td><td>${gapTxt(st, p)}</td>${wk ? `<td class="sep">${vP(c, p)}</td><td>${dTxt(st.a, c)}</td>` : ''}${cp ? `<td title="${esc(cp.lab)}: ${vP(c, p)}">${gTxt(st.a, c)}</td>` : ''}${wk ? trend(src, st.a).html : ''}<td class="sep">${rr.M == null ? '—' : vP(rr.M, p)}</td><td>${rr.rr == null ? '—' : vP(rr.rr, p)}</td><td>${pill(rr.r)}</td>` }; };
   const srcOf = (cc, k) => byModel ? modSrc(cc, k) : mpSrc(cc, k), name = k => byModel ? k.split('|').slice(1).join('|') : subLab(k);
   const rows = (byModel ? modList(mpSel()) : subList()).map(k => ({ k, ...cells(srcOf(codes, k)) })).filter(r => r.st.a || (r.st.t || 0) > 0 || (r.rr.M || 0) > 0);
   const tot = cells(byModel ? mpSrc(codes) : shopSrc(codes)); let shr = 0; for (const r of rows) shr += r.st.a;
-  let h = `<thead><tr class="grp"><th></th><th colspan="${(i ? 5 : 4) + (cp ? 1 : 0)}" class="sep">${PERNAME[S.per]} · ${perLab()}</th><th colspan="3" class="sep">Run Rate เดือน ${mLab(m)}</th><th class="sep"></th></tr>
-    <tr><th class="l">${lab}</th><th class="sep">Target</th><th>Actual</th>${i ? `<th>${PR[p].uq}</th>` : ''}<th>%ACH</th><th>ขาด / เกิน</th>${cp ? `<th title="${esc(cp.lab)}">%${cmpL}</th>` : ''}<th class="sep">เป้าทั้งเดือน</th><th>RR Actual</th><th>RR %ACH</th><th class="sep">สัดส่วนยอด</th></tr></thead><tbody>`;
+  let h = `<thead><tr class="grp"><th></th><th colspan="${(i ? 5 : 4) + (cp && !wk ? 1 : 0)}" class="sep">${PERNAME[S.per]} · ${perLab()}</th>${wk ? `<th colspan="4" class="sep">เทียบ Week ${W4[2].w} · Trend 4 Week</th>` : ''}<th colspan="3" class="sep">Run Rate เดือน ${mLab(m)}</th><th class="sep"></th></tr>
+    <tr><th class="l">${lab}</th><th class="sep">Target</th><th>Actual</th>${i ? `<th>${PR[p].uq}</th>` : ''}<th>%ACH</th><th>ขาด / เกิน</th>${wk ? `<th class="sep">Week ${W4[2].w}</th><th>เพิ่ม / ลด</th>` : ''}${cp ? `<th title="${esc(cp.lab)}">%${cmpL}</th>` : ''}${wk ? `<th class="sep">Trend 4 Week <span style="font-weight:400">(W${W4[0].w}–W${W4[3].w})</span></th>` : ''}<th class="sep">เป้าทั้งเดือน</th><th>RR Actual</th><th>RR %ACH</th><th class="sep">สัดส่วนยอด</th></tr></thead><tbody>`;
   for (const r of rows) {
     const o = open.has(r.k);
     h += `<tr class="click${o ? ' sel' : ''}" data-k="${esc(r.k)}"><td><b>${o ? '▾' : '▸'} ${esc(name(r.k))}</b></td>${r.html}<td class="sep">${shr ? pct(r.st.a / shr) : '—'}</td></tr>`;
@@ -2115,7 +2135,7 @@ function mpBrands() {
   h += `<tr class="tot"><td>รวม ${byModel ? subLab(mpSel()) : PR[p].name}</td>${tot.html}<td class="sep"></td></tr></tbody>`;
   $('mpBx').innerHTML = h;
   $('mpBx').querySelectorAll('tr[data-k]').forEach(tr => tr.onclick = () => { const k = tr.dataset.k; open.has(k) ? open.delete(k) : open.add(k); mpBrands(); });
-  $('mpBxSub').textContent = `${unit(p)} · ${byModel ? 'เป้า = Target by Brand ของ HQ ระดับรุ่น (ชื่อรุ่นตาม Item Master) กระจายรายวันแบบเดียวกับเป้าสินค้า · ' : hasT ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ กระจายรายวันแบบเดียวกับเป้าสินค้า · ` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย · '}${cp ? `%${cmpL} = ${cp.lab}${S.per === 'wow' ? ' (สัปดาห์ที่ยังไม่ครบใช้ RR)' : ''} · ` : ''}คลิกแถวเพื่อดูรายสาขา · สัดส่วนยอด = ยอด ${lab} ÷ ยอดรวมทุก ${lab} (สาขา: ÷ ยอด ${lab} นั้นทั้งพื้นที่)`;
+  $('mpBxSub').textContent = `${unit(p)} · ${byModel ? 'เป้า = Target by Brand ของ HQ ระดับรุ่น (ชื่อรุ่นตาม Item Master) กระจายรายวันแบบเดียวกับเป้าสินค้า · ' : hasT ? `เป้า = ${p === 'D' ? 'Target by Brand' : 'Target GIA by Category'} ของ HQ กระจายรายวันแบบเดียวกับเป้าสินค้า · ` : 'ไม่มีเป้าแยกย่อย จึงแสดงเฉพาะยอดขาย · '}${cp ? `%${cmpL} = ${cp.lab}${S.per === 'wow' ? ' (สัปดาห์ที่ยังไม่ครบใช้ RR)' : ''} · ` : ''}${wk ? `เพิ่ม / ลด = Week นี้ − Week ${W4[2].w} · Trend 4 Week = ยอด Week ${W4[0].w}–${W4[3].w} (จุดสุดท้าย = Week นี้${wowRR(ks) ? ' แบบ RR เส้นประ' : ''}) ชี้เมาส์ดูตัวเลข · ` : ''}คลิกแถวเพื่อดูรายสาขา · สัดส่วนยอด = ยอด ${lab} ÷ ยอดรวมทุก ${lab} (สาขา: ÷ ยอด ${lab} นั้นทั้งพื้นที่)`;
 }
 // ---------- No Sale (Nami 5 Dec 2026): shops and staff with no sale (quantity) of the selected product / sub-selection in the period
 function nsModel() {
