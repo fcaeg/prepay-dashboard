@@ -145,6 +145,7 @@ td.hm { text-align: center; font-weight: 600; }
         <div class="tw"><table id="pStaff"></table></div>
         <p class="note" id="pStaffNote"></p>
       </div>
+      <div id="pSub"></div>
       <div class="sec"><h2>Alert Issue · สิ่งที่ต้องทำ</h2><div class="alerts" id="pAlerts"></div></div>
     </section>
 
@@ -154,7 +155,8 @@ td.hm { text-align: center; font-weight: 600; }
         <li>WoW = สัปดาห์ จันทร์–อาทิตย์ เทียบสัปดาห์ก่อนหน้าในจำนวนวันเท่ากัน · MoM = ตั้งแต่วันที่ 1 ถึงวันล่าสุดของเดือน เทียบเดือนก่อนในจำนวนวันเท่ากัน</li>
         <li>เป้า = เป้าเดือนของสาขา (หรือรายบุคคล) กระจายเป็นรายวัน แบบ 8779 (สัดส่วนสัปดาห์ 8/7/7/9 วัน ตามไฟล์ Summary_877X) หรือ Flat Rate (เท่ากันทุกวัน) แล้วรวมเฉพาะวันในช่วงที่เลือก</li>
         <li>PDT = ยอด ÷ จำนวนพนักงานขาย ÷ จำนวนวันในช่วง · พนักงานตาม Headcount HR (ไม่นับ RM, Assist Sale, Retention Master, FRM, Rescue) · Area = Lower North 11 สาขา · UPC I = Central NE, Lower North, Lower NE, Upper North, Upper NE · Retail = ทุกสาขา WW · UPC I และ Retail ใช้ยอด MTD ของเดือนล่าสุดเท่านั้น</li>
-        <li>เบอร์มงคล = Postpay ประเภท Sim Only (เบอร์สวย-เบอร์มงคล) และ Device Bundle = Postpay ประเภท Device Bundling จากฟอร์มบันทึกการขาย (มีตั้งแต่ 1 ธ.ค. 2026 ไม่มีเป้า) · True Online ไม่มียอดเงินในฟอร์ม จึงแสดงเป็นจำนวนเสมอ</li>
+        <li>เบอร์มงคล และ Device Bundle อยู่เป็น Section ใน Tab Postpay · เบอร์มงคล = Postpay ประเภท Sim Only (เบอร์สวย-เบอร์มงคล) และ Device Bundle = Postpay ประเภท Device Bundling จากฟอร์มบันทึกการขาย (มีตั้งแต่ 1 ธ.ค. 2026 ไม่มีเป้า) · True Online ไม่มียอดเงินในฟอร์ม จึงแสดงเป็นจำนวนเสมอ</li>
+        <li>Device Bundle %Contribute = จำนวน Postpay แบบ Device Bundling ÷ จำนวนเครื่อง (Device) ที่ขายได้จริงในช่วงเดียวกัน (นับเป็นจำนวนเสมอ) · ในสาขาและพนักงานใช้ข้อมูล Lower North (ฟอร์ม + TSM) · เทียบเขตอื่นใช้ไฟล์ Self Refresh Device ของ HQ ทั้งตัวตั้งและตัวหาร: เครื่องที่ CONVERSION เป็น Postpay New / Migrate / MNP / P2P = Bundle (ไม่นับ Postpay Existing) ตัดวันเดียวกันทุกเขต</li>
         <li>Alert: เป้าต่ำกว่า 70% · ยอดลดลง ≥ 25% เทียบช่วงก่อน · พนักงาน No Sale · PDT ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area · สินค้าขายดีที่ของหมดที่สาขา (ขายได้ ≥ 2 ชิ้นใน 28 วันล่าสุดแต่ Stock เป็น 0) · อัตราปิดการขาย Postpay ต่ำกว่า LN เกิน 10 จุด</li>
       </ul>
     </details>
@@ -209,8 +211,9 @@ const PRODS = [
 const PB = Object.fromEntries(PRODS.map(p => [p.k, p]));
 const TYPE_ORDER = ['Matching Shop', 'Dtac Hall', 'Non Matching', 'Coco'];
 const fmt = (v, d = 0) => v == null || !isFinite(v) ? '–' : Number(v).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
-const pct = (v, d = 1) => v == null || !isFinite(v) ? '–' : fmt(v * 100, d) + '%';
-const sgn = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + fmt(v * 100, d) + '%';
+const pct = v => v == null || !isFinite(v) ? '–' : fmt(v * 100, 2) + '%';  // Nami: every % with 2 decimals
+const sgn = v => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + fmt(v * 100, 2) + '%';
+const spt = v => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + fmt(v * 100, 2) + ' จุด';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const achCls = a => a == null ? 'mut' : a >= 1 ? 'ok' : a >= .7 ? 'warn' : 'bad';
 const chgCls = c => c == null ? 'mut' : c >= 0 ? 'ok' : c > -.25 ? 'warn' : 'bad';
@@ -333,7 +336,7 @@ function alerts(only) {
   const curMonth = S.mode === 'm' && kMonth(LAST) === S.per;
   const left = curMonth ? dim(S.per) - kDay(LAST) : 0;
   for (const P of PRODS) {
-    const p = P.k; if (only && only !== p) continue; if (!hasData(p, ks)) continue;
+    const p = P.k; if (only && only !== p && !(only === 'P' && P.sub)) continue; if (!hasData(p, ks)) continue;
     const i = mi(p), u = unitOf(p);
     for (const s of SHOPS) {
       const st = shopStats(p, [s.c], ks), pv = shopStats(p, [s.c], pk);
@@ -408,10 +411,10 @@ bindSeg('sMet', 'met'); bindSeg('sSplit', 'split');
 $('sPer').addEventListener('change', e => { S.per = S.mode === 'm' ? e.target.value : +e.target.value; render(); });
 $('pStShop').addEventListener('change', e => { S.stShop = e.target.value; render(); });
 $('pStNs').addEventListener('change', e => { S.stNs = e.target.checked; render(); });
-const TABS = [['ov', 'วิเคราะห์ภาพรวม'], ...PRODS.map(p => [p.k, p.t])];
+const TABS = [['ov', 'วิเคราะห์ภาพรวม'], ...PRODS.filter(p => !p.sub).map(p => [p.k, p.t])];
 $('tabs').innerHTML = TABS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.v; try { history.replaceState(null, '', '#' + S.tab); } catch (x) {} render(); window.scrollTo({ top: 0 }); });
-if (TABS.some(t => t[0] === location.hash.slice(1))) S.tab = location.hash.slice(1);
+{ const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h; else if (PB[h] && PB[h].sub) S.tab = 'P'; }
 $('pStShop').innerHTML = '<option value="">ทุกสาขา</option>' + SHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
 
 function render() {
@@ -442,7 +445,7 @@ function renderOv(ks, pk) {
     lead.push({ P, st, ch });
   }
   $('ovCards').innerHTML = cards.join('');
-  $('ovCards').querySelectorAll('[data-p]').forEach(c => c.onclick = () => { S.tab = c.dataset.p; render(); window.scrollTo({ top: 0 }); });
+  $('ovCards').querySelectorAll('[data-p]').forEach(c => c.onclick = () => { const P = PB[c.dataset.p]; S.tab = P.sub ? 'P' : P.k; render(); const t = P.sub && $('sub' + P.k); if (t) t.scrollIntoView(); else window.scrollTo({ top: 0 }); });
   $('ovCardNote').textContent = 'กดการ์ดเพื่อเปิด Tab สินค้านั้น · PDT = ยอด ÷ พนักงาน ÷ วัน · เทียบ UPC I = PDT ของ Area เทียบค่าเฉลี่ย UPC I (MTD เดือนล่าสุด)';
   const al = alerts(null);
   drawAlerts($('ovAlerts'), al, 20);
@@ -479,7 +482,7 @@ function renderProd(p, ks, pk) {
     (lastP[p] != null && lastP[p] < LAST ? ` · ข้อมูล${esc(P.t)}ถึง ${kLab(lastP[p])}` : '');
   $('pPerfTitle').textContent = `Performance รายสาขา · ${P.t} (${u})`;
   // shop table grouped by Shop Type
-  const idx = v => v == null ? '–' : `<span class="${v >= 1 ? 'ok' : v >= .8 ? 'warn' : 'bad'}">${fmt(v * 100, 0)}</span>`;
+  const idx = v => v == null ? '–' : `<span class="${v >= 1 ? 'ok' : v >= .8 ? 'warn' : 'bad'}">${pct(v)}</span>`;
   const row = (lab, cs, heads, cls) => {
     const st = shopStats(p, cs, ks), pv = shopStats(p, cs, pk), c = pv.a > 0 && prevOk ? st.a / pv.a - 1 : null, pd = heads ? st.a / heads / ks.length : null;
     const ns = STAFF.filter(s => cs.includes(s.sh) && staffStats(p, s.e, ks, 0).a <= 0).length;
@@ -496,7 +499,7 @@ function renderProd(p, ks, pk) {
   }
   h += row('Lower North', codes, STAFF.length, 'tot') + '</tbody>';
   $('pShop').innerHTML = h;
-  $('pShopNote').textContent = `vs Area / UPC I / Retail = PDT สาขาเป็นดัชนีเทียบค่าเฉลี่ย (100 = เท่ากัน) · Gap = ยอด − เป้า · No Sale = พนักงานที่ไม่มียอด${P.t}ในช่วงนี้ · เป้าตามสัดส่วนวันแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'}`;
+  $('pShopNote').textContent = `vs Area / UPC I / Retail = PDT สาขาเป็น % ของค่าเฉลี่ย (100.00% = เท่ากัน) · Gap = ยอด − เป้า · No Sale = พนักงานที่ไม่มียอด${P.t}ในช่วงนี้ · เป้าตามสัดส่วนวันแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'}`;
   // benchmarks
   const tiles = [['Area (Lower North)', b.Area, `${perLab(ks)}`], ['UPC I', b['UPC I'], b.day ? `MTD ${mLab(b.month)} ถึงวันที่ ${b.day}` : 'ไม่มีข้อมูล'], ['Retail', b.Retail, b.day ? `MTD ${mLab(b.month)} ถึงวันที่ ${b.day}` : 'ไม่มีข้อมูล']];
   $('pBench').innerHTML = tiles.map(([t, v, s], j) => `<div class="card kpi"><span class="k">${esc(t)}</span><span class="v">${fmt(v, dd)}</span><span class="s">${u}/คน/วัน · ${esc(s)}</span>${j && v && b.Area ? `<span class="s">Area เทียบ <b class="${chgCls(b.Area / v - 1)}">${sgn(b.Area / v - 1)}</b></span>` : ''}</div>`).join('');
@@ -515,8 +518,80 @@ function renderProd(p, ks, pk) {
     `<td class="l">${r.q <= 0 ? '<span class="pill bad">No Sale</span>' : b.Area && r.pd < b.Area * .5 ? '<span class="pill warn">PDT ต่ำ</span>' : ''}</td></tr>`).join('');
   h += '</tbody>';
   $('pStaff').innerHTML = rows.length ? h : '<tbody><tr><td class="l">ไม่มีพนักงานที่ตรงกับตัวกรอง</td></tr></tbody>';
-  $('pStaffNote').textContent = `${rows.length} คน · เป้ารายคนจากไฟล์ Individual Target กระจายรายวันแบบเดียวกับสาขา · vs = PDT เป็นดัชนีเทียบค่าเฉลี่ยต่อคน (100 = เท่ากัน) · PDT ต่ำ = ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area · ยังไม่หักวันหยุด/ลาของพนักงาน`;
+  $('pStaffNote').textContent = `${rows.length} คน · เป้ารายคนจากไฟล์ Individual Target กระจายรายวันแบบเดียวกับสาขา · vs = PDT เป็น % ของค่าเฉลี่ยต่อคน (100.00% = เท่ากัน) · PDT ต่ำ = ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area · ยังไม่หักวันหยุด/ลาของพนักงาน`;
+  $('pSub').innerHTML = p === 'P' ? subMongkol(ks, pk) + subBundle(ks, pk) : '';
   drawAlerts($('pAlerts'), alerts(p));
+}
+// ---------- Postpay sections: เบอร์มงคล, Device Bundle (Nami, 8 Dec 2026)
+function groupRows(row) {
+  let h = '';
+  for (const ty of [...new Set(SHOPS.map(s => s.type))]) {
+    const g = SHOPS.filter(s => s.type === ty), cs = g.map(s => s.c);
+    h += row(`${esc(ty)} (${g.length} สาขา)`, cs, cs.reduce((x, c) => x + (HEADS[c] || 0), 0), 'grp');
+    h += g.map(s => row(esc(SNAME[s.c]), [s.c], HEADS[s.c] || 0)).join('');
+  }
+  return h + row('Lower North', SHOPS.map(s => s.c), STAFF.length, 'tot');
+}
+const idxP = v => v == null || !isFinite(v) ? '–' : `<span class="${v >= 1 ? 'ok' : v >= .8 ? 'warn' : 'bad'}">${pct(v)}</span>`;
+const share = (a, b) => b > 0 ? a / b : null;
+function subMongkol(ks, pk) {
+  const head = '<div class="sec" id="subM"><h2>เบอร์มงคล</h2>';
+  if (!hasData('M', ks)) return head + `<p class="note">เบอร์มงคลมีข้อมูลตั้งแต่ ${kLab(subFrom)} (ฟอร์มบันทึกการขาย) เลือกช่วงตั้งแต่วันนั้นเพื่อดู</p></div>`;
+  const i = mi('M'), u = unitOf('M'), dd = i ? 0 : 2, b = bench('M', ks), prevOk = hasData('M', pk);
+  const row = (lab, cs, heads, cls) => {
+    const st = shopStats('M', cs, ks), pv = shopStats('M', cs, pk), po = shopStats('P', cs, ks).a, c = pv.a > 0 && prevOk ? st.a / pv.a - 1 : null, pd = heads ? st.a / heads / ks.length : null;
+    const ns = STAFF.filter(s => cs.includes(s.sh) && staffStats('M', s.e, ks, 0).a <= 0).length;
+    return `<tr class="${cls || ''}"><td class="l">${lab}</td><td>${fmt(heads)}</td><td>${fmt(st.a)}</td><td>${fmt(po)}</td><td>${pct(share(st.a, po))}</td><td>${prevOk ? fmt(pv.a) : '–'}</td><td class="${chgCls(c)}">${sgn(c)}</td>` +
+      `<td>${fmt(pd, dd)}</td><td>${idxP(pd != null && b.Area ? pd / b.Area : null)}</td><td>${idxP(pd != null && b['UPC I'] ? pd / b['UPC I'] : null)}</td><td>${idxP(pd != null && b.Retail ? pd / b.Retail : null)}</td><td class="${ns ? 'bad' : ''}">${ns}</td></tr>`;
+  };
+  const t = `<thead><tr><th class="l">สาขา</th><th>คน</th><th>เบอร์มงคล</th><th>Postpay ทั้งหมด</th><th>% ของ Postpay</th><th>ช่วงก่อน</th><th>${S.mode === 'm' ? '% MoM' : '% WoW'}</th><th>PDT/คน/วัน</th><th>vs Area</th><th>vs UPC I</th><th>vs Retail</th><th>No Sale (คน)</th></tr></thead><tbody>${groupRows(row)}</tbody>`;
+  const top = STAFF.map(s => ({ s, a: staffStats('M', s.e, ks).a, po: staffStats('P', s.e, ks).a })).filter(r => r.a > 0).sort((x, y) => y.a - x.a).slice(0, 10);
+  const tt = `<thead><tr><th class="l">พนักงานที่ขายเบอร์มงคลได้มากสุด</th><th class="l">สาขา</th><th>เบอร์มงคล</th><th>% ของ Postpay ตัวเอง</th><th>PDT/วัน</th></tr></thead><tbody>` +
+    top.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.a)}</td><td>${pct(share(r.a, r.po))}</td><td>${fmt(r.a / ks.length, dd)}</td></tr>`).join('') + '</tbody>';
+  return head + `<div class="tw"><table>${t}</table></div><p class="note">หน่วย ${u} · PDT เบอร์มงคลต่อคนต่อวัน: Area ${fmt(b.Area, dd)} · UPC I ${fmt(b['UPC I'], dd)} · Retail ${fmt(b.Retail, dd)} (UPC I / Retail = MTD ${b.month ? mLab(b.month) : ''} ถึงวันที่ ${b.day || '–'})</p>` +
+    (top.length ? `<div class="tw" style="margin-top:12px"><table>${tt}</table></div>` : '') + '</div>';
+}
+function srCut(ks) {
+  const R = DATA.srb; if (!R || !R.d) return null;
+  const [y, m, d] = R.asof.slice(0, 10).split('-').map(Number), ak = dateK(y, m, d);
+  let use = ks.filter(k => k <= ak), lab;
+  if (use.length) lab = use.length === ks.length ? perLab(ks) : `${kLab(use[0])} – ${kLab(use[use.length - 1])} (Self Refresh มีถึง ${kLab(ak)})`;
+  else { use = range(dateK(y, m, 1), ak); lab = `MTD ${mLab(kMonth(ak))} 1–${d} (ช่วงที่เลือกยังไม่มีใน Self Refresh)`; }
+  const set = new Set(use), out = { lab, days: use.length, sc: {} };
+  for (const [sc, rows] of Object.entries(R.d)) { const v = [0, 0, 0]; for (const [k, q, b, x] of rows) if (set.has(k)) { v[0] += q; v[1] += b; v[2] += x; } out.sc[sc] = v; }
+  return out;
+}
+function subBundle(ks, pk) {
+  const head = '<div class="sec" id="subB"><h2>Device Bundle · เทียบยอดขาย Device</h2>';
+  if (!hasData('B', ks)) return head + `<p class="note">Device Bundle มีข้อมูลตั้งแต่ ${kLab(subFrom)} (ฟอร์มบันทึกการขาย) เลือกช่วงตั้งแต่วันนั้นเพื่อดู</p></div>`;
+  const prevOk = hasData('B', pk);
+  const row = (lab, cs, heads, cls) => {
+    const dv = shopStats('D', cs, ks, 0).a, bu = shopStats('B', cs, ks, 0).a, c = share(bu, dv);
+    const pc = prevOk ? share(shopStats('B', cs, pk, 0).a, shopStats('D', cs, pk, 0).a) : null;
+    const ns = STAFF.filter(s => cs.includes(s.sh) && staffStats('B', s.e, ks, 0).a <= 0).length;
+    return `<tr class="${cls || ''}"><td class="l">${lab}</td><td>${fmt(heads)}</td><td>${fmt(dv)}</td><td>${fmt(bu)}</td><td><b>${pct(c)}</b></td><td>${pct(pc)}</td><td class="${chgCls(c != null && pc != null ? c - pc : null)}">${spt(c != null && pc != null ? c - pc : null)}</td>` +
+      `<td>${fmt(heads ? bu / heads / ks.length : null, 2)}</td><td class="${ns ? 'bad' : ''}">${ns}</td></tr>`;
+  };
+  const t = `<thead><tr><th class="l">สาขา</th><th>คน</th><th>Device (เครื่อง)</th><th>Device Bundle (เบอร์)</th><th>% Contribute</th><th>ช่วงก่อน</th><th>เปลี่ยน</th><th>Bundle/คน/วัน</th><th>No Sale Bundle (คน)</th></tr></thead><tbody>${groupRows(row)}</tbody>`;
+  let h = head + `<div class="tw"><table>${t}</table></div><p class="note">% Contribute = Device Bundle ÷ Device ที่ขายได้จริง (จำนวนเครื่อง) ในช่วงเดียวกัน · ข้อมูล Lower North จากฟอร์มบันทึกการขาย + TSM · แสดงเป็นจำนวนเสมอ</p>`;
+  // other areas: Self Refresh Device, the same file and day cut for every scope
+  const sr = srCut(ks), hc = (DATA.pdt || {}).hc || {};
+  if (sr) {
+    const L = [['LN', 'Lower North'], ['UPC I', 'UPC I'], ['UPC', 'UPC'], ['Retail', 'Retail']];
+    const ln = sr.sc.LN, lnC = ln ? share(ln[1], ln[0]) : null;
+    h += `<h2 style="margin-top:18px">เทียบเขตอื่น · Self Refresh</h2><div class="bench">` + L.map(([sc, t]) => {
+      const v = sr.sc[sc]; if (!v) return ''; const c = share(v[1], v[0]), n = (hc[sc] || {})['*'], pd = n ? v[1] / n : null;
+      return `<div class="card kpi"><span class="k">${esc(t)}</span><span class="v">${pct(c)}</span><span class="s">Bundle ${fmt(v[1])} / Device ${fmt(v[0])} เครื่อง</span><span class="s">Bundle/คน ในช่วงนี้ ${fmt(pd, 2)}${n ? ` (${fmt(n)} คน)` : ''}</span>` +
+        (sc !== 'LN' && lnC != null && c ? `<span class="s">LN เทียบ <b class="${chgCls(lnC - c)}">${spt(lnC - c)}</b></span>` : '') + '</div>';
+    }).join('') + `</div><p class="note">ช่วง ${esc(sr.lab)} · ทุกเขตใช้ไฟล์ Self Refresh Device ชุดเดียวกัน: Bundle = เครื่องที่ CONVERSION เป็น Postpay New / Migrate / MNP / P2P (ไม่นับ Postpay Existing) · คนตาม Headcount HR</p>`;
+  }
+  // staff
+  const rows = STAFF.filter(s => !S.stShop || s.sh === S.stShop).map(s => ({ s, dv: staffStats('D', s.e, ks, 0).a, bu: staffStats('B', s.e, ks, 0).a }))
+    .sort((x, y) => SHOPS.findIndex(s => s.c === x.s.sh) - SHOPS.findIndex(s => s.c === y.s.sh) || (share(y.bu, y.dv) ?? -1) - (share(x.bu, x.dv) ?? -1));
+  h += `<div class="tw" style="margin-top:12px"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th>Device</th><th>Device Bundle</th><th>% Contribute</th><th class="l">สถานะ</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.dv)}</td><td>${fmt(r.bu)}</td><td>${pct(share(r.bu, r.dv))}</td><td class="l">${r.dv > 0 && r.bu <= 0 ? '<span class="pill warn">ขายเครื่องแต่ไม่มี Bundle</span>' : r.dv <= 0 && r.bu <= 0 ? '<span class="pill bad">No Sale</span>' : ''}</td></tr>`).join('') +
+    `</tbody></table></div><p class="note">ตัวกรองสาขาใช้ร่วมกับตาราง PDT รายพนักงานด้านบน</p>`;
+  return h + '</div>';
 }
 
 render();
