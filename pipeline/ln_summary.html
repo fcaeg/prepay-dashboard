@@ -124,6 +124,8 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <label class="fld">ข้อมูลถึงวันที่ <input type="date" id="sEnd"></label>
         <div class="seg" id="sMet"><button data-v="n">Net Amount</button><button data-v="q">QTY</button></div>
         <div class="seg" id="sSplit"><button data-v="w">8779</button><button data-v="f">Flat Rate</button></div>
+        <label class="fld">สาขา <select id="sShop"></select></label>
+        <span id="dfBox" hidden style="display:contents"><label class="fld">Brand <select id="sDBr"></select></label><label class="fld">รุ่น <select id="sDMd"></select></label></span>
       </div>
       <p class="note" id="perNote"></p>
     </div>
@@ -324,16 +326,44 @@ const av = (arr, k, i) => arr ? arr[2 * (k + OFF) + i] : 0;
 const lastP = {};
 for (const p of PRODS) { let m = -99; for (const arr of Object.values(A[p.k])) for (let k = LAST; k > m; k--) if (arr[2 * (k + OFF)] || arr[2 * (k + OFF) + 1]) { m = k; break; } lastP[p.k] = m > -99 ? m : null; }
 
+
+// ---------- Device by Brand / model (Nami 8 Dec 2026): sales lines from TSM; the sub-filter swaps A.D / AS[e].D while it is on
+const BRMAP = { SS: 'Samsung', SAMSUNG: 'Samsung', REDMI: 'Xiaomi', IPHONE: 'Apple', IPAD: 'Apple', MACBOOK: 'Apple', APP: 'Apple', APPLE: 'Apple' };
+const brandOf = w => { w = String(w || '').trim().toUpperCase(); return BRMAP[w] || (w ? w.charAt(0) + w.slice(1).toLowerCase() : 'ไม่ระบุ'); };
+const DL = (DATA.tl || []).filter(r => r[2] === 'D').map(r => ({ k: r[0], sh: r[3], e: r[4], q: +r[6] || 0, n: +r[7] || 0, b: brandOf(r[10] || String(r[11] || '').split('|')[0]), m: String(r[11] || r[5] || '').split('|').slice(-1)[0] || r[5] }));
+const stkDF = r => !(r[1] === 'D' && DFON) || ((!S.dbr || brandOf(r[13]) === S.dbr) && (!S.dmd || r[15] === S.dmd));  // stock rows follow the Device Brand / model pick
+const DL_FIRST = DL.length ? Math.min(...DL.map(r => r.k)) : null;
+const A0D = A.D, AS0D = {}; for (const [e, o] of Object.entries(AS)) if (o.D) AS0D[e] = o.D;
+let DFON = false;
+function applyDF(on) {
+  DFON = on;
+  if (!on) { A.D = A0D; for (const [e, o] of Object.entries(AS)) { if (AS0D[e]) o.D = AS0D[e]; else delete o.D; } return; }
+  A.D = {}; for (const o of Object.values(AS)) delete o.D;
+  for (const r of DL) { if (S.dbr && r.b !== S.dbr) continue; if (S.dmd && r.m !== S.dmd) continue;
+    put(A.D[r.sh] || (A.D[r.sh] = new Float64Array(LEN)), r.k, r.q, r.n);
+    if (r.e) { const o = AS[r.e] || (AS[r.e] = {}); put(o.D || (o.D = new Float64Array(LEN)), r.k, r.q, r.n); } }
+}
+function fillDF(ks) {
+  const inPer = DL.filter(r => ks.includes(r.k) && SHOPS.some(s => s.c === r.sh));
+  const cnt = (rs, f) => { const o = {}; rs.forEach(r => { o[f(r)] = (o[f(r)] || 0) + (S.met === 'n' ? r.n : r.q); }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const brs = cnt(inPer, r => r.b); if (S.dbr && !brs.some(([b]) => b === S.dbr)) brs.push([S.dbr, 0]);
+  $('sDBr').innerHTML = '<option value="">ทุก Brand</option>' + brs.map(([b, v]) => `<option value="${esc(b)}">${esc(b)} (${fmt(v)})</option>`).join(''); $('sDBr').value = S.dbr;
+  const mds = cnt(inPer.filter(r => !S.dbr || r.b === S.dbr), r => r.m); if (S.dmd && !mds.some(([m]) => m === S.dmd)) mds.push([S.dmd, 0]);
+  $('sDMd').innerHTML = '<option value="">ทุกรุ่น</option>' + mds.map(([m, v]) => `<option value="${esc(m)}">${esc(m)} (${fmt(v)})</option>`).join(''); $('sDMd').value = S.dmd;
+}
+
 // ---------- shops, staff
-const SHOPS = DATA.shops.slice().sort((a, b) => (TYPE_ORDER.indexOf(a.type) + 9) % 9 - (TYPE_ORDER.indexOf(b.type) + 9) % 9 || a.name.localeCompare(b.name));
-const SNAME = Object.fromEntries(SHOPS.map(s => [s.c, short(s.name)]));
+const ALLSHOPS = DATA.shops.slice().sort((a, b) => (TYPE_ORDER.indexOf(a.type) + 9) % 9 - (TYPE_ORDER.indexOf(b.type) + 9) % 9 || a.name.localeCompare(b.name));
+let SHOPS = ALLSHOPS;  // Nami 8 Dec 2026: the shop picked in the top bar narrows what is shown; benchmarks stay on every LN shop
+const SNAME = Object.fromEntries(ALLSHOPS.map(s => [s.c, short(s.name)]));
 const HIDE = new Set(DATA.mp_hide || []);
-const STAFF = Object.entries(DATA.mp || {}).filter(([e, [sh, role, ln]]) => ln === 1 && sh && !HIDE.has(role)).map(([e, [sh, role]]) => ({ e, sh, role: role.replace(/_OS$/, ''), name: (DATA.names || {})[e] || e }));
-const HEADS = {}; STAFF.forEach(s => { HEADS[s.sh] = (HEADS[s.sh] || 0) + 1; });
+const ALLSTAFF = Object.entries(DATA.mp || {}).filter(([e, [sh, role, ln]]) => ln === 1 && sh && !HIDE.has(role)).map(([e, [sh, role]]) => ({ e, sh, role: role.replace(/_OS$/, ''), name: (DATA.names || {})[e] || e }));
+let STAFF = ALLSTAFF;
+const HEADS = {}; ALLSTAFF.forEach(s => { HEADS[s.sh] = (HEADS[s.sh] || 0) + 1; });
 
 // ---------- targets: monthly -> daily weights (8779 split or flat)
 let END = LAST;  // Nami 8 Dec 2026: cut every view at a chosen end date (the day HQ asks feedback for)
-const S = { tab: 'ov', mode: 'm', per: null, met: 'n', split: 'w', stShop: '', stNs: false };
+const S = { tab: 'ov', mode: 'm', per: null, met: 'n', split: 'w', stShop: '', stNs: false, shop: '', dbr: '', dmd: '' };
 function splitFor(m) { const ks = Object.keys(DATA.split || {}).filter(x => x <= m).sort(); return ks.length ? DATA.split[ks[ks.length - 1]] : null; }
 const BUCKETS = d => [8, 7, 7, d - 22];
 const WC = new Map();
@@ -344,8 +374,8 @@ function weights(m, p) {
   if (S.split === 'w' && sp && sp[p]) { let day = 1; BUCKETS(D).forEach((len, b) => { for (let i = 0; i < len; i++) w[day++] = sp[p][b] / len; }); }
   WC.set(key, w); return w;
 }
-const shopT = (m, sh, p, i) => { const t = ((DATA.tgm || {})[m] || {})[sh]; return t && t[p] ? t[p][i] : null; };
-const staffT = (m, e, p, i) => { const t = ((DATA.itg || {})[m] || {})[e]; return t && t[p] ? t[p][i] : null; };
+const shopT = (m, sh, p, i) => { if (p === 'D' && DFON) return null; const t = ((DATA.tgm || {})[m] || {})[sh]; return t && t[p] ? t[p][i] : null; };
+const staffT = (m, e, p, i) => { if (p === 'D' && DFON) return null; const t = ((DATA.itg || {})[m] || {})[e]; return t && t[p] ? t[p][i] : null; };
 function targetOver(ks, p, i, monthT) {
   let t = 0, any = false; const byM = {};
   for (const k of ks) (byM[kMonth(k)] = byM[kMonth(k)] || []).push(k);
@@ -385,10 +415,10 @@ function staffStats(p, e, ks, i = mi(p)) {
 const hasData = (p, ks) => p === 'B' && SRB ? ks[0] <= SR_LAST : !(PB[p].sub && ks[ks.length - 1] < subFrom);
 // PDT benchmarks: Area = Lower North for the period; UPC I / Retail = MTD of the latest month (pdt.py)
 function bench(p, ks, i = mi(p)) {
-  const ln = shopStats(p, SHOPS.map(s => s.c), ks, i).a, heads = STAFF.length;
+  const ln = shopStats(p, ALLSHOPS.map(s => s.c), ks, i).a, heads = ALLSTAFF.length;
   const out = { Area: heads ? ln / heads / ks.length : null };
   const D = DATA.pdt; const [bp, dm, cat] = PB[p].pdt;
-  if (D && D.v && D.v[bp] && D.v[bp][dm]) {
+  if (D && D.v && D.v[bp] && D.v[bp][dm] && !(p === 'D' && DFON)) {
     const day = D.asof && D.asof[bp] ? +D.asof[bp].slice(8, 10) : null;
     for (const [lab, sc] of [['UPC I', 'UPC I'], ['Retail', 'Retail']]) {
       const v = ((D.v[bp][dm][sc] || {})['*'] || {})[cat], h = ((D.hc || {})[sc] || {})['*'];
@@ -405,11 +435,11 @@ const BG = new Map();
 function benchG(p, ks, ty, role, i = mi(p)) {
   const key = [p, ks[0], ks.length, ty, role, i, S.met].join('|'); if (BG.has(key)) return BG.get(key);
   let a = 0, h = 0;
-  if (role) { for (const s of STAFF) if (s.role === role) { h++; a += staffStats(p, s.e, ks, i).a; } }
-  else for (const s of SHOPS) if (!ty || s.type === ty) { a += shopStats(p, [s.c], ks, i).a; h += HEADS[s.c] || 0; }
+  if (role) { for (const s of ALLSTAFF) if (s.role === role) { h++; a += staffStats(p, s.e, ks, i).a; } }
+  else for (const s of ALLSHOPS) if (!ty || s.type === ty) { a += shopStats(p, [s.c], ks, i).a; h += HEADS[s.c] || 0; }
   const out = { Area: h ? a / h / ks.length : null, n: { Area: h } };
   const D = DATA.pdt; const [bp, dm, cat] = PB[p].pdt;
-  if (D && D.v && D.v[bp] && D.v[bp][dm]) {
+  if (D && D.v && D.v[bp] && D.v[bp][dm] && !(p === 'D' && DFON)) {
     const day = D.asof && D.asof[bp] ? +D.asof[bp].slice(8, 10) : null;
     for (const lab of ['UPC I', 'UPC', 'Retail']) {
       const sc = ty && !role ? `${lab}|${ty}` : lab, rl = role || '*';
@@ -474,7 +504,7 @@ function alerts(only) {
     // stock: best sellers out of stock at a shop
     if (P.stock && DATA.stk) {
       const byShop = {};
-      for (const r of DATA.stk.items) if (r[1] === P.stock && r[4] <= 0 && r[5] >= 2) (byShop[r[0]] = byShop[r[0]] || []).push(r);
+      for (const r of DATA.stk.items) if (r[1] === P.stock && r[4] <= 0 && r[5] >= 2 && stkDF(r)) (byShop[r[0]] = byShop[r[0]] || []).push(r);
       for (const [sh, rows] of Object.entries(byShop)) {
         if (!SNAME[sh]) continue;
         const lost = rows.reduce((x, r) => x + (r[11] || 0), 0); rows.sort((a, b) => b[6] - a[6]);
@@ -523,6 +553,11 @@ const TABS = [['ov', 'วิเคราะห์ภาพรวม'], ['an', 'A
 $('tabs').innerHTML = TABS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.v; try { history.replaceState(null, '', '#' + S.tab); } catch (x) {} render(); window.scrollTo({ top: 0 }); });
 { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h; else if (PB[h] && PB[h].sub) S.tab = 'P'; }
+$('sShop').innerHTML = '<option value="">ทุกสาขา (Lower North)</option>' + ALLSHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
+$('sShop').addEventListener('change', e => { S.shop = e.target.value; S.stShop = ''; render(); });
+$('sDBr').addEventListener('change', e => { S.dbr = e.target.value; S.dmd = ''; render(); });
+$('sDMd').addEventListener('change', e => { S.dmd = e.target.value; render(); });
+const LNL = () => S.shop ? 'รวม ' + SNAME[S.shop] : 'Lower North';
 $('pStShop').innerHTML = '<option value="">ทุกสาขา</option>' + SHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
 
 function render() {
@@ -533,7 +568,10 @@ function render() {
   $('sPer').value = String(S.per);
   BG.clear();
   const ks = periodDays(), pk = prevDays(ks);
-  $('perNote').textContent = (END < LAST ? `ตัดข้อมูลถึง ${kLab(END)} · ` : '') + `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
+  SHOPS = S.shop ? ALLSHOPS.filter(s => s.c === S.shop) : ALLSHOPS; STAFF = S.shop ? ALLSTAFF.filter(s => s.sh === S.shop) : ALLSTAFF; $('sShop').value = S.shop;
+  const devView = S.tab === 'D' || (S.tab === 'an' && S.anP === 'D'); $('dfBox').hidden = !devView; $('dfBox').style.display = devView ? 'contents' : 'none';
+  if (devView) fillDF(ks); applyDF(devView && !!(S.dbr || S.dmd));
+  $('perNote').textContent = (END < LAST ? `ตัดข้อมูลถึง ${kLab(END)} · ` : '') + (S.shop ? `สาขา ${SNAME[S.shop]} · ` : '') + (DFON ? `Device: ${S.dbr || 'ทุก Brand'}${S.dmd ? ' · ' + S.dmd : ''} (จากรายการขาย TSM ตั้งแต่ ${DL_FIRST ? kLab(DL_FIRST) : '–'} · ไม่มีเป้าราย Brand/รุ่น · ไม่เทียบ UPC I / Retail) · ` : '') + `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
   $('vOv').hidden = S.tab !== 'ov'; $('vAn').hidden = S.tab !== 'an'; $('vProd').hidden = S.tab === 'ov' || S.tab === 'an';
   if (S.tab === 'ov') renderOv(ks, pk); else if (S.tab === 'an') renderAn(ks, pk); else renderProd(S.tab, ks, pk);
 }
@@ -577,7 +615,7 @@ function renderOv(ks, pk) {
     h += `<tr class="grp"><td class="l">${esc(ty)} (${g.length})</td><td>${fmt(g.reduce((x, s) => x + (HEADS[s.c] || 0), 0))}</td>${prods.map(P => cell(P.k, g.map(s => s.c))).join('')}</tr>`;
     h += g.map(s => `<tr><td class="l">${esc(SNAME[s.c])}</td><td>${fmt(HEADS[s.c] || 0)}</td>${prods.map(P => cell(P.k, [s.c])).join('')}</tr>`).join('');
   }
-  h += `<tr class="tot"><td class="l">Lower North</td><td>${STAFF.length}</td>${prods.map(P => cell(P.k, codes)).join('')}</tr></tbody>`;
+  h += `<tr class="tot"><td class="l">${LNL()}</td><td>${STAFF.length}</td>${prods.map(P => cell(P.k, codes)).join('')}</tr></tbody>`;
   $('ovHeat').innerHTML = h;
   $('ovHeatNote').textContent = 'ตัวเลขในวงสี = % Ach ของเป้า · สินค้าที่ไม่มีเป้า แสดงยอดและ % เปลี่ยนเทียบช่วงก่อน · เขียว ≥ 100% · ส้ม 70–99% · แดง < 70%';
 }
@@ -611,7 +649,7 @@ function renderProd(p, ks, pk) {
     h += row(`${esc(ty)} (${g.length} สาขา)`, cs, cs.reduce((x, c) => x + (HEADS[c] || 0), 0), 'grp');
     h += g.map(s => row(esc(SNAME[s.c]), [s.c], HEADS[s.c] || 0)).join('');
   }
-  h += row('Lower North', codes, STAFF.length, 'tot') + '</tbody>';
+  h += row(LNL(), codes, STAFF.length, 'tot') + '</tbody>';
   $('pShop').innerHTML = h;
   $('pShopNote').textContent = `vs Area / UPC I / Retail = PDT สาขาเป็น % ของค่าเฉลี่ยสาขา Type Shop เดียวกัน (100.00% = เท่ากัน) · วางเมาส์บนช่องเพื่อดูค่าเฉลี่ยและส่วนต่าง หรือรายชื่อ No Sale · Gap = ยอด − เป้า · No Sale = พนักงานที่ไม่มียอด${P.t}ในช่วงนี้ · เป้าตามสัดส่วนวันแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'}`;
   // benchmarks
@@ -644,7 +682,7 @@ function groupRows(row) {
     h += row(`${esc(ty)} (${g.length} สาขา)`, cs, cs.reduce((x, c) => x + (HEADS[c] || 0), 0), 'grp');
     h += g.map(s => row(esc(SNAME[s.c]), [s.c], HEADS[s.c] || 0)).join('');
   }
-  return h + row('Lower North', SHOPS.map(s => s.c), STAFF.length, 'tot');
+  return h + row(LNL(), SHOPS.map(s => s.c), STAFF.length, 'tot');
 }
 const share = (a, b) => b > 0 ? a / b : null;
 function subMongkol(ks, pk) {
@@ -752,7 +790,7 @@ function renderAn(ks, pk) {
   const bg = benchG(p, ks, tyOne), pd = staff.length ? st.a / staff.length / ks.length : null;
   const ns = staff.filter(s => staffStats(p, s.e, ks, 0).a <= 0);
   const rank = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).filter(r => r.x.ach != null).sort((a, b) => b.x.ach - a.x.ach);
-  const lost = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && (P.stock ? r[1] === P.stock : r[1] === 'D' || r[1] === 'G'));
+  const lost = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && (P.stock ? r[1] === P.stock : r[1] === 'D' || r[1] === 'G') && stkDF(r));
   const lostN = lost.reduce((x, r) => x + (r[11] || 0), 0);
   const card = (k, v, s1, s2) => `<div class="card kpi"><span class="k">${k}</span><span class="v">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   $('anCards').innerHTML = [
@@ -848,11 +886,11 @@ function renderSuggest(p, ks, G, BM) {
   const probs = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).filter(r => r.x.ach != null).sort((a, b) => a.x.ach - b.x.ach).filter((r, j) => r.x.ach < .9 || j < 2).slice(0, 4);
   const fcRate = cs => { const set = new Set(ks), rows = DATA.fc.filter(r => r[0] === 'P' && cs.includes(r[1]) && set.has(r[3])); return rows.length >= 5 ? rows.filter(r => r[4]).length / rows.length : null; };
   const nsShare = cs => { const st = STAFF.filter(s => cs.includes(s.sh)); return st.length ? st.filter(s => staffStats(p, s.e, ks, 0).a <= 0).length / st.length : null; };
-  const oos = c => (DATA.stk && DATA.stk.items || []).filter(r => r[0] === c && (P.stock ? r[1] === P.stock : r[1] === 'D' || r[1] === 'G')).length;
+  const oos = c => (DATA.stk && DATA.stk.items || []).filter(r => r[0] === c && (P.stock ? r[1] === P.stock : r[1] === 'D' || r[1] === 'G') && stkDF(r)).length;
   const out = probs.map(({ s, x }) => {
     let model = null, mlab, items = [];
     if (BM === 'Area') {
-      const cand = SHOPS.filter(t => t.c !== s.c).map(t => ({ t, x: shopStats(p, [t.c], ks) })).filter(r => r.x.ach != null && r.x.ach > x.ach);
+      const cand = ALLSHOPS.filter(t => t.c !== s.c).map(t => ({ t, x: shopStats(p, [t.c], ks) })).filter(r => r.x.ach != null && r.x.ach > x.ach);
       const same = cand.filter(r => r.t.type === s.type).sort((a, b) => b.x.ach - a.x.ach), any = cand.sort((a, b) => b.x.ach - a.x.ach);
       const m = same[0] || any[0]; if (!m) return { s, x, none: true };
       model = m.t.c; mlab = `${SNAME[m.t.c]} (${m.t.type}, ${pct(m.x.ach)})`;
