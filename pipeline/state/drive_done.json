@@ -1360,5 +1360,23 @@
   "kind": "sales",
   "at": "2026-12-08 16:22",
   "ok": true
+ },
+ "1z9atgu0lo4VNzrnYDLpxq8YC608uwGZ1": {
+  "name": "3.Self Refresh Postpaid Rawdata This year 2026 For DB.xlsx.zip",
+  "kind": "postpay",
+  "at": "2026-12-08 17:45",
+  "ok": true
+ },
+ "1qQpEuMwW4C9NrpquE3wn7MfcdjpRLNrG": {
+  "name": "3.Self Refresh Device Rawdata This year Jan 2026 for DB.xlsx.zip",
+  "kind": "srdev",
+  "at": "2026-12-08 17:45",
+  "ok": true
+ },
+ "1l-jeDb45HI2ch_I9QTvjK8Z8c-9Ji5jN": {
+  "name": "3.Self Refresh TrueOnline Rawdata This year 2026 for DB.xlsx.zip",
+  "kind": "tolraw",
+  "at": "2026-12-08 17:45",
+  "ok": true
  }
 }
