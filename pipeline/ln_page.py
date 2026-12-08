@@ -46,7 +46,7 @@ def main():
 # gzipped and the page checks the password against PW_HASH (sha256 of 'ln-summary:' + password): a screen in front of the page, not protection.
 PW_SALT = 'ln-summary:'
 PW_HASH = 'a8d48722f0fc363589fa46b39ff17c6675589453a0843a9148581df1d964143b'
-SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', 'mp', 'mp_hide', 'mp_asof', 'pdt', 'fc')
+SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', 'mp', 'mp_hide', 'mp_asof', 'pdt', 'fc', 'dayoff')
 
 SR_UPC1 = {'Central Northeast', 'Lower North', 'Lower Northeast', 'Upper North', 'Upper Northeast'}
 SR_BUNDLE = ('POSTPAID NEW', 'POSTPAID MIGRATE', 'POSTPAID MNP', 'POSTPAID P2P', 'POST NEW')
@@ -125,7 +125,8 @@ def summary(full, now):
     except Exception as e: print('summary upm: WARNING', repr(e)); data['upm'] = None
     data['srb'] = sr_bundle([s['c'] for s in full.get('shops') or []])
     stk = full.get('stk') or {}
-    data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[4] <= 0 and (r[5] or 0) >= 2]} if stk else None
+    # every Device / GIA stock row with stock or 28-day sales (Nami 8 Dec 2026: transfers between shops and the HQ order plan work per Matcode)
+    data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[1] in ('D', 'G') and (r[4] > 0 or (r[5] or 0) > 0)]} if stk else None
     raw = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), mtime=0)
     pw = os.environ.get('LN_SUMMARY_PW', '').strip()
     payload = None
