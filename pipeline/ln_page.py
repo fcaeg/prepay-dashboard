@@ -48,11 +48,36 @@ PW_SALT = 'ln-summary:'
 PW_HASH = 'a8d48722f0fc363589fa46b39ff17c6675589453a0843a9148581df1d964143b'
 SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', 'mp', 'mp_hide', 'mp_asof', 'pdt', 'fc')
 
+SR_UPC1 = {'Central Northeast', 'Lower North', 'Lower Northeast', 'Upper North', 'Upper Northeast'}
+SR_BUNDLE = ('POSTPAID NEW', 'POSTPAID MIGRATE', 'POSTPAID MNP', 'POSTPAID P2P', 'POST NEW')
+
+def sr_bundle():
+    """Self Refresh Device (state/sr_dev.csv.gz, WW shops, all areas): device units by CONVERSION per scope and day, so the
+    Summary page compares Device Bundle (device sold with a new Postpay line) with other areas on one data source (Nami, 8 Dec 2026).
+    -> {asof, d: {scope: [[day of year, device units, bundle units, postpaid-existing units], ...]}}; scope LN / UPC I / UPC / Retail"""
+    import pandas as pd
+    st = os.path.join(HERE, 'state')
+    f, fs = os.path.join(st, 'sr_dev.csv.gz'), os.path.join(st, 'sr_shops.csv')
+    if not (os.path.exists(f) and os.path.exists(fs)): return None
+    d = pd.read_csv(f, dtype={'shop': str}, usecols=['day', 'shop', 'conv', 'q'])
+    d = d.merge(pd.read_csv(fs, dtype=str)[['shop', 'area']], on='shop', how='left')
+    d['area'] = d.area.fillna('')
+    dt = pd.to_datetime(d.day); y0 = int(dt.dt.year.max()); d = d[dt.dt.year == y0]; dt = dt[dt.dt.year == y0]
+    d['k'] = dt.dt.dayofyear
+    d['b'] = d.q.where(d.conv.isin(SR_BUNDLE), 0); d['x'] = d.q.where(d.conv == 'POSTPAID EXISTING', 0)
+    scopes = {'LN': d.area == 'Lower North', 'UPC I': d.area.isin(SR_UPC1), 'UPC': (d.area != '') & ~d.area.str.startswith('BMA'), 'Retail': d.area != ''}
+    out = {}
+    for sc, m in scopes.items():
+        g = d[m].groupby('k')[['q', 'b', 'x']].sum()
+        out[sc] = [[int(k), round(r.q), round(r.b), round(r.x)] for k, r in g.iterrows()]
+    return {'y0': y0, 'asof': str(d.day.max()), 'd': out}
+
 def summary(full, now):
     import base64, gzip, hashlib
     data = {k: full.get(k) for k in SUM_KEYS}
     data['built'] = f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.'
     data['tl'] = [r for r in full.get('tl') or [] if r[2] == 'P' and len(r) > 8]  # Postpay form lines: เบอร์มงคล / Device Bundling types
+    data['srb'] = sr_bundle()
     stk = full.get('stk') or {}
     data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[4] <= 0 and (r[5] or 0) >= 2]} if stk else None
     raw = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), mtime=0)
