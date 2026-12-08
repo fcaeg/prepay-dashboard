@@ -83,6 +83,9 @@ td.tip { cursor: help; } td.tip > span, td.tip:not(:has(span)) { text-decoration
 .bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .note { font-size: 12px; color: var(--muted); margin: 0; max-width: 90ch; }
 .lead { font-size: 15px; line-height: 1.7; margin: 0; max-width: 90ch; }
+table.day th.we, table.day td.we { background: var(--warn-soft); }
+table.day td, table.day th { padding-left: 5px; padding-right: 5px; }
+table.day tr.lv2 td:first-child { padding-left: 26px; }
 details.dr { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 details.dr > summary { display: grid; grid-template-columns: minmax(180px, 1.4fr) 90px minmax(120px, 2fr) auto; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer; list-style: none; }
 details.dr > summary::-webkit-details-marker { display: none; }
@@ -163,22 +166,51 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <p class="note" id="anPrNote"></p>
       </div>
       <div class="sec">
-        <h2>1 · คน: Productivity รายพนักงาน</h2>
-        <div class="flt"><h2 id="anTopTitle" style="font-size:15px;margin:0">สินค้าขายดี 5 อันดับ</h2><label class="fld">ถอดแบบจาก</label><div class="seg" id="anLv"><button data-v="shop">สาขา</button><button data-v="area">Area</button><button data-v="upc">UPC</button></div></div>
-        <div class="tw"><table id="anTop"></table></div>
-        <p class="note" id="anTopNote"></p>
-        <div class="tw"><table id="anPeople"></table></div>
-        <p class="note" id="anPeopleNote"></p>
-        <div class="card"><h2 id="anChartTitle" style="font-size:15px"></h2><div id="anChart"></div><p class="note" id="anChartNote"></p></div>
+        <h2 id="anDayTitle">ยอดขายรายวัน</h2>
+        <div class="card" style="padding:10px 12px"><div id="anDayChart"></div></div>
+        <div class="tw"><table id="anDay" class="day"></table></div>
+        <p class="note" id="anDayNote"></p>
       </div>
       <div class="sec">
-        <h2>2 · สินค้า: % ACH สาขา → พนักงาน</h2>
+        <h2>1 · PDT รายพนักงาน</h2>
+        <div class="tw"><table id="anPeople"></table></div>
+        <p class="note" id="anPeopleNote"></p>
+      </div>
+      <div class="sec">
+        <div class="flt"><h2 id="anTopTitle" style="margin:0">2 · ถอดแบบสินค้าขายดี</h2><label class="fld">ถอดแบบจาก</label><div class="seg" id="anLv"><button data-v="shop">สาขา</button><button data-v="area">Area</button><button data-v="upc">UPC</button></div></div>
+        <div class="tw"><table id="anTop"></table></div>
+        <p class="note" id="anTopNote"></p>
+      </div>
+      <div class="sec">
+        <h2>3 · จัดกลุ่ม PDT</h2>
+        <div class="card"><h2 id="anChartTitle" style="font-size:15px"></h2><div id="anChart"></div><p class="note" id="anChartNote"></p></div>
+        <h2 style="font-size:15px;margin-top:6px">Scan ราย Quadrant: โอกาส และสิ่งที่ต้องทำ / Input</h2>
+        <div id="anQuad" style="display:grid;gap:8px"></div>
+        <p class="note" id="anQuadNote"></p>
+      </div>
+      <div class="sec">
+        <h2 id="anNsTitle">4 · พนักงาน No Sale</h2>
+        <div class="tw"><table id="anNs"></table></div>
+        <p class="note" id="anNsNote"></p>
+      </div>
+      <div class="sec">
+        <h2>5 · สินค้า: % ACH สาขา → พนักงาน</h2>
         <div id="anDrill" style="display:grid;gap:8px"></div>
-        <h2 style="margin-top:8px">เสียโอกาสการขายจาก Stock หมด</h2>
+      </div>
+      <div class="sec">
+        <h2>6 · สูญเสียโอกาสการขายจาก Stock หมด</h2>
         <div class="tw"><table id="anStock"></table></div><p class="note" id="anStockNote"></p>
       </div>
       <div class="sec">
-        <h2>3 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
+        <h2>7 · วางแผน Stock: โอนสินค้าในพื้นที่</h2>
+        <div class="tw"><table id="anXfer"></table></div><p class="note" id="anXferNote"></p>
+      </div>
+      <div class="sec">
+        <h2>8 · วางแผน Stock: สั่งสินค้าจากส่วนกลาง</h2>
+        <div class="tw"><table id="anOrder"></table></div><p class="note" id="anOrderNote"></p>
+      </div>
+      <div class="sec">
+        <h2>9 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
         <div id="anSuggest" style="display:grid;gap:10px"></div>
         <p class="note" id="anSuggestNote"></p>
       </div>
@@ -885,6 +917,173 @@ function renderAnProd(ks, mk, codes, G) {
     (S.met === 'n' ? ' (แถวสินค้าคิดจากยอดบาท ไม่รวม True Online ที่นับเป็นราย)' : '') + (S.anPs.includes('D') && DFON ? ' · ตอนนี้กรอง Device ตาม Brand / รุ่นที่เลือกด้านบน' : '');
 }
 
+// ---------- Analysis layout of Nami 8 Dec 2026: daily sales, quadrant scan, No Sale detail, stock planning
+// Thai public holidays (Bank of Thailand list incl. substitution days, bangkokbank.com) + the day itself where it fell on a weekend
+const HOL = {
+  '2026-01-01': 'วันขึ้นปีใหม่', '2026-01-02': 'วันหยุดพิเศษ', '2026-03-03': 'วันมาฆบูชา', '2026-04-06': 'วันจักรี', '2026-04-13': 'วันสงกรานต์', '2026-04-14': 'วันสงกรานต์', '2026-04-15': 'วันสงกรานต์',
+  '2026-05-01': 'วันแรงงาน', '2026-05-04': 'วันฉัตรมงคล', '2026-05-31': 'วันวิสาขบูชา', '2026-06-01': 'ชดเชยวันวิสาขบูชา', '2026-06-03': 'วันเฉลิมพระชนมพรรษาพระราชินี', '2026-07-28': 'วันเฉลิมพระชนมพรรษา ร.10',
+  '2026-07-29': 'วันอาสาฬหบูชา', '2026-08-12': 'วันแม่แห่งชาติ', '2026-10-13': 'วันนวมินทรมหาราช', '2026-10-23': 'วันปิยมหาราช', '2026-12-05': 'วันพ่อแห่งชาติ', '2026-12-07': 'ชดเชยวันพ่อแห่งชาติ',
+  '2026-12-10': 'วันรัฐธรรมนูญ', '2026-12-16': 'วันหยุดพิเศษ', '2026-12-31': 'วันสิ้นปี',
+  '2027-01-01': 'วันขึ้นปีใหม่', '2027-02-21': 'วันมาฆบูชา', '2027-02-22': 'ชดเชยวันมาฆบูชา', '2027-04-06': 'วันจักรี', '2027-04-13': 'วันสงกรานต์', '2027-04-14': 'วันสงกรานต์', '2027-04-15': 'วันสงกรานต์',
+  '2027-05-01': 'วันแรงงาน', '2027-05-03': 'ชดเชยวันแรงงาน', '2027-05-04': 'วันฉัตรมงคล', '2027-05-20': 'วันวิสาขบูชา', '2027-06-03': 'วันเฉลิมพระชนมพรรษาพระราชินี', '2027-07-18': 'วันอาสาฬหบูชา',
+  '2027-07-19': 'ชดเชยวันอาสาฬหบูชา', '2027-07-28': 'วันเฉลิมพระชนมพรรษา ร.10', '2027-08-12': 'วันแม่แห่งชาติ', '2027-10-13': 'วันนวมินทรมหาราช', '2027-10-23': 'วันปิยมหาราช', '2027-10-25': 'ชดเชยวันปิยมหาราช',
+  '2027-12-05': 'วันพ่อแห่งชาติ', '2027-12-06': 'ชดเชยวันพ่อแห่งชาติ', '2027-12-10': 'วันรัฐธรรมนูญ', '2027-12-31': 'วันสิ้นปี',
+};
+const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const ANX = {}; S.anDX = {};
+const PTC = v => { v = String(v || '').trim(); if (!v) return 'ไม่ระบุ'; if (/มงคล|เบอร์สวย/.test(v)) return 'เบอร์มงคล'; const m = v.match(/^Sim Only\s*\((.+)\)$/); return m ? 'Sim Only · ' + m[1].trim() : v; };
+const dHol = k => HOL[kIso(k)], dWe = k => { const w = kDate(k).getUTCDay(); return w === 0 || w === 6 || !!dHol(k); };
+const prevDay = k => { if (S.mode !== 'm') return k - 7; const d = kDate(k), y = d.getUTCFullYear(), m = d.getUTCMonth(), py = m ? y : y - 1, pm = m ? m : 12; return kDay(k) <= dim(`${py}-${String(pm).padStart(2, '0')}`) ? dateK(py, pm, kDay(k)) : null; };
+// level 1 / level 2 of a sales line: Device brand -> model, GIA brand -> type, Postpay type, TOL channel, Prepaid package
+function dayKeys(q, r) {
+  if (q === 'D') return [brandOf(r[10] || String(r[11] || '').split('|')[0]), String(r[11] || '').split('|').slice(-1)[0] || r[5] || ''];
+  if (q === 'G') return [brandOf(r[10]), r[11] || ''];
+  if (q === 'P') return [PTC(r[8]), ''];
+  if (q === 'T') return [r[9] || 'ไม่ระบุ', ''];
+  return [r[5] || 'ไม่ระบุ', ''];
+}
+const dfSkip = r => r[2] === 'D' && DFON && ((S.dbr && brandOf(r[10] || String(r[11] || '').split('|')[0]) !== S.dbr) || (S.dmd && String(r[11] || '').split('|').slice(-1)[0] !== S.dmd));
+
+function renderDaily(p, ks, codes, G) {
+  const P = PB[p], i = mi(p), u = unitOf(p), cols = fullDays(ks), cs = new Set(codes), comps = cmbI(p, i), n = cols.length, lastK = ks[ks.length - 1];
+  const tot = cols.map(k => k <= lastK ? shopStats(p, codes, [k], i).a : null);
+  const prv = cols.map(k => { const q = prevDay(k); return q != null && q >= FIRST ? shopStats(p, codes, [q], i).a : null; });
+  const idx = new Map(cols.map((k, j) => [k, j])), pidx = new Map(cols.map((k, j) => [prevDay(k), j]).filter(([q]) => q != null)), tree = {};
+  const node = (o, key) => o[key] || (o[key] = { v: new Array(n).fill(0), pv: new Array(n).fill(0), k: {} });
+  for (const r of DATA.tl || []) {
+    if (!comps.includes(r[2]) || !cs.has(r[3]) || dfSkip(r)) continue;
+    const j = r[0] <= lastK ? idx.get(r[0]) : undefined, jp = pidx.get(r[0]); if (j == null && jp == null) continue;
+    let [a1, a2] = dayKeys(r[2], r); if (p === 'X') { a2 = a1; a1 = PB[r[2]].t; }
+    const v = i ? +r[7] || 0 : +r[6] || 0, n1 = node(tree, a1), n2 = a2 ? node(n1.k, a2) : null;
+    if (j != null) { n1.v[j] += v; if (n2) n2.v[j] += v; }
+    if (jp != null && cols[jp] <= lastK) { n1.pv[jp] += v; if (n2) n2.pv[jp] += v; }
+  }
+  const sumTo = a => a.reduce((x, v, j) => x + (cols[j] <= lastK ? v || 0 : 0), 0);
+  const cell = (v, k) => `<td class="${dWe(k) ? 'we' : ''}">${k > lastK || v == null ? '' : v ? fmt(v) : '<span class="mut">0</span>'}</td>`;
+  const tail = (a, pa) => { const x = sumTo(a), y = sumTo(pa), c = y > 0 ? x / y - 1 : null; return `<td><b>${fmt(x)}</b></td><td>${fmt(y)}</td><td class="${chgCls(c)}">${sgn(c)}</td>`; };
+  const pl = S.mode === 'm' ? 'เดือนก่อน' : 'สัปดาห์ก่อน';
+  let h = `<thead><tr><th class="l">${esc(P.t)} (${u})</th>${cols.map(k => `<th class="${dWe(k) ? 'we' : ''}" title="${esc(kLab(k) + (dHol(k) ? ' · ' + dHol(k) : ''))}">${kDay(k)}<br><span style="font-weight:400">${WD[kDate(k).getUTCDay()]}</span></th>`).join('')}<th>รวม</th><th>${pl}</th><th>%</th></tr></thead><tbody>`;
+  h += `<tr class="tot"><td class="l">รวม</td>${cols.map((k, j) => cell(tot[j], k)).join('')}${tail(tot, prv.map((v, j) => cols[j] <= lastK ? v : 0))}</tr>`;
+  h += `<tr><td class="l mut">${pl} (วันเดียวกัน)</td>${cols.map((k, j) => `<td class="mut ${dWe(k) ? 'we' : ''}">${prv[j] == null ? '' : fmt(prv[j])}</td>`).join('')}<td colspan="3"></td></tr>`;
+  const L1 = Object.entries(tree).sort((a, b) => sumTo(b[1].v) - sumTo(a[1].v));
+  for (const [k1, n1] of L1) {
+    const kids = Object.entries(n1.k), open = !!S.anDX[k1];
+    h += `<tr class="grp" data-x="${esc(k1)}" style="${kids.length ? 'cursor:pointer' : ''}"><td class="l">${kids.length ? (open ? '▾ ' : '▸ ') : ''}${esc(k1)}</td>${cols.map((k, j) => cell(n1.v[j], k)).join('')}${tail(n1.v, n1.pv)}</tr>`;
+    if (open) h += kids.sort((a, b) => sumTo(b[1].v) - sumTo(a[1].v)).map(([k2, n2]) => `<tr class="lv2"><td class="l">${esc(k2)}</td>${cols.map((k, j) => cell(n2.v[j], k)).join('')}${tail(n2.v, n2.pv)}</tr>`).join('');
+  }
+  $('anDay').innerHTML = h + '</tbody>';
+  $('anDay').onclick = e => { const tr = e.target.closest && e.target.closest('tr[data-x]'); if (!tr) return; const k = tr.dataset.x; S.anDX[k] = !S.anDX[k]; render(); };
+  // line chart: this period vs the previous one, weekends and holidays shaded
+  const W = 760, H = 210, L = 56, R = 12, T = 12, B = 30, yMax = Math.max(1, ...tot.filter(v => v != null), ...prv.filter(v => v != null)) * 1.1;
+  const sx = j => L + (n > 1 ? j / (n - 1) : .5) * (W - L - R), sy = v => T + (1 - v / yMax) * (H - T - B), bw = (W - L - R) / Math.max(1, n - 1);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:260px" role="img" aria-label="${esc(`${P.t} รายวันเทียบ${pl}`)}">`;
+  cols.forEach((k, j) => { if (dWe(k)) svg += `<rect x="${sx(j) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}" fill="var(--warn-soft)"/>`; });
+  for (let t = 0; t <= 4; t++) { const v = yMax / 1.1 * t / 4; svg += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${fmt(v)}</text>`; }
+  cols.forEach((k, j) => { if (n <= 16 || j % 2 === 0 || j === n - 1) svg += `<text x="${sx(j)}" y="${H - B + 16}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${kDay(k)}</text>`; });
+  const path = a => a.map((v, j) => v == null ? null : `${sx(j).toFixed(1)},${sy(v).toFixed(1)}`).filter(Boolean).join(' ');
+  svg += `<polyline points="${path(prv)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  svg += `<polyline points="${path(tot)}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  tot.forEach((v, j) => { if (v != null) svg += `<circle cx="${sx(j)}" cy="${sy(v)}" r="3" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`; });
+  cols.forEach((k, j) => { const a = tot[j], b = prv[j]; svg += `<rect x="${sx(j) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent"><title>${esc(`${kLab(k)} (${WD[kDate(k).getUTCDay()]})${dHol(k) ? ' · ' + dHol(k) : ''}\nช่วงนี้ ${a == null ? '–' : fmt(a)} ${u}\n${pl} ${b == null ? '–' : fmt(b)} ${u}${a != null && b ? ' (' + sgn(a / b - 1) + ')' : ''}`)}</title></rect>`; });
+  svg += '</svg>';
+  $('anDayChart').innerHTML = `<div style="display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-bottom:4px"><span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--accent)" stroke-width="2"/></svg> ${esc(perLab(ks))}</span>` +
+    `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/></svg> ${pl}</span><span><span style="display:inline-block;width:12px;height:10px;background:var(--warn-soft);vertical-align:-1px"></span> เสาร์ อาทิตย์ วันหยุดนักขัตฤกษ์</span></div>` + svg;
+  $('anDayTitle').textContent = `ยอดขายรายวัน · ${P.t} (${u}) · ${AN_GROUPS.find(g => g[0] === S.anG)[1]}${S.shop ? ' · ' + SNAME[S.shop] : ''}`;
+  $('anDayNote').textContent = `แถวรวมมาจากยอดขายของหน้าเดียวกับตารางด้านบน · แถวย่อยจากรายการขาย (${p === 'X' ? 'สินค้า → Brand / ประเภท' : { D: 'Brand → รุ่น', G: 'Brand → ประเภท', P: 'ประเภท Postpay', T: 'ช่องทาง', R: 'แพ็กเกจ' }[p]}) คลิกแถวเพื่อดูรายละเอียด · ` +
+    `สีเหลือง = เสาร์ อาทิตย์ และวันหยุดนักขัตฤกษ์ (วางเมาส์บนหัวคอลัมน์ดูชื่อวันหยุด) · ${pl} = วันที่เดียวกัน · % = รวมช่วงนี้เทียบ${pl} วันเดียวกัน`;
+}
+
+// Scan each quadrant: opportunity (what reaching the benchmark / own last-month pace adds to month end) and what to do / feed in
+function renderQuad(groups, noPrev, ks, BM, u, dd, i) {
+  const full = fullDays(ks), left = full.filter(k => k > ks[ks.length - 1]).length, hz = left || full.length, hzl = left ? `อีก ${left} วันถึงสิ้น${S.mode === 'm' ? 'เดือน' : 'สัปดาห์'}` : `ต่อ${S.mode === 'm' ? 'เดือน' : 'สัปดาห์'} (${hz} วัน)`;
+  const PLAN = {
+    'ดาวเด่น': ['รักษาระดับ และใช้เป็นต้นแบบ: ให้เป็นพี่เลี้ยง แชร์สคริปต์และวิธีปิดการขายกับทีม', 'วิธีขายที่ได้ผลของคนกลุ่มนี้ (สคริปต์ โปรที่ใช้ เคสลูกค้า) เพื่อนำไปสอนต่อ'],
+    'ดาวรุ่ง': ['ยังต่ำกว่าค่าเฉลี่ยแต่กำลังโต: ตั้งเป้ารายวันให้ถึงค่าเฉลี่ย และดันรุ่นใน "ยังต้องเพิ่ม"', 'เป้ารายวันรายคน และ Stock ของรุ่นที่ต้องดันในสาขา'],
+    'ฐานหลัก': ['PDT ยังสูงแต่ชะลอลง: เช็ค Stock รุ่นขายดี Traffic และตารางวันหยุด ก่อนยอดหลุดค่าเฉลี่ย', 'Stock รุ่นขายดี จำนวนลูกค้าเข้าร้าน และวันทำงานจริงของคนนี้'],
+    'ต้องฟื้นฟู': ['ต่ำกว่าค่าเฉลี่ยและยังลดลง: Coaching รายวัน จับคู่พี่เลี้ยงจากดาวเด่น ติดตามยอดทุกวัน', 'ผล Coaching รายวัน วันทำงานจริง และสาเหตุ (Stock / ทักษะ / ลูกค้า)'],
+  };
+  const gcls = { 'ดาวเด่น': 'ok', 'ดาวรุ่ง': 'ok', 'ฐานหลัก': 'warn', 'ต้องฟื้นฟู': 'bad' };
+  const opp = q => { const ref = q.r.b[BM]; if (q.x < 1 && ref) return Math.max(0, ref - q.r.a) * hz; if (q.x >= 1 && q.r.m != null && q.r.m > q.r.a) return (q.r.m - q.r.a) * hz; return 0; };
+  let all = 0;
+  $('anQuad').innerHTML = groups.map(([g, l]) => {
+    const rows = l.map(q => ({ q, o: opp(q) })).sort((a, b) => b.o - a.o || b.q.x - a.q.x), tot = rows.reduce((x, r) => x + r.o, 0); all += tot;
+    const [act, inp] = PLAN[g];
+    return `<details class="dr" ${l.length ? 'open' : ''}><summary><b><span class="pill ${gcls[g]}">${g}</span> ${l.length} คน</b><span class="mut" style="font-size:12.5px">${tot ? `โอกาส +${fmt(tot)} ${u}` : 'รักษาระดับ'}</span><span style="font-size:12.5px">${esc(act)}</span><span></span></summary>` +
+      `<div style="padding:0 12px 10px"><p class="note" style="margin:4px 0 8px"><b>Input ที่ต้องการ:</b> ${esc(inp)}</p>` +
+      (rows.length ? `<div class="tw"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>PDT/วัน</th><th>vs ${esc(BM)}</th><th>เทียบตัวเอง</th><th>โอกาส (${u})</th><th class="l">รุ่น / รายการที่ควรดัน</th></tr></thead><tbody>` +
+        rows.map(({ q, o }) => `<tr><td class="l">${esc(q.r.s.name)}</td><td class="l">${esc(SNAME[q.r.s.sh])}</td><td class="l">${esc(q.r.s.role)}</td><td>${fmt(q.r.a, dd)}</td><td class="${q.x >= 1 ? 'ok' : q.x >= .8 ? 'warn' : 'bad'}">${pct(q.x)}</td><td class="${chgCls(q.y)}">${sgn(q.y)}</td><td>${o ? '+' + fmt(o) : '–'}</td>` +
+          `<td class="l">${q.r.it && q.r.it.bad.length ? q.r.it.bad.map(x => `<span class="pill bad">${esc(x.key.length > 26 ? x.key.slice(0, 25) + '…' : x.key)}</span>`).join(' ') : '<span class="mut">–</span>'}</td></tr>`).join('') + '</tbody></table></div>' : '<p class="note">ไม่มีพนักงานในกลุ่มนี้</p>') + '</div></details>';
+  }).join('');
+  $('anQuadNote').textContent = `โอกาสรวม +${fmt(all)} ${u} ${hzl} · โอกาส = (ค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน − PDT) × จำนวนวัน สำหรับคนที่ต่ำกว่าค่าเฉลี่ย, = (PDT เดือนก่อน − PDT ตอนนี้) × จำนวนวัน สำหรับฐานหลักที่ชะลอ · ` +
+    `รุ่นที่ควรดัน = "ยังต้องเพิ่ม" ตามที่เลือกใน ถอดแบบจาก` + (noPrev.length ? ` · ไม่มียอดเดือนก่อน (ไม่ได้จัดกลุ่ม): ${noPrev.map(r => r.s.name.split(' ')[0]).join(', ')}` : '');
+}
+
+// No Sale, person by person: days worked (schedule sheet), other products sold, last sale of this product, last period, the shop's best seller and colleague
+function renderNoSale(p, ks, mk, staff, ns, u, i) {
+  const P = PB[p], DO = DATA.dayoff, comps = cmb(p), SI = ANX.SI || {}, firstK = typeof FIRST === 'number' ? FIRST : ks[0];
+  const work = e => { if (!DO || !DO.off) return null; let w = 0; for (const k of ks) { const c = (DO.off[k] || {})[e], t = c ? (DO.types || {})[c] : null; if (!(t === 'หยุด' || t === 'ลา' || t === 'ชดทั้งวัน')) w++; } return w; };
+  const lastSale = e => { for (let k = ks[ks.length - 1]; k >= firstK; k--) for (const q of comps) if (av((AS[e] || {})[q], k, 0) > 0) return k; return null; };
+  const rows = ns.map(s => {
+    const w = work(s.e), ls = lastSale(s.e), pv = mk.length ? staffStats(p, s.e, mk, 0).a : 0;
+    const other = AN_PRODS.filter(q => !comps.includes(q.k)).map(q => [q, staffStats(q.k, s.e, ks, 0).a]).filter(([, v]) => v > 0);
+    const mates = STAFF.filter(t => t.sh === s.sh && t.e !== s.e).map(t => [t, staffStats(p, t.e, ks, 0).a]).sort((a, b) => b[1] - a[1]);
+    const top = Object.entries(SI[s.sh] || {}).sort((a, b) => b[1] - a[1])[0];
+    const shopQ = shopStats(p, [s.sh], ks, 0).a;
+    const why = w === 0 ? 'หยุด / ลา ทั้งช่วง' : pv > 0 ? `ช่วงก่อนขายได้ ${fmt(pv)} → ช่วงนี้ยังไม่มียอด` : ls ? `ขายล่าสุด ${kLab(ls)}` : `ยังไม่มียอดตั้งแต่ ${kLab(firstK)}`;
+    const todo = w === 0 ? 'ไม่ได้ทำงานในช่วงนี้ ติดตามเมื่อกลับมา' : [mates[0] && mates[0][1] > 0 ? `ประกบกับ ${mates[0][0].name.split(' ')[0]} (ขายได้ ${fmt(mates[0][1])})` : 'สาขานี้ยังไม่มีใครขายได้ เช็ค Stock / โปร',
+      top ? `เริ่มจาก ${top[0]}` : '', other.length ? 'มียอดสินค้าอื่น ชวนขายพ่วง' : 'ยังไม่มียอดสินค้าใดเลย ต้องติดตามรายวัน'].filter(Boolean).join(' · ');
+    return { s, w, ls, pv, other, mates, top, shopQ, why, todo, sev: (w === 0 ? 0 : 1) * (2 + (pv > 0 ? 1 : 0) + (other.length ? 0 : 1)) };
+  }).sort((a, b) => b.sev - a.sev || SNAME[a.s.sh].localeCompare(SNAME[b.s.sh]));
+  $('anNsTitle').textContent = `4 · พนักงาน No Sale ${P.t} · ${ns.length} จาก ${staff.length} คน`;
+  $('anNs').innerHTML = rows.length ? `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>วันทำงาน</th><th class="l">ขายสินค้าอื่นได้</th><th>ช่วงก่อน</th><th>ยอดสาขา</th><th class="l">วิเคราะห์</th><th class="l">สิ่งที่ต้องทำ</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${r.w == null ? '–' : `${r.w}/${ks.length}`}</td>` +
+      `<td class="l">${r.other.length ? r.other.map(([q, v]) => `${esc(q.t)} ${fmt(v)}`).join(' · ') : '<span class="bad">ไม่มี</span>'}</td><td>${fmt(r.pv)}</td><td>${fmt(r.shopQ)}</td>` +
+      `<td class="l ${r.w === 0 ? 'mut' : 'bad'}">${esc(r.why)}</td><td class="l">${esc(r.todo)}</td></tr>`).join('') + '</tbody>'
+    : `<tbody><tr><td class="l ok">ทุกคนมียอด ${esc(P.t)} ในช่วงนี้</td></tr></tbody>`;
+  $('anNsNote').textContent = `No Sale = ไม่มียอด ${P.t} (จำนวน) ในช่วง ${perLab(ks)} · วันทำงาน = วันในช่วงที่ไม่ใช่วันหยุด / ลา ในตารางวันหยุด${DO && DO.asof ? ` (อัปเดต ${DO.asof})` : ''} · ` +
+    `ขายสินค้าอื่น = จำนวนที่ขายได้ในช่วงเดียวกัน · ยอดสาขา = จำนวน ${P.t} ของทั้งสาขา · เรียงจากคนที่ทำงานแต่ไม่มียอดสินค้าใดเลยก่อน`;
+}
+
+// Stock planning (Nami 8 Dec 2026): 1) move stock inside the area from shops with high Cover Week / no sales to shops about to run out,
+// 2) what to order from HQ. Cover Week = stock ÷ (sales 28 days ÷ 4), same bands as /ln/ Stock (< 4 low, 4–8 ok, > 8 over)
+function renderStockPlan(P, codes) {
+  const items = (DATA.stk && DATA.stk.items || []).filter(r => stkOk(P, r) && stkDF(r) && SNAME[r[0]]), cs = new Set(codes), wk = r => r[5] / 4;
+  const cov = (st, s28) => s28 > 0 ? st / (s28 / 4) : null, fw = v => v == null ? '–' : fmt(v, 1);
+  const by = {}; for (const r of items) (by[r[2]] = by[r[2]] || []).push(r);
+  const moves = [], orders = [];
+  for (const [code, rs] of Object.entries(by)) {
+    const lab = rs[0][3] || rs[0][15], price = Math.max(...rs.map(r => r[12] || 0)) || 0;
+    const rec = rs.filter(r => cs.has(r[0]) && r[5] > 0 && r[4] < wk(r) * 2).map(r => ({ r, need: Math.ceil(wk(r) * 4 - Math.max(0, r[4])) })).filter(x => x.need > 0)
+      .sort((a, b) => (cov(a.r[4], a.r[5]) ?? 0) - (cov(b.r[4], b.r[5]) ?? 0) || b.r[5] - a.r[5]);
+    const don = rs.filter(r => r[4] > 0 && (r[5] <= 0 || r[4] > wk(r) * 8)).map(r => ({ r, sur: Math.floor(r[5] <= 0 ? r[4] : r[4] - wk(r) * 8) })).filter(x => x.sur > 0).sort((a, b) => b.sur - a.sur);
+    for (const x of rec) for (const d of don) {
+      if (d.r[0] === x.r[0] || !d.sur || !x.need) continue;
+      const q = Math.min(d.sur, x.need); d.sur -= q; x.need -= q;
+      moves.push({ lab, code, from: d.r, to: x.r, q, v: q * (x.r[12] || price) });
+    }
+    const st = rs.filter(r => cs.has(r[0])), stock = st.reduce((a, r) => a + Math.max(0, r[4]), 0), s28 = st.reduce((a, r) => a + r[5], 0);
+    const need = Math.ceil(s28 - stock);  // to 4 weeks of the group's sales (= /ln/ "ควรเติมให้ถึง 4 Week")
+    if (s28 > 0 && need > 0) orders.push({ lab, code, brand: rs[0][13], s28, stock, c: cov(stock, s28), need, v: need * price, short: rec.filter(x => x.need > 0).map(x => [x.r[0], x.need]) });
+  }
+  moves.sort((a, b) => (cov(a.to[4], a.to[5]) ?? 0) - (cov(b.to[4], b.to[5]) ?? 0) || b.v - a.v);
+  const mt = moves.slice(0, 40), mq = moves.reduce((a, m) => a + m.q, 0), mv = moves.reduce((a, m) => a + m.v, 0);
+  $('anXfer').innerHTML = mt.length ? `<thead><tr><th class="l">รุ่น</th><th class="l">โอนจากสาขา</th><th>Stock</th><th>Cover Week</th><th class="l">ไปสาขา</th><th>Stock</th><th>ขาย 28 วัน</th><th>Cover Week</th><th>จำนวนโอน</th><th>มูลค่า (บาท)</th></tr></thead><tbody>` +
+    mt.map(m => `<tr><td class="l" title="${esc(m.code)}">${esc(m.lab)}</td><td class="l">${esc(SNAME[m.from[0]])}</td><td>${fmt(m.from[4])}</td><td class="mut">${m.from[5] > 0 ? fw(cov(m.from[4], m.from[5])) : 'ไม่มีขาย'}</td>` +
+      `<td class="l">${esc(SNAME[m.to[0]])}</td><td class="${m.to[4] <= 0 ? 'bad' : ''}">${fmt(m.to[4])}</td><td>${fmt(m.to[5])}</td><td class="bad">${fw(cov(Math.max(0, m.to[4]), m.to[5]))}</td><td><b>${fmt(m.q)}</b></td><td>${fmt(m.v)}</td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="l">ไม่มีรายการที่ควรโอนในกลุ่มนี้ (ไม่มีสาขาที่เสี่ยงขาด หรือไม่มีสาขาที่มี Stock เกิน)</td></tr></tbody>';
+  const asof = DATA.stk && DATA.stk.asof ? `Stock ณ ${DATA.stk.asof}` : 'ไม่มีข้อมูล Stock';
+  $('anXferNote').textContent = `${moves.length} รายการ · ${fmt(mq)} ชิ้น · ประมาณ ${fmt(mv)} บาท${moves.length > mt.length ? ` (แสดง ${mt.length} รายการแรก)` : ''} · ${asof} · สาขาที่รับ = สาขาในกลุ่มที่เลือกที่ Cover ต่ำกว่า 2 Week (รวมของหมด) ` +
+    `เติมให้ถึง 4 Week · สาขาที่ส่ง = ทุกสาขาใน Lower North ที่ไม่มีขาย 28 วัน (โอนได้ทั้งหมด) หรือ Cover เกิน 8 Week (เก็บไว้ 8 Week) · จับคู่ตาม Matcode เดียวกัน เรียงจากสาขาที่เสี่ยงขาดก่อน`;
+  orders.sort((a, b) => b.v - a.v);
+  const ot = orders.slice(0, 40), oq = orders.reduce((a, o) => a + o.need, 0), ov = orders.reduce((a, o) => a + o.v, 0);
+  $('anOrder').innerHTML = ot.length ? `<thead><tr><th class="l">รุ่น</th><th class="l">Brand / กลุ่ม</th><th>ขาย 28 วัน</th><th>เฉลี่ย/Week</th><th>Stock รวม</th><th>Cover Week</th><th>ควรสั่ง (ชิ้น)</th><th>มูลค่าประมาณ (บาท)</th><th class="l">สาขาที่ยังขาดหลังโอน</th></tr></thead><tbody>` +
+    ot.map(o => `<tr><td class="l" title="${esc(o.code)}">${esc(o.lab)}</td><td class="l">${esc(o.brand || '')}</td><td>${fmt(o.s28)}</td><td>${fmt(o.s28 / 4, 1)}</td><td class="${o.stock <= 0 ? 'bad' : ''}">${fmt(o.stock)}</td><td class="${o.c == null || o.c < 4 ? 'bad' : ''}">${fw(o.c)}</td><td><b>${fmt(o.need)}</b></td><td>${fmt(o.v)}</td>` +
+      `<td class="l" style="font-size:12.5px">${o.short.slice(0, 3).map(([c, q]) => `${esc(SNAME[c])} ${fmt(q)}`).join(' · ') || '<span class="mut">–</span>'}</td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="l">ไม่มีรุ่นที่ต้องสั่งเพิ่ม (Stock รวมพอขายเกิน 4 Week)</td></tr></tbody>';
+  $('anOrderNote').textContent = `${orders.length} รายการ · ${fmt(oq)} ชิ้น · ประมาณ ${fmt(ov)} บาท${orders.length > ot.length ? ` (แสดง ${ot.length} รายการแรก เรียงตามมูลค่า)` : ''} · ${asof} · ` +
+    `ควรสั่ง = ขาย 28 วัน − Stock รวมของสาขาในกลุ่ม (ให้พอขาย 4 Week แบบเดียวกับ /ln/) · การโอนในพื้นที่ไม่เพิ่ม Stock รวม จึงสั่งจากส่วนกลางตามยอดที่ยังขาด · สาขาที่ยังขาดหลังโอน = สาขาที่โอนในพื้นที่แล้วยังไม่ถึง 4 Week`;
+}
+
 function renderAn(ks, pk) {
   setSeg('anGrp', S.anG); setSeg('anBm', S.anB); setSeg('anLv', S.anL); $('anProd').querySelectorAll('button').forEach(b => b.classList.toggle('on', S.anPs.includes(b.dataset.v)));
   const p = S.anP, P = PB[p], i = mi(p), u = unitOf(p), dd = i ? 0 : 2, BM = S.anB;
@@ -894,14 +1093,14 @@ function renderAn(ks, pk) {
   const missing = frm ? Object.entries(frm.shops).filter(([c]) => !SNAME[c]).map(([, n]) => n) : [];
   $('anNote').textContent = `${P.t} · ${AN_GROUPS.find(g => g[0] === S.anG)[1]} ${G.length} สาขา ${staff.length} คน · ${perLab(ks)} · เทียบ ${BM} (Type Shop / ตำแหน่งเดียวกัน)` +
     (missing.length ? ` · ไม่มีข้อมูลยอดขายของ ${missing.join(', ')} ในหน้านี้` : '') + (BM !== 'Area' ? ` · ค่าเฉลี่ย ${BM} เป็น MTD ของเดือนล่าสุด` : '');
-  if (!G.length) { ['anCards', 'anShop', 'anTop', 'anPrCards', 'anPrT', 'anPeople', 'anChart', 'anDrill', 'anStock', 'anSuggest'].forEach(id => $(id).innerHTML = ''); return; }
+  if (!G.length) { ['anCards', 'anShop', 'anTop', 'anPrCards', 'anPrT', 'anDay', 'anDayChart', 'anPeople', 'anChart', 'anQuad', 'anNs', 'anDrill', 'anStock', 'anXfer', 'anOrder', 'anSuggest'].forEach(id => $(id).innerHTML = ''); return; }
   // ---- summary cards
   const st = shopStats(p, codes, ks), pv = shopStats(p, codes, pk), ch = pv.a > 0 ? st.a / pv.a - 1 : null;
   const tyOne = S.anG !== 'all' && !frm ? S.anG : null;
   const bg = tyOne ? benchG(p, ks, tyOne) : benchFor(p, ks, codes), pd = staff.length ? st.a / staff.length / ks.length : null;
   const ns = staff.filter(s => staffStats(p, s.e, ks, 0).a <= 0);
   const rank = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).filter(r => r.x.ach != null).sort((a, b) => b.x.ach - a.x.ach);
-  const lost = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && stkOk(P, r) && stkDF(r));
+  const lost = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && r[4] <= 0 && r[5] >= 2 && stkOk(P, r) && stkDF(r));
   const lostN = lost.reduce((x, r) => x + (r[11] || 0), 0);
   const card = (k, v, s1, s2) => `<div class="card kpi"><span class="k">${k}</span><span class="v">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   $('anCards').innerHTML = [
@@ -936,6 +1135,7 @@ function renderAn(ks, pk) {
   $('anShopTitle').textContent = `Performance ตาม Type Shop · ${P.t} (${u})`;
   $('anShopNote').textContent = `vs ${BM} = PDT เทียบค่าเฉลี่ย ${BM} ของ Type Shop เดียวกัน (วางเมาส์ดูค่าเฉลี่ยและส่วนต่าง) · No Sale วางเมาส์ดูรายชื่อ`;
   renderAnProd(ks, pk, codes, G);
+  renderDaily(p, ks, codes, G);
   // ---- 1. people
   const idxOf = (q, e, role, kk) => { const a = staffStats(q, e, kk).a / kk.length, r = benchG(q, kk, null, role)[BM]; return r ? a / r : null; };
   // strong / weak items of the selected product (Nami 8 Dec 2026): top 3 sold items, and items the same position sells more in the Area
@@ -1034,6 +1234,7 @@ function renderAn(ks, pk) {
   }
   svg += `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle" font-size="11.5" fill="var(--muted)">PDT เทียบค่าเฉลี่ย ${esc(BM)} ตำแหน่งเดียวกัน →</text></svg>`;
   const groups = ['ดาวเด่น', 'ดาวรุ่ง', 'ฐานหลัก', 'ต้องฟื้นฟู'].map(g => [g, pts.filter(q => QN(q) === g)]);
+  ANX.SI = SI; ANX.itemKey = itemKey;
   const gcls = { 'ดาวเด่น': 'ok', 'ดาวรุ่ง': 'ok', 'ฐานหลัก': 'warn', 'ต้องฟื้นฟู': 'bad' };
   const gdesc = { 'ดาวเด่น': 'PDT สูงกว่าค่าเฉลี่ยและโตเร็วกว่าค่ากลางของกลุ่ม', 'ดาวรุ่ง': 'PDT ยังต่ำกว่าค่าเฉลี่ยแต่โตเร็ว', 'ฐานหลัก': 'PDT สูงกว่าค่าเฉลี่ยแต่โตช้าลง', 'ต้องฟื้นฟู': 'PDT ต่ำกว่าค่าเฉลี่ยและโตช้า' };
   $('anChartTitle').textContent = `จัดกลุ่มพนักงาน ${P.t} (PDT เทียบค่าเฉลี่ย ${BM} × การเติบโตเทียบเดือนก่อน)`;
@@ -1055,6 +1256,9 @@ function renderAn(ks, pk) {
     lostR.map(r => `<tr><td class="l">${esc(SNAME[r[0]])}</td><td class="l">${esc(r[15] || r[3])}</td><td>${fmt(r[5])}</td><td>${r[7] ? kLab(r[7]) : '–'}</td><td class="bad">${fmt(r[4])}</td><td>${fmt(r[10], 1)}</td><td>${fmt(r[11])}</td></tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="l">ไม่มีรุ่นขายดีที่ Stock หมดในกลุ่มนี้</td></tr></tbody>';
   $('anStockNote').textContent = (stkList(P).length ? '' : `${P.t} ไม่มีข้อมูล Stock แสดง Device + GIA · `) + `รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0 · เสียโอกาส = ยอดขายเฉลี่ยต่อวัน × วันที่ของหมด (ข้อมูล Stock ${DATA.stk && DATA.stk.asof ? 'ถึง ' + DATA.stk.asof : ''})`;
+  renderQuad(groups, noPrev, ks, BM, u, dd, i);
+  renderNoSale(p, ks, mk, staff, ns, u, i);
+  renderStockPlan(P, codes);
   renderSuggest(p, ks, G, BM);
 }
 
@@ -1064,7 +1268,7 @@ function renderSuggest(p, ks, G, BM) {
   const probs = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).filter(r => r.x.ach != null).sort((a, b) => a.x.ach - b.x.ach).filter((r, j) => r.x.ach < .9 || j < 2).slice(0, 4);
   const fcRate = cs => { const set = new Set(ks), rows = DATA.fc.filter(r => r[0] === 'P' && cs.includes(r[1]) && set.has(r[3])); return rows.length >= 5 ? rows.filter(r => r[4]).length / rows.length : null; };
   const nsShare = cs => { const st = STAFF.filter(s => cs.includes(s.sh)); return st.length ? st.filter(s => staffStats(p, s.e, ks, 0).a <= 0).length / st.length : null; };
-  const oos = c => (DATA.stk && DATA.stk.items || []).filter(r => r[0] === c && stkOk(P, r) && stkDF(r)).length;
+  const oos = c => (DATA.stk && DATA.stk.items || []).filter(r => r[0] === c && r[4] <= 0 && r[5] >= 2 && stkOk(P, r) && stkDF(r)).length;
   const out = probs.map(({ s, x }) => {
     let model = null, mlab, items = [];
     if (BM === 'Area') {
