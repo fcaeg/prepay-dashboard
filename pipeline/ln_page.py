@@ -88,6 +88,26 @@ def sr_bundle(shops=()):
     for (sh, k), r in ln.iterrows(): per.setdefault(sh, []).append([int(k), round(r.q), round(r.b), round(r.x)])
     return {'y0': y0, 'asof': asof, 'src': src, 'd': out, 's': per, 'e': emp}
 
+def upc_models():
+    """Device units per model per day in UPC shops (HR roster area 'UPC - ...', same heads as pdt.py's UPC scope), from HQ Self Refresh
+    (has the model, no salesperson), this month and last. Model names follow perf_items so they match the TSM lines (Nami 8 Dec 2026).
+    -> {asof, hc: UPC sales heads, d: [[day of year, model, units, net], ...]}"""
+    import pandas as pd, pdt
+    st = os.path.join(HERE, 'state'); f, fi = os.path.join(st, 'sr_dev.csv.gz'), os.path.join(st, 'perf_items.csv')
+    m = pdt.roster()
+    if m is None or not os.path.exists(f): return None
+    upc = set(m[m.area.str.startswith('UPC -')].shop) - {''}
+    d = pd.read_csv(f, dtype={'shop': str, 'mat': str}, usecols=['day', 'shop', 'model', 'mat', 'q', 'n'])
+    d = d[d.shop.isin(upc)]
+    if not len(d): return None
+    last = d.day.max(); y, mo = int(last[:4]), int(last[5:7]); first = f'{y - (mo == 1)}-{(mo - 2) % 12 + 1:02d}-01'
+    d = d[(d.day >= first) & (d.day.str[:4] == last[:4])].copy()
+    names = dict(zip(*[pd.read_csv(fi, dtype=str)[c] for c in ('code', 'model')])) if os.path.exists(fi) else {}
+    d['m'] = [names.get(c) or md for c, md in zip(d.mat, d.model)]
+    d['k'] = pd.to_datetime(d.day).dt.dayofyear
+    g = d.groupby(['k', 'm'])[['q', 'n']].sum()
+    return {'asof': last, 'd': [[int(k), mm, round(r.q), round(r.n)] for (k, mm), r in g.iterrows() if r.q]}
+
 def summary(full, now):
     import base64, gzip, hashlib
     data = {k: full.get(k) for k in SUM_KEYS}
@@ -101,6 +121,8 @@ def summary(full, now):
     data['tl'] += [[r[0], '', 'T', r[3], r[4], '', r[6], r[7], '', r[9] if len(r) > 9 else ''] for r in full.get('tl') or [] if r[2] == 'T']
     # HQ monthly targets by Device brand / GIA type per shop for the Analysis by-product table (Nami 8 Dec 2026)
     data['ptg'] = {m: {sh: {k: v for k, v in o.items() if k in ('D', 'Gt')} for sh, o in by.items()} for m, by in (full.get('ptg') or {}).items()}
+    try: data['upm'] = upc_models()  # UPC top Device models for Analysis (Nami 8 Dec 2026)
+    except Exception as e: print('summary upm: WARNING', repr(e)); data['upm'] = None
     data['srb'] = sr_bundle([s['c'] for s in full.get('shops') or []])
     stk = full.get('stk') or {}
     data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[4] <= 0 and (r[5] or 0) >= 2]} if stk else None
