@@ -112,7 +112,7 @@ def kind(name):
     if re.search(r'individual[ _]target[ _]of', n): return 'indtarget'
     if re.search(r'target[ _]of[ _][a-z]{3}', n): return 'target'
     if n.startswith('manpower') or 'headcount' in n: return 'manpower'
-    if re.search(r'serial.*expir|expir.*serial|^sn[ _]?sim|แจ้งเตือนซิม|ซิม.*หมดอายุ', n): return 'snexpiry'
+    if re.search(r'serial.*expir|expir.*serial|^sn[ _]?sim|แจ้งเตือนซิม|ซิม.*หมดอายุ|exp[ _]prepaid[ _]sim', n): return 'snexpiry'
     if re.match(r'^prepaid[ _]sales[ _]by[ _]store', n): return 'mom2750'
     if n.startswith('master prepaid') or n.startswith('master_prepaid'): return 'master'
     return None

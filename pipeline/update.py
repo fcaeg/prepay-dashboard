@@ -132,17 +132,24 @@ def load_snexpiry(path):
                 t = pd.to_datetime(v, errors='coerce'); return '' if pd.isna(t) else t.strftime('%Y-%m-%d')
         d['exp'] = d['อายุระบบ'].map(dt)
     else:
-        d = pd.read_excel(xl, 0, dtype=str); d.columns = [str(c).strip() for c in d.columns]
-        st = d['Status'].astype(str).str.split(':').str[0].str.strip()
+        # header row: the row that holds "Serial number" (row 1, or row 3 in "Update_Exp_prepaid_sim_data" with a title on top)
+        h0 = pd.read_excel(xl, 0, header=None, nrows=10, dtype=str)
+        hr = next((i for i in range(len(h0)) if 'serial number' in [str(v).strip().lower() for v in h0.iloc[i]]), 0)
+        d = pd.read_excel(xl, 0, header=hr, dtype=str); d.columns = [str(c).strip() for c in d.columns]
+        st = d['Status'].fillna('').astype(str).str.split(':').str[0].str.strip()
+        st = st.mask(st.isin(['', 'nan']), 'New Lot')        # blank status + "no valid" expiry = new lot, not in the system yet
         keep = st.isin(['Valid', 'New Lot']) & (d['Plnt'].astype(str).str.strip() == '0321' if 'Plnt' in d else True)
         print('sn expiry: status', st.value_counts().to_dict(), '-> kept', int(keep.sum()))
         d = d[keep].copy(); d['nl'] = st[keep] == 'New Lot'
-        d['exp'] = pd.to_datetime(d['Expire Date'], format='%d/%m/%Y', errors='coerce').dt.strftime('%Y-%m-%d').fillna('')
+        ex = d['Expire Date'].astype(str).str.strip()
+        d['exp'] = pd.to_datetime(ex, format='%d/%m/%Y', errors='coerce').fillna(pd.to_datetime(ex.str[:10], format='%Y-%m-%d', errors='coerce')).dt.strftime('%Y-%m-%d').fillna('')
+        d.loc[d.nl, 'exp'] = ''
     d['serial'] = d['Serial number'].astype(str).str.strip().str.replace(r'\.0$', '', regex=True); d = d[d.serial.str.match(r'^\d{10,}$')]
     lab = lambda r: 'ซิม New Lot' if r.nl else (f"ซิมหมดอายุ {TH[int(r.exp[5:7]) - 1]} {int(r.exp[:4]) + 543 - 2500}" if r.exp else 'ซิมไม่ระบุวันหมดอายุ')
     old = load('watch_serials.csv'); old = old.fillna('') if old is not None else pd.DataFrame(columns=WATCH_COLS)
     o = old.set_index('serial'); today = datetime.date.today().isoformat()
-    new = pd.DataFrame({'serial': d.serial, 'list': [lab(r) for r in d.itertuples()], 'area': '', 'shop_name': 'SLoc ' + d['SLoc'].astype(str).str.strip(),
+    new = pd.DataFrame({'serial': d.serial, 'list': [lab(r) for r in d.itertuples()], 'area': d['Area'].fillna('').astype(str).str.strip() if 'Area' in d else '',
+                        'shop_name': (d['Shop Name'].fillna('').astype(str).str.strip() if 'Shop Name' in d else pd.Series('', index=d.index)).mask(lambda x: x.isin(['', 'nan']), 'SLoc ' + d['SLoc'].astype(str).str.strip()),
                         'added': d.serial.map(o['added'] if 'added' in o else {}).fillna(today), 'expiry': d['exp'], 'matcode': d['Material'].astype(str).str.strip()})
     sold = load('watch_sold.csv'); sold = set(sold.serial) if sold is not None else set()
     rest = old[~old.serial.isin(set(new.serial)) & old.serial.isin(sold)]
