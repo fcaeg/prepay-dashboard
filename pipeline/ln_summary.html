@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<title>Lower North Summary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --fg: #1f1e1c; --muted: #6b6862; --line: #e3e0d8; --soft: #f1efe9;
+  --accent: #3a4fd6; --accent-soft: #e7eafb; --ok: #23864f; --ok-soft: #e3f3ea; --warn: #a86a12; --warn-soft: #fbf0dc; --bad: #c53b32; --bad-soft: #fbe6e4;
+  --shadow: 0 1px 2px rgba(0,0,0,.05);
+  --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1b1a18; --panel: #252421; --fg: #eeece6; --muted: #a5a29a; --line: #393733; --soft: #2d2b28;
+  --accent: #8b9bff; --accent-soft: #2c3150; --ok: #4cc185; --ok-soft: #1f3a2b; --warn: #e0a63e; --warn-soft: #3d3020; --bad: #ef6b60; --bad-soft: #452523; --shadow: none;
+} }
+:root[data-theme="dark"] {
+  --bg: #1b1a18; --panel: #252421; --fg: #eeece6; --muted: #a5a29a; --line: #393733; --soft: #2d2b28;
+  --accent: #8b9bff; --accent-soft: #2c3150; --ok: #4cc185; --ok-soft: #1f3a2b; --warn: #e0a63e; --warn-soft: #3d3020; --bad: #ef6b60; --bad-soft: #452523; --shadow: none;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 92rem; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left)) 48px max(16px, env(safe-area-inset-right)); }
+h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 17px; font-weight: 600; margin: 0; }
+.sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 16px; margin-bottom: 12px; }
+/* lock screen */
+.lock { min-height: 80vh; display: grid; place-items: center; }
+.lock form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 28px; width: min(360px, 100%); display: grid; gap: 12px; box-shadow: var(--shadow); }
+.lock input { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+.lock button, .btn { font: inherit; font-weight: 600; padding: 10px 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+.err { color: var(--bad); font-size: 13px; min-height: 1.2em; margin: 0; }
+/* controls */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; display: grid; gap: 8px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.tabs button { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tabs button.on { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { font: inherit; font-size: 13px; border: 0; background: none; padding: 5px 11px; cursor: pointer; color: var(--muted); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.fld { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); max-width: 100%; }
+.sec { display: grid; gap: 10px; margin-top: 22px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; box-shadow: var(--shadow); min-width: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.kpi { display: grid; gap: 4px; cursor: pointer; }
+.kpi .k { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.kpi .v { font-size: 26px; font-weight: 700; line-height: 1.15; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.meter { height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.meter i { display: block; height: 100%; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .mut { color: var(--muted); }
+.tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--soft); position: sticky; top: 0; }
+th.l, td.l { text-align: left; }
+tr.grp td { background: var(--soft); font-weight: 600; }
+tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
+td.hm { text-align: center; font-weight: 600; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill.bad { background: var(--bad-soft); } .pill.warn { background: var(--warn-soft); } .pill.ok { background: var(--ok-soft); } .pill.mut { background: var(--soft); }
+.alerts { display: grid; gap: 8px; }
+.al { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; padding: 10px 12px; }
+.al.high { border-left-color: var(--bad); } .al.low { border-left-color: var(--line); }
+.al .t { font-weight: 600; } .al .d { color: var(--muted); font-size: 12.5px; grid-column: 2; } .al .a { grid-column: 2; font-size: 13px; }
+.al .a b { color: var(--accent); }
+.bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.note { font-size: 12px; color: var(--muted); margin: 0; max-width: 90ch; }
+.lead { font-size: 15px; line-height: 1.7; margin: 0; max-width: 90ch; }
+.flt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Lower North Summary</h1>
+      <p class="sub" id="asof">ข้อมูลอัปเดต __BUILT__</p>
+    </div>
+  </header>
+
+  <div class="lock" id="lock">
+    <form id="lockForm" autocomplete="off">
+      <h2>ใส่รหัสผ่านเพื่อดูข้อมูล</h2>
+      <input id="pw" type="password" inputmode="numeric" placeholder="รหัสผ่าน" aria-label="รหัสผ่าน" autofocus>
+      <button type="submit" id="pwBtn">เข้าดู</button>
+      <p class="err" id="pwErr"></p>
+    </form>
+  </div>
+
+  <main id="app" hidden>
+    <div class="bar">
+      <nav class="tabs" id="tabs"></nav>
+      <div class="ctl">
+        <div class="seg" id="sMode"><button data-v="w">WoW</button><button data-v="m">MoM</button></div>
+        <label class="fld">ช่วง <select id="sPer"></select></label>
+        <div class="seg" id="sMet"><button data-v="n">Net Amount</button><button data-v="q">QTY</button></div>
+        <div class="seg" id="sSplit"><button data-v="w">8779</button><button data-v="f">Flat Rate</button></div>
+      </div>
+      <p class="note" id="perNote"></p>
+    </div>
+
+    <!-- main analysis -->
+    <section id="vOv">
+      <div class="sec"><p class="lead" id="ovLead"></p></div>
+      <div class="sec"><h2>ภาพรวมรายสินค้า</h2><div class="cards" id="ovCards"></div><p class="note" id="ovCardNote"></p></div>
+      <div class="sec"><h2>Alert Issue · สิ่งที่ต้องทำ</h2><div class="alerts" id="ovAlerts"></div></div>
+      <div class="sec">
+        <h2>Performance รายสาขา × สินค้า (ตาม Shop Type)</h2>
+        <div class="tw"><table id="ovHeat"></table></div>
+        <p class="note" id="ovHeatNote"></p>
+      </div>
+    </section>
+
+    <!-- product tab -->
+    <section id="vProd" hidden>
+      <div class="sec"><p class="lead" id="pLead"></p></div>
+      <div class="sec">
+        <h2 id="pPerfTitle">Performance รายสาขา</h2>
+        <div class="tw"><table id="pShop"></table></div>
+        <p class="note" id="pShopNote"></p>
+      </div>
+      <div class="sec">
+        <h2>PDT · Area / UPC I / Retail</h2>
+        <div class="bench" id="pBench"></div>
+        <p class="note" id="pBenchNote"></p>
+      </div>
+      <div class="sec">
+        <div class="flt"><h2>PDT รายพนักงาน</h2>
+          <label class="fld">สาขา <select id="pStShop"></select></label>
+          <label class="fld"><input type="checkbox" id="pStNs"> เฉพาะ No Sale</label>
+        </div>
+        <div class="tw"><table id="pStaff"></table></div>
+        <p class="note" id="pStaffNote"></p>
+      </div>
+      <div class="sec"><h2>Alert Issue · สิ่งที่ต้องทำ</h2><div class="alerts" id="pAlerts"></div></div>
+    </section>
+
+    <details class="sec" style="margin-top:28px">
+      <summary class="note">วิธีคำนวณ</summary>
+      <ul class="note">
+        <li>WoW = สัปดาห์ จันทร์–อาทิตย์ เทียบสัปดาห์ก่อนหน้าในจำนวนวันเท่ากัน · MoM = ตั้งแต่วันที่ 1 ถึงวันล่าสุดของเดือน เทียบเดือนก่อนในจำนวนวันเท่ากัน</li>
+        <li>เป้า = เป้าเดือนของสาขา (หรือรายบุคคล) กระจายเป็นรายวัน แบบ 8779 (สัดส่วนสัปดาห์ 8/7/7/9 วัน ตามไฟล์ Summary_877X) หรือ Flat Rate (เท่ากันทุกวัน) แล้วรวมเฉพาะวันในช่วงที่เลือก</li>
+        <li>PDT = ยอด ÷ จำนวนพนักงานขาย ÷ จำนวนวันในช่วง · พนักงานตาม Headcount HR (ไม่นับ RM, Assist Sale, Retention Master, FRM, Rescue) · Area = Lower North 11 สาขา · UPC I = Central NE, Lower North, Lower NE, Upper North, Upper NE · Retail = ทุกสาขา WW · UPC I และ Retail ใช้ยอด MTD ของเดือนล่าสุดเท่านั้น</li>
+        <li>เบอร์มงคล = Postpay ประเภท Sim Only (เบอร์สวย-เบอร์มงคล) และ Device Bundle = Postpay ประเภท Device Bundling จากฟอร์มบันทึกการขาย (มีตั้งแต่ 1 ธ.ค. 2026 ไม่มีเป้า) · True Online ไม่มียอดเงินในฟอร์ม จึงแสดงเป็นจำนวนเสมอ</li>
+        <li>Alert: เป้าต่ำกว่า 70% · ยอดลดลง ≥ 25% เทียบช่วงก่อน · พนักงาน No Sale · PDT ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area · สินค้าขายดีที่ของหมดที่สาขา (ขายได้ ≥ 2 ชิ้นใน 28 วันล่าสุดแต่ Stock เป็น 0) · อัตราปิดการขาย Postpay ต่ำกว่า LN เกิน 10 จุด</li>
+      </ul>
+    </details>
+  </main>
+</div>
+
+<script>
+const PAYLOAD = __PAYLOAD__;
+const $ = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function gunzip(bytes) { return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+async function sha256hex(s) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function unlock(pw) {
+  if (PAYLOAD.enc === 1) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(PAYLOAD.salt), iterations: PAYLOAD.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let plain;
+    try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(PAYLOAD.iv) }, key, b64(PAYLOAD.ct)); } catch (e) { return null; }
+    return JSON.parse(await gunzip(new Uint8Array(plain)));
+  }
+  if (PAYLOAD.enc === 0) {
+    if (await sha256hex(PAYLOAD.salt + pw) !== PAYLOAD.h) return null;
+    return JSON.parse(await gunzip(b64(PAYLOAD.d)));
+  }
+  return null;
+}
+async function tryUnlock(pw, quiet) {
+  $('pwBtn').disabled = true; $('pwErr').textContent = quiet ? '' : 'กำลังตรวจสอบ…';
+  let d = null;
+  try { d = await unlock(pw); } catch (e) { if (!quiet) $('pwErr').textContent = 'เปิดข้อมูลไม่ได้ในเบราว์เซอร์นี้ ลองใช้ Chrome หรือ Safari รุ่นใหม่'; $('pwBtn').disabled = false; return; }
+  $('pwBtn').disabled = false;
+  if (!d) { if (!quiet) $('pwErr').textContent = 'รหัสผ่านไม่ถูกต้อง'; try { sessionStorage.removeItem('lnsum'); } catch (e) {} return; }
+  try { sessionStorage.setItem('lnsum', pw); } catch (e) {}
+  $('lock').hidden = true; $('app').hidden = false; start(d);
+}
+$('lockForm').addEventListener('submit', e => { e.preventDefault(); tryUnlock($('pw').value, false); });
+if (PAYLOAD.enc == null) { $('pwErr').textContent = 'ยังไม่มีข้อมูล'; $('pwBtn').disabled = true; }
+else { let s = null; try { s = sessionStorage.getItem('lnsum'); } catch (e) {} if (s) tryUnlock(s, true); }
+
+// =====================================================================================================
+function start(DATA) {
+const TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const PRODS = [
+  { k: 'P', t: 'Postpay', u: 'เบอร์', pdt: ['P', 'c', 'ALL'] },
+  { k: 'D', t: 'Device', u: 'เครื่อง', pdt: ['D', 'c', 'ALL'], stock: 'D' },
+  { k: 'G', t: 'GIA', u: 'ชิ้น', pdt: ['G', 'b', 'ALL'], stock: 'G' },
+  { k: 'T', t: 'True Online', u: 'ราย', pdt: ['T', 'c', 'ALL'], qtyOnly: true },
+  { k: 'R', t: 'Prepaid', u: 'ซิม', pdt: ['R', 'c', 'ALL'] },
+  { k: 'M', t: 'เบอร์มงคล', u: 'เบอร์', pdt: ['P', 'c', 'เบอร์มงคล'], sub: true },
+  { k: 'B', t: 'Device Bundle', u: 'เบอร์', pdt: ['P', 'c', 'Device Bundling'], sub: true },
+];
+const PB = Object.fromEntries(PRODS.map(p => [p.k, p]));
+const TYPE_ORDER = ['Matching Shop', 'Dtac Hall', 'Non Matching', 'Coco'];
+const fmt = (v, d = 0) => v == null || !isFinite(v) ? '–' : Number(v).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 1) => v == null || !isFinite(v) ? '–' : fmt(v * 100, d) + '%';
+const sgn = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + fmt(v * 100, d) + '%';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const achCls = a => a == null ? 'mut' : a >= 1 ? 'ok' : a >= .7 ? 'warn' : 'bad';
+const chgCls = c => c == null ? 'mut' : c >= 0 ? 'ok' : c > -.25 ? 'warn' : 'bad';
+const short = n => String(n || '').replace(/^True Shop /, '');
+
+// ---------- dates (k = day number of year y0, 1 = 1 Jan)
+const Y0 = DATA.y0, J1 = Date.UTC(Y0, 0, 1);
+const kDate = k => new Date(J1 + (k - 1) * 864e5);
+const dateK = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - J1) / 864e5) + 1;
+const kMonth = k => { const d = kDate(k); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+const kDay = k => kDate(k).getUTCDate();
+const kLab = k => { const d = kDate(k); return `${d.getUTCDate()} ${TH[d.getUTCMonth()]}`; };
+const dim = m => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
+const mLab = m => { const [y, mo] = m.split('-').map(Number); return TH[mo - 1] + ' ' + String(y + 543).slice(2); };
+const monday = k => k - ((kDate(k).getUTCDay() + 6) % 7);
+const range = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(k); return o; };
+const LAST = (() => { const [y, m, d] = (DATA.asof || '').slice(0, 10).split('-').map(Number); return dateK(y, m, d); })();
+const FIRST = Math.min(...DATA.ds.map(r => r[2]));
+$('asof').textContent = `ข้อมูลยอดขายถึง ${kLab(LAST)} ${kDate(LAST).getUTCFullYear() + 543} ${(DATA.asof || '').slice(11)} น. · หน้าสร้างเมื่อ ${DATA.built || ''}`;
+
+// ---------- actuals: A[p][shop] / AS[emp][p] = Float64Array(q, n per day k)
+const OFF = 40, LEN = 2 * (OFF + 400);
+const A = {}, AS = {}, ASH = {};
+for (const p of PRODS) A[p.k] = {};
+const put = (arr, k, q, n) => { arr[2 * (k + OFF)] += q; arr[2 * (k + OFF) + 1] += n; };
+for (const [p, sh, k, q, n] of DATA.ds) if (A[p]) put(A[p][sh] || (A[p][sh] = new Float64Array(LEN)), k, q, n);
+for (const [p, sh, e, k, q, n] of DATA.ss) { const o = AS[e] || (AS[e] = {}); put(o[p] || (o[p] = new Float64Array(LEN)), k, q, n); (ASH[e] = ASH[e] || {})[sh] = 1; }
+const SUBK = r => /มงคล|เบอร์สวย/.test(r[8] || '') ? 'M' : r[8] === 'Device Bundling' ? 'B' : null;
+let SUB_FIRST = null;
+for (const r of DATA.tl) {
+  const s = SUBK(r); if (!s) continue;
+  const [k, , , sh, e, , q, n] = r;
+  put(A[s][sh] || (A[s][sh] = new Float64Array(LEN)), k, q, n);
+  if (e) { const o = AS[e] || (AS[e] = {}); put(o[s] || (o[s] = new Float64Array(LEN)), k, q, n); }
+  if (SUB_FIRST == null || k < SUB_FIRST) SUB_FIRST = k;
+}
+const FORM_FIRST = Math.min(...DATA.fc.filter(r => r[0] === 'P').map(r => r[3]), 9999);
+const subFrom = Math.min(SUB_FIRST ?? 9999, FORM_FIRST);
+const av = (arr, k, i) => arr ? arr[2 * (k + OFF) + i] : 0;
+const lastP = {};
+for (const p of PRODS) { let m = -99; for (const arr of Object.values(A[p.k])) for (let k = LAST; k > m; k--) if (arr[2 * (k + OFF)] || arr[2 * (k + OFF) + 1]) { m = k; break; } lastP[p.k] = m > -99 ? m : null; }
+
+// ---------- shops, staff
+const SHOPS = DATA.shops.slice().sort((a, b) => (TYPE_ORDER.indexOf(a.type) + 9) % 9 - (TYPE_ORDER.indexOf(b.type) + 9) % 9 || a.name.localeCompare(b.name));
+const SNAME = Object.fromEntries(SHOPS.map(s => [s.c, short(s.name)]));
+const HIDE = new Set(DATA.mp_hide || []);
+const STAFF = Object.entries(DATA.mp || {}).filter(([e, [sh, role, ln]]) => ln === 1 && sh && !HIDE.has(role)).map(([e, [sh, role]]) => ({ e, sh, role: role.replace(/_OS$/, ''), name: (DATA.names || {})[e] || e }));
+const HEADS = {}; STAFF.forEach(s => { HEADS[s.sh] = (HEADS[s.sh] || 0) + 1; });
+
+// ---------- targets: monthly -> daily weights (8779 split or flat)
+const S = { tab: 'ov', mode: 'm', per: null, met: 'n', split: 'w', stShop: '', stNs: false };
+function splitFor(m) { const ks = Object.keys(DATA.split || {}).filter(x => x <= m).sort(); return ks.length ? DATA.split[ks[ks.length - 1]] : null; }
+const BUCKETS = d => [8, 7, 7, d - 22];
+const WC = new Map();
+function weights(m, p) {
+  const key = m + p + S.split; if (WC.has(key)) return WC.get(key);
+  const D = dim(m), w = new Array(D + 1).fill(1 / D); w[0] = 0;
+  const sp = splitFor(m);
+  if (S.split === 'w' && sp && sp[p]) { let day = 1; BUCKETS(D).forEach((len, b) => { for (let i = 0; i < len; i++) w[day++] = sp[p][b] / len; }); }
+  WC.set(key, w); return w;
+}
+const shopT = (m, sh, p, i) => { const t = ((DATA.tgm || {})[m] || {})[sh]; return t && t[p] ? t[p][i] : null; };
+const staffT = (m, e, p, i) => { const t = ((DATA.itg || {})[m] || {})[e]; return t && t[p] ? t[p][i] : null; };
+function targetOver(ks, p, i, monthT) {
+  let t = 0, any = false; const byM = {};
+  for (const k of ks) (byM[kMonth(k)] = byM[kMonth(k)] || []).push(k);
+  for (const [m, list] of Object.entries(byM)) { const M = monthT(m); if (M == null) continue; any = true; const w = weights(m, p); t += M * list.reduce((x, k) => x + w[kDay(k)], 0); }
+  return any ? t : null;
+}
+
+// ---------- periods
+function periodList() {
+  const out = [];
+  if (S.mode === 'm') { for (let k = LAST; k >= Math.max(FIRST, LAST - 400); k = k - kDay(k)) out.push(kMonth(k)); return out.slice(0, 12); }
+  for (let k = monday(LAST); k >= Math.max(FIRST, LAST - 120); k -= 7) out.push(k); return out;
+}
+function periodDays() {
+  if (S.mode === 'm') { const [y, m] = S.per.split('-').map(Number), k0 = dateK(y, m, 1); return range(k0, Math.min(k0 + dim(S.per) - 1, LAST)); }
+  return range(S.per, Math.min(S.per + 6, LAST));
+}
+function prevDays(ks) {
+  if (S.mode === 'm') { const m = kMonth(ks[0] - 1), [y, mo] = m.split('-').map(Number), k0 = dateK(y, mo, 1); return range(k0, k0 + Math.min(ks.length, dim(m)) - 1); }
+  return ks.map(k => k - 7);
+}
+const perLab = ks => S.mode === 'm' ? `${mLab(kMonth(ks[0]))} (1–${kDay(ks[ks.length - 1])})` : `${kLab(ks[0])} – ${kLab(ks[ks.length - 1])}`;
+const mi = p => (S.met === 'n' && !PB[p].qtyOnly) ? 1 : 0;
+const unitOf = p => mi(p) ? 'บาท' : PB[p].u;
+
+// ---------- stats
+function shopStats(p, codes, ks, i = mi(p)) {
+  let a = 0; for (const c of codes) { const arr = A[p][c]; for (const k of ks) a += av(arr, k, i); }
+  const t = PB[p].sub ? null : targetOver(ks, p, i, m => { let v = 0, any = false; for (const c of codes) { const x = shopT(m, c, p, i); if (x != null) { v += x; any = true; } } return any ? v : null; });
+  return { a, t, ach: t ? a / t : null };
+}
+function staffStats(p, e, ks, i = mi(p)) {
+  let a = 0; const arr = (AS[e] || {})[p]; for (const k of ks) a += av(arr, k, i);
+  const t = PB[p].sub ? null : targetOver(ks, p, i, m => staffT(m, e, p, i));
+  return { a, t, ach: t ? a / t : null };
+}
+const hasData = (p, ks) => !(PB[p].sub && ks[ks.length - 1] < subFrom);
+// PDT benchmarks: Area = Lower North for the period; UPC I / Retail = MTD of the latest month (pdt.py)
+function bench(p, ks, i = mi(p)) {
+  const ln = shopStats(p, SHOPS.map(s => s.c), ks, i).a, heads = STAFF.length;
+  const out = { Area: heads ? ln / heads / ks.length : null };
+  const D = DATA.pdt; const [bp, dm, cat] = PB[p].pdt;
+  if (D && D.v && D.v[bp] && D.v[bp][dm]) {
+    const day = D.asof && D.asof[bp] ? +D.asof[bp].slice(8, 10) : null;
+    for (const [lab, sc] of [['UPC I', 'UPC I'], ['Retail', 'Retail']]) {
+      const v = ((D.v[bp][dm][sc] || {})['*'] || {})[cat], h = ((D.hc || {})[sc] || {})['*'];
+      out[lab] = v && h && day ? v[i] / h / day : null;
+    }
+    out.month = D.month; out.day = day;
+  }
+  return out;
+}
+
+// ---------- alerts
+function alerts(only) {
+  const ks = periodDays(), pk = prevDays(ks), out = [];
+  const curMonth = S.mode === 'm' && kMonth(LAST) === S.per;
+  const left = curMonth ? dim(S.per) - kDay(LAST) : 0;
+  for (const P of PRODS) {
+    const p = P.k; if (only && only !== p) continue; if (!hasData(p, ks)) continue;
+    const i = mi(p), u = unitOf(p);
+    for (const s of SHOPS) {
+      const st = shopStats(p, [s.c], ks), pv = shopStats(p, [s.c], pk);
+      if (st.ach != null && st.ach < .7 && ks.length >= 3) {
+        let act = 'คุยกับผู้จัดการสาขาเรื่องแผนปิด Gap และติดตามยอดรายวัน';
+        if (curMonth && left > 0) {
+          const [y, m] = S.per.split('-').map(Number), mT = shopT(S.per, s.c, p, i), mtd = shopStats(p, [s.c], range(dateK(y, m, 1), LAST)).a;
+          if (mT) act = `ต้องทำเพิ่มวันละ <b>${fmt(Math.max(0, mT - mtd) / left, i ? 0 : 1)} ${u}</b> ใน ${left} วันที่เหลือ จึงจะถึงเป้าเดือน`;
+        }
+        out.push({ sev: st.ach < .5 ? 'high' : 'med', p, t: `${SNAME[s.c]} · ${P.t} ทำได้ ${pct(st.ach)} ของเป้า`, d: `ยอด ${fmt(st.a)} / เป้า ${fmt(st.t)} ${u} · ขาด ${fmt(st.t - st.a)} ${u}`, a: act });
+      }
+      if (ks.length >= 3 && pv.a > 0 && hasData(p, pk) && st.a / pv.a - 1 <= -.25 && (st.ach == null || st.ach < 1))
+        out.push({ sev: 'med', p, t: `${SNAME[s.c]} · ${P.t} ลดลง ${sgn(st.a / pv.a - 1)} เทียบช่วงก่อน`, d: `${fmt(st.a)} เทียบ ${fmt(pv.a)} ${u} (${perLab(pk)})`, a: 'ตรวจสาเหตุ: ลูกค้าเข้าร้าน, ของขาด, คนหยุด/ลา หรือโปรโมชั่นหมด' });
+    }
+    // No Sale staff
+    if (ks.length >= 3 || only) {
+      const ns = STAFF.filter(s => staffStats(p, s.e, ks, 0).a <= 0);
+      if (ns.length) {
+        const byShop = {}; ns.forEach(s => { (byShop[s.sh] = byShop[s.sh] || []).push(s.name.split(' ')[0]); });
+        out.push({ sev: ns.length >= STAFF.length * .3 ? 'high' : 'med', p, t: `พนักงาน No Sale ${P.t} ${ns.length} จาก ${STAFF.length} คน`,
+          d: Object.entries(byShop).map(([sh, n]) => `${SNAME[sh]}: ${n.join(', ')}`).join(' · '),
+          a: P.sub ? 'ให้พนักงานเสนอขายทุกลูกค้า Postpay และบันทึกฟอร์มทุกราย' : 'โค้ชรายคน ตั้งเป้ารายวัน และตรวจว่าลงรหัสพนักงานขายถูกต้อง' });
+      }
+      const b = bench(p, ks).Area;
+      if (b) {
+        const low = STAFF.filter(s => { const a = staffStats(p, s.e, ks).a; return a > 0 && a / ks.length < b * .5; });
+        if (low.length >= 3) out.push({ sev: 'low', p, t: `${low.length} คน PDT ${P.t} ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area`, d: low.slice(0, 10).map(s => `${s.name.split(' ')[0]} (${SNAME[s.sh]})`).join(', ') + (low.length > 10 ? ' …' : ''), a: 'จับคู่กับพนักงานที่ขายดีในสาขา และเช็ควันทำงานจริง' });
+      }
+    }
+    // stock: best sellers out of stock at a shop
+    if (P.stock && DATA.stk) {
+      const byShop = {};
+      for (const r of DATA.stk.items) if (r[1] === P.stock && r[4] <= 0 && r[5] >= 2) (byShop[r[0]] = byShop[r[0]] || []).push(r);
+      for (const [sh, rows] of Object.entries(byShop)) {
+        if (!SNAME[sh]) continue;
+        const lost = rows.reduce((x, r) => x + (r[11] || 0), 0); rows.sort((a, b) => b[6] - a[6]);
+        out.push({ sev: lost >= 50000 || rows.length >= 5 ? 'high' : 'med', p, t: `${SNAME[sh]} · ${P.t} ขายดีแต่ของหมด ${rows.length} รายการ`,
+          d: rows.slice(0, 4).map(r => r[15] || r[3]).join(', ') + (rows.length > 4 ? ' …' : '') + (lost ? ` · เสียโอกาสประมาณ ${fmt(lost)} บาท` : ''),
+          a: 'สั่งเติมหรือโอนย้ายสินค้าจากสาขาที่มีของ' });
+      }
+    }
+  }
+  // Postpay close rate from the forms
+  if (!only || only === 'P') {
+    const set = new Set(ks), rows = DATA.fc.filter(r => r[0] === 'P' && set.has(r[3]));
+    if (rows.length) {
+      const lnRate = rows.filter(r => r[4]).length / rows.length;
+      for (const s of SHOPS) {
+        const x = rows.filter(r => r[1] === s.c); if (x.length < 10) continue;
+        const rate = x.filter(r => r[4]).length / x.length; if (rate >= lnRate - .1) continue;
+        const rs = {}; x.filter(r => !r[4]).forEach(r => { rs[r[5]] = (rs[r[5]] || 0) + 1; });
+        const top = Object.entries(rs).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => `${k} (${n})`).join(', ');
+        out.push({ sev: 'med', p: 'P', t: `${SNAME[s.c]} · ปิดการขาย Postpay ${pct(rate, 0)} (LN ${pct(lnRate, 0)})`, d: `เสนอ ${x.length} ราย · เหตุผลที่ไม่ปิดมากสุด: ${top || '–'}`, a: 'ทบทวน pitch และข้อเสนอให้ตรงเหตุผลที่ลูกค้าปฏิเสธ' });
+      }
+    }
+  }
+  const ord = { high: 0, med: 1, low: 2 };
+  return out.sort((a, b) => ord[a.sev] - ord[b.sev]);
+}
+function drawAlerts(el, list, max) {
+  if (!list.length) { el.innerHTML = '<p class="note">ไม่มีประเด็นที่ต้องติดตามในช่วงนี้' + (periodDays().length < 3 ? ' (ช่วงที่เลือกมีข้อมูลน้อยกว่า 3 วัน จึงยังไม่เตือนเรื่องเป้าและยอดลดลง)' : '') + '</p>'; return; }
+  const more = max && list.length > max ? list.length - max : 0; if (more) list = list.slice(0, max);
+  const lab = { high: ['bad', 'ด่วน'], med: ['warn', 'ติดตาม'], low: ['mut', 'เฝ้าดู'] };
+  el.innerHTML = list.map(x => `<div class="al ${x.sev}"><span class="pill ${lab[x.sev][0]}">${lab[x.sev][1]}</span><span class="t">${esc(x.t)}</span><span class="d">${esc(x.d)}</span><span class="a">→ ${x.a}</span></div>`).join('') + (more ? `<p class="note">และอีก ${more} เรื่อง ดูครบใน Tab ของแต่ละสินค้า</p>` : '');
+}
+
+// ---------- controls
+function setSeg(id, v) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function bindSeg(id, key, after) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; if (after) after(); WC.clear(); render(); }); }
+bindSeg('sMode', 'mode', () => { S.per = null; });
+bindSeg('sMet', 'met'); bindSeg('sSplit', 'split');
+$('sPer').addEventListener('change', e => { S.per = S.mode === 'm' ? e.target.value : +e.target.value; render(); });
+$('pStShop').addEventListener('change', e => { S.stShop = e.target.value; render(); });
+$('pStNs').addEventListener('change', e => { S.stNs = e.target.checked; render(); });
+const TABS = [['ov', 'วิเคราะห์ภาพรวม'], ...PRODS.map(p => [p.k, p.t])];
+$('tabs').innerHTML = TABS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.v; try { history.replaceState(null, '', '#' + S.tab); } catch (x) {} render(); window.scrollTo({ top: 0 }); });
+if (TABS.some(t => t[0] === location.hash.slice(1))) S.tab = location.hash.slice(1);
+$('pStShop').innerHTML = '<option value="">ทุกสาขา</option>' + SHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
+
+function render() {
+  setSeg('sMode', S.mode); setSeg('sMet', S.met); setSeg('sSplit', S.split);
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
+  const list = periodList(); if (S.per == null || !list.includes(S.per)) S.per = list[0];
+  $('sPer').innerHTML = list.map(v => `<option value="${v}">${S.mode === 'm' ? mLab(v) : 'สัปดาห์ ' + kLab(v) + ' – ' + kLab(v + 6)}</option>`).join('');
+  $('sPer').value = String(S.per);
+  const ks = periodDays(), pk = prevDays(ks);
+  $('perNote').textContent = `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
+  $('vOv').hidden = S.tab !== 'ov'; $('vProd').hidden = S.tab === 'ov';
+  if (S.tab === 'ov') renderOv(ks, pk); else renderProd(S.tab, ks, pk);
+}
+
+// ---------- main analysis
+function renderOv(ks, pk) {
+  const codes = SHOPS.map(s => s.c), cards = [], lead = [];
+  for (const P of PRODS) {
+    const p = P.k;
+    if (!hasData(p, ks)) { cards.push(`<div class="card kpi" data-p="${p}"><span class="k">${esc(P.t)}</span><span class="v mut">–</span><span class="s">มีข้อมูลตั้งแต่ ${kLab(subFrom)}</span></div>`); continue; }
+    const st = shopStats(p, codes, ks), pv = shopStats(p, codes, pk), ch = pv.a > 0 && hasData(p, pk) ? st.a / pv.a - 1 : null, b = bench(p, ks);
+    const vs = b.Area && b['UPC I'] ? b.Area / b['UPC I'] - 1 : null;
+    cards.push(`<div class="card kpi" data-p="${p}"><span class="k">${esc(P.t)}</span>` +
+      (st.ach != null ? `<span class="v ${achCls(st.ach)}">${pct(st.ach)}</span><span class="meter"><i style="width:${Math.min(100, st.ach * 100)}%;background:var(--${achCls(st.ach)})"></i></span><span class="s">${fmt(st.a)} / ${fmt(st.t)} ${unitOf(p)}</span>`
+        : `<span class="v">${fmt(st.a)}</span><span class="s">${unitOf(p)} · ไม่มีเป้า</span>`) +
+      `<span class="s">${S.mode === 'm' ? 'MoM' : 'WoW'} <b class="${chgCls(ch)}">${sgn(ch)}</b> · PDT ${fmt(b.Area, mi(p) ? 0 : 2)}/คน/วัน</span>` +
+      `<span class="s">เทียบ UPC I <b class="${chgCls(vs)}">${sgn(vs)}</b></span></div>`);
+    lead.push({ P, st, ch });
+  }
+  $('ovCards').innerHTML = cards.join('');
+  $('ovCards').querySelectorAll('[data-p]').forEach(c => c.onclick = () => { S.tab = c.dataset.p; render(); window.scrollTo({ top: 0 }); });
+  $('ovCardNote').textContent = 'กดการ์ดเพื่อเปิด Tab สินค้านั้น · PDT = ยอด ÷ พนักงาน ÷ วัน · เทียบ UPC I = PDT ของ Area เทียบค่าเฉลี่ย UPC I (MTD เดือนล่าสุด)';
+  const al = alerts(null);
+  drawAlerts($('ovAlerts'), al, 20);
+  const t = lead.filter(x => x.st.ach != null).sort((a, b) => a.st.ach - b.st.ach);
+  const hi = al.filter(x => x.sev === 'high').length;
+  $('ovLead').innerHTML = `${esc(perLab(ks))}: ` + (t.length ? `ทำได้ตามเป้าดีที่สุดคือ <b>${esc(t[t.length - 1].P.t)}</b> <b class="${achCls(t[t.length - 1].st.ach)}">${pct(t[t.length - 1].st.ach)}</b> และต่ำสุดคือ <b>${esc(t[0].P.t)}</b> <b class="${achCls(t[0].st.ach)}">${pct(t[0].st.ach)}</b>. ` : '') +
+    `มี Alert ${al.length} เรื่อง ด่วน ${hi} เรื่อง` + (al.length ? ` เรื่องแรกคือ ${esc(al[0].t)}.` : '.');
+  // heatmap shop x product grouped by Shop Type
+  const prods = PRODS.filter(P => hasData(P.k, ks));
+  let h = `<thead><tr><th class="l">สาขา</th><th>คน</th>${prods.map(P => `<th>${esc(P.t)}</th>`).join('')}</tr></thead><tbody>`;
+  const cell = (p, codes) => { const st = shopStats(p, codes, ks); if (st.ach != null) return `<td class="hm"><span class="pill ${achCls(st.ach)}">${pct(st.ach, 0)}</span></td>`; const pv = shopStats(p, codes, pk); const c = pv.a > 0 && hasData(p, pk) ? st.a / pv.a - 1 : null; return `<td>${fmt(st.a)}<br><small class="${chgCls(c)}">${sgn(c, 0)}</small></td>`; };
+  for (const ty of [...new Set(SHOPS.map(s => s.type))]) {
+    const g = SHOPS.filter(s => s.type === ty);
+    h += `<tr class="grp"><td class="l">${esc(ty)} (${g.length})</td><td>${fmt(g.reduce((x, s) => x + (HEADS[s.c] || 0), 0))}</td>${prods.map(P => cell(P.k, g.map(s => s.c))).join('')}</tr>`;
+    h += g.map(s => `<tr><td class="l">${esc(SNAME[s.c])}</td><td>${fmt(HEADS[s.c] || 0)}</td>${prods.map(P => cell(P.k, [s.c])).join('')}</tr>`).join('');
+  }
+  h += `<tr class="tot"><td class="l">Lower North</td><td>${STAFF.length}</td>${prods.map(P => cell(P.k, codes)).join('')}</tr></tbody>`;
+  $('ovHeat').innerHTML = h;
+  $('ovHeatNote').textContent = 'ตัวเลขในวงสี = % Ach ของเป้า · สินค้าที่ไม่มีเป้า แสดงยอดและ % เปลี่ยนเทียบช่วงก่อน · เขียว ≥ 100% · ส้ม 70–99% · แดง < 70%';
+}
+
+// ---------- product tab
+function renderProd(p, ks, pk) {
+  const P = PB[p], i = mi(p), u = unitOf(p), dd = i ? 0 : 2, codes = SHOPS.map(s => s.c);
+  if (!hasData(p, ks)) {
+    $('pLead').textContent = `${P.t} มีข้อมูลตั้งแต่ ${kLab(subFrom)} (ฟอร์มบันทึกการขาย) เลือกช่วงตั้งแต่วันนั้นเพื่อดู`;
+    ['pShop', 'pStaff'].forEach(id => $(id).innerHTML = ''); ['pBench', 'pAlerts'].forEach(id => $(id).innerHTML = ''); return;
+  }
+  const b = bench(p, ks), prevOk = hasData(p, pk);
+  const tot = shopStats(p, codes, ks), totP = shopStats(p, codes, pk);
+  const ch = totP.a > 0 && prevOk ? tot.a / totP.a - 1 : null;
+  $('pLead').innerHTML = `<b>${esc(P.t)}</b> ${esc(perLab(ks))}: ยอด <b>${fmt(tot.a)}</b> ${u}` + (tot.ach != null ? ` จากเป้า ${fmt(tot.t)} (<b class="${achCls(tot.ach)}">${pct(tot.ach)}</b>)` : ' (ไม่มีเป้า)') +
+    ` · ${S.mode === 'm' ? 'MoM' : 'WoW'} <b class="${chgCls(ch)}">${sgn(ch)}</b> · PDT Area ${fmt(b.Area, dd)} เทียบ UPC I ${fmt(b['UPC I'], dd)} และ Retail ${fmt(b.Retail, dd)} ${u}/คน/วัน` +
+    (lastP[p] != null && lastP[p] < LAST ? ` · ข้อมูล${esc(P.t)}ถึง ${kLab(lastP[p])}` : '');
+  $('pPerfTitle').textContent = `Performance รายสาขา · ${P.t} (${u})`;
+  // shop table grouped by Shop Type
+  const idx = v => v == null ? '–' : `<span class="${v >= 1 ? 'ok' : v >= .8 ? 'warn' : 'bad'}">${fmt(v * 100, 0)}</span>`;
+  const row = (lab, cs, heads, cls) => {
+    const st = shopStats(p, cs, ks), pv = shopStats(p, cs, pk), c = pv.a > 0 && prevOk ? st.a / pv.a - 1 : null, pd = heads ? st.a / heads / ks.length : null;
+    const ns = STAFF.filter(s => cs.includes(s.sh) && staffStats(p, s.e, ks, 0).a <= 0).length;
+    return `<tr class="${cls || ''}"><td class="l">${lab}</td><td>${fmt(heads)}</td><td>${fmt(st.a)}</td><td>${fmt(st.t)}</td><td>${st.ach != null ? `<span class="pill ${achCls(st.ach)}">${pct(st.ach)}</span>` : '–'}</td>` +
+      `<td class="${st.t != null && st.a < st.t ? 'bad' : ''}">${st.t != null ? fmt(st.a - st.t) : '–'}</td><td>${prevOk ? fmt(pv.a) : '–'}</td><td class="${chgCls(c)}">${sgn(c)}</td>` +
+      `<td>${fmt(pd, dd)}</td><td>${idx(pd != null && b.Area ? pd / b.Area : null)}</td><td>${idx(pd != null && b['UPC I'] ? pd / b['UPC I'] : null)}</td><td>${idx(pd != null && b.Retail ? pd / b.Retail : null)}</td>` +
+      `<td class="${ns ? 'bad' : ''}">${ns}</td></tr>`;
+  };
+  let h = `<thead><tr><th class="l">สาขา</th><th>คน</th><th>ยอด</th><th>เป้า</th><th>% Ach</th><th>Gap</th><th>ช่วงก่อน</th><th>${S.mode === 'm' ? '% MoM' : '% WoW'}</th><th>PDT/คน/วัน</th><th>vs Area</th><th>vs UPC I</th><th>vs Retail</th><th>No Sale (คน)</th></tr></thead><tbody>`;
+  for (const ty of [...new Set(SHOPS.map(s => s.type))]) {
+    const g = SHOPS.filter(s => s.type === ty), cs = g.map(s => s.c);
+    h += row(`${esc(ty)} (${g.length} สาขา)`, cs, cs.reduce((x, c) => x + (HEADS[c] || 0), 0), 'grp');
+    h += g.map(s => row(esc(SNAME[s.c]), [s.c], HEADS[s.c] || 0)).join('');
+  }
+  h += row('Lower North', codes, STAFF.length, 'tot') + '</tbody>';
+  $('pShop').innerHTML = h;
+  $('pShopNote').textContent = `vs Area / UPC I / Retail = PDT สาขาเป็นดัชนีเทียบค่าเฉลี่ย (100 = เท่ากัน) · Gap = ยอด − เป้า · No Sale = พนักงานที่ไม่มียอด${P.t}ในช่วงนี้ · เป้าตามสัดส่วนวันแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'}`;
+  // benchmarks
+  const tiles = [['Area (Lower North)', b.Area, `${perLab(ks)}`], ['UPC I', b['UPC I'], b.day ? `MTD ${mLab(b.month)} ถึงวันที่ ${b.day}` : 'ไม่มีข้อมูล'], ['Retail', b.Retail, b.day ? `MTD ${mLab(b.month)} ถึงวันที่ ${b.day}` : 'ไม่มีข้อมูล']];
+  $('pBench').innerHTML = tiles.map(([t, v, s], j) => `<div class="card kpi"><span class="k">${esc(t)}</span><span class="v">${fmt(v, dd)}</span><span class="s">${u}/คน/วัน · ${esc(s)}</span>${j && v && b.Area ? `<span class="s">Area เทียบ <b class="${chgCls(b.Area / v - 1)}">${sgn(b.Area / v - 1)}</b></span>` : ''}</div>`).join('');
+  $('pBenchNote').textContent = `จำนวนพนักงานตาม Headcount HR: Area ${STAFF.length} คน · UPC I ${fmt(((DATA.pdt || {}).hc || {})['UPC I']?.['*'])} คน · Retail ${fmt(((DATA.pdt || {}).hc || {}).Retail?.['*'])} คน`;
+  // staff table
+  const rows = STAFF.filter(s => !S.stShop || s.sh === S.stShop).map(s => {
+    const st = staffStats(p, s.e, ks), pv = staffStats(p, s.e, pk), q = staffStats(p, s.e, ks, 0).a;
+    return { s, st, pv, q, pd: st.a / ks.length, c: pv.a > 0 && prevOk ? st.a / pv.a - 1 : null };
+  }).filter(r => !S.stNs || r.q <= 0)
+    .sort((x, y) => SHOPS.findIndex(s => s.c === x.s.sh) - SHOPS.findIndex(s => s.c === y.s.sh) || y.pd - x.pd);
+  h = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>ยอด</th><th>เป้า</th><th>% Ach</th><th>PDT/วัน</th><th>vs Area</th><th>vs UPC I</th><th>vs Retail</th><th>ช่วงก่อน</th><th>${S.mode === 'm' ? '% MoM' : '% WoW'}</th><th class="l">สถานะ</th></tr></thead><tbody>`;
+  h += rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.st.a)}</td><td>${fmt(r.st.t)}</td>` +
+    `<td>${r.st.ach != null ? `<span class="pill ${achCls(r.st.ach)}">${pct(r.st.ach)}</span>` : '–'}</td><td>${fmt(r.pd, dd)}</td>` +
+    `<td>${idx(b.Area ? r.pd / b.Area : null)}</td><td>${idx(b['UPC I'] ? r.pd / b['UPC I'] : null)}</td><td>${idx(b.Retail ? r.pd / b.Retail : null)}</td>` +
+    `<td>${prevOk ? fmt(r.pv.a) : '–'}</td><td class="${chgCls(r.c)}">${sgn(r.c)}</td>` +
+    `<td class="l">${r.q <= 0 ? '<span class="pill bad">No Sale</span>' : b.Area && r.pd < b.Area * .5 ? '<span class="pill warn">PDT ต่ำ</span>' : ''}</td></tr>`).join('');
+  h += '</tbody>';
+  $('pStaff').innerHTML = rows.length ? h : '<tbody><tr><td class="l">ไม่มีพนักงานที่ตรงกับตัวกรอง</td></tr></tbody>';
+  $('pStaffNote').textContent = `${rows.length} คน · เป้ารายคนจากไฟล์ Individual Target กระจายรายวันแบบเดียวกับสาขา · vs = PDT เป็นดัชนีเทียบค่าเฉลี่ยต่อคน (100 = เท่ากัน) · PDT ต่ำ = ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area · ยังไม่หักวันหยุด/ลาของพนักงาน`;
+  drawAlerts($('pAlerts'), alerts(p));
+}
+
+render();
+}
+</script>
+</body>
+</html>

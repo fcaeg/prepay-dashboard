@@ -32,6 +32,7 @@ jobs:
         id: sync
         env:
           GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+          LN_SUMMARY_PW: ${{ secrets.LN_SUMMARY_PW }}
           DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
           REPROCESS: ${{ inputs.reprocess }}
         run: python pipeline/drive_sync.py

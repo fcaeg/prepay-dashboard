@@ -29,6 +29,7 @@ jobs:
       - id: forms
         env:
           GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+          LN_SUMMARY_PW: ${{ secrets.LN_SUMMARY_PW }}
         run: python pipeline/forms.py
       - if: steps.forms.outputs.changed == 'true'
         run: |
