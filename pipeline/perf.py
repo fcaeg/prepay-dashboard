@@ -121,6 +121,7 @@ def tvs_flag(product, get):
         return 'redeem_bundle' if 'REDEEM' in g and ('POSTPAID' in g or 'TOL' in g) else ''
     return ''
 
+BUNDLE_SKU = {'DEVICE BUNDLING', 'MIGRATE', 'MNP', 'SIM ONLY'}  # Nami's Postpay performance GP_SKU filter (CONVERGENCE excluded)
 RAW = {'Postpay': 'perf_post.csv', 'True Online': 'perf_tol.csv', 'True Visions': 'perf_tvs.csv'}
 
 def merge_raw(fp, product):
@@ -134,14 +135,25 @@ def merge_raw(fp, product):
     opt = {c: h.index(c) for c in ['SIM_STATUS', 'ACTIVITY_GROUP'] if c in h}
     hx = {c: i for i, c in enumerate(h)}
     rows = []; months = set(); asof = ''
+    bix = {c: hx.get(c) for c in ['GP_SKU', 'CONVERSION', 'WW_FLAG', 'AREA', 'SALE_ID']} if product == 'Postpay' else {}
+    bun = [] if bix.get('GP_SKU') is not None and bix.get('CONVERSION') is not None else None
     for r in it:
         bm = str(r[ix['BM']] or '').strip()
         if len(bm) == 6: months.add(f'{bm[:4]}-{bm[4:]}')
+        if bun is not None:  # Device Bundle, all WW shops (Nami 8 Dec 2026): GP_SKU in BUNDLE_SKU and CONVERSION = DEVICE BUNDLING
+            g = lambda c: str(r[bix[c]] or '').strip() if bix.get(c) is not None else ''
+            if g('GP_SKU').upper() in BUNDLE_SKU and g('CONVERSION').upper() == 'DEVICE BUNDLING' and g('WW_FLAG').upper() in ('WW', ''):
+                bun.append((f'{bm[:4]}-{bm[4:]}', int(float(r[ix['DAY']] or 0)), str(r[ix['SHOP_CODE']] or '').strip(), g('AREA'), g('SALE_ID'), float(r[ix['QTY']] or 0)))
         if str(r[ix['SHOP_CODE']] or '').strip() not in sh: continue
         asof = max(asof, str(r[ix['DATA_ASOF_DATE']] or '')[:10])
         rows.append((f'{bm[:4]}-{bm[4:]}', int(float(r[ix['DAY']] or 0)), str(r[ix['SHOP_CODE']]).strip(),
                      str(r[opt['ACTIVITY_GROUP']] or '') if 'ACTIVITY_GROUP' in opt else '', str(r[opt['SIM_STATUS']] or '') if 'SIM_STATUS' in opt else '',
                      tvs_flag(product, lambda c: r[hx[c]] if c in hx else None), float(r[ix['QTY']] or 0), float(r[ix['NET_AMOUNT']] or 0)))
+    if bun is not None:
+        b = pd.DataFrame(bun, columns=['month', 'day', 'shop', 'area', 'emp', 'q']).groupby(['month', 'day', 'shop', 'area', 'emp'], as_index=False).q.sum()
+        old = _load('sr_post_bundle.csv.gz')
+        _save((pd.concat([old[~old.month.isin(months)], b.astype(str)]) if old is not None else b).sort_values(['month', 'day', 'shop']), 'sr_post_bundle.csv.gz')
+        print(f'perf: Device Bundle (Self Refresh Postpaid, all WW shops) lines {len(bun)} qty', round(b.q.sum()))
     d = pd.DataFrame(rows, columns=['month', 'day', 'shop', 'activity', 'sim_status', 'flag', 'q', 'n'])
     d = d.groupby(['month', 'day', 'shop', 'activity', 'sim_status', 'flag'], as_index=False)[['q', 'n']].sum()
     old = _load(RAW[product])

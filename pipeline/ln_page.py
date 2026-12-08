@@ -51,7 +51,7 @@ SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', '
 SR_UPC1 = {'Central Northeast', 'Lower North', 'Lower Northeast', 'Upper North', 'Upper Northeast'}
 SR_BUNDLE = ('POSTPAID NEW', 'POSTPAID MIGRATE', 'POSTPAID MNP', 'POSTPAID P2P', 'POST NEW')
 
-def sr_bundle():
+def sr_bundle(shops=()):
     """Self Refresh Device (state/sr_dev.csv.gz, WW shops, all areas): device units by CONVERSION per scope and day, so the
     Summary page compares Device Bundle (device sold with a new Postpay line) with other areas on one data source (Nami, 8 Dec 2026).
     -> {asof, d: {scope: [[day of year, device units, bundle units, postpaid-existing units], ...]}}; scope LN / UPC I / UPC / Retail"""
@@ -65,19 +65,35 @@ def sr_bundle():
     dt = pd.to_datetime(d.day); y0 = int(dt.dt.year.max()); d = d[dt.dt.year == y0]; dt = dt[dt.dt.year == y0]
     d['k'] = dt.dt.dayofyear
     d['b'] = d.q.where(d.conv.isin(SR_BUNDLE), 0); d['x'] = d.q.where(d.conv == 'POSTPAID EXISTING', 0)
+    # Bundle = Self Refresh Postpaid lines with GP_SKU in Nami's Postpay filter and CONVERSION = DEVICE BUNDLING (perf.merge_raw);
+    # before that file is processed, fall back to the device file's CONVERSION
+    fb, src, emp, asof = os.path.join(st, 'sr_post_bundle.csv.gz'), 'dev', {}, str(d.day.max())
+    if os.path.exists(fb):
+        b = pd.read_csv(fb, dtype={'shop': str, 'emp': str, 'area': str}, keep_default_na=False)
+        b = b[b.month.str[:4] == str(y0)]
+        if len(b):
+            src = 'post'; asof = min(asof, (b.month + '-' + b.day.astype(str).str.zfill(2)).max()); b['k'] = pd.to_datetime(b.month + '-' + b.day.astype(str).str.zfill(2)).dt.dayofyear
+            sa = dict(zip(*[pd.read_csv(fs, dtype=str)[c] for c in ('shop', 'area')]))
+            b['area'] = [a or sa.get(sh, '') for a, sh in zip(b.area, b.shop)]
+            d['b'] = 0
+            d = pd.concat([d, pd.DataFrame({'day': '', 'shop': b.shop, 'conv': '', 'q': 0, 'area': b.area, 'k': b.k, 'b': b.q, 'x': 0})], ignore_index=True)
+            for (e, k), q in b[b.shop.isin(set(shops)) & (b.emp != '')].groupby(['emp', 'k']).q.sum().items(): emp.setdefault(e, []).append([int(k), round(q)])
     scopes = {'LN': d.area == 'Lower North', 'UPC I': d.area.isin(SR_UPC1), 'UPC': (d.area != '') & ~d.area.str.startswith('BMA'), 'Retail': d.area != ''}
     out = {}
     for sc, m in scopes.items():
         g = d[m].groupby('k')[['q', 'b', 'x']].sum()
         out[sc] = [[int(k), round(r.q), round(r.b), round(r.x)] for k, r in g.iterrows()]
-    return {'y0': y0, 'asof': str(d.day.max()), 'd': out}
+    ln = d[d.shop.isin(set(shops))].groupby(['shop', 'k'])[['q', 'b', 'x']].sum()  # page shops: LN Bundle/Device per shop (Nami: HQ file over forms)
+    per = {}
+    for (sh, k), r in ln.iterrows(): per.setdefault(sh, []).append([int(k), round(r.q), round(r.b), round(r.x)])
+    return {'y0': y0, 'asof': asof, 'src': src, 'd': out, 's': per, 'e': emp}
 
 def summary(full, now):
     import base64, gzip, hashlib
     data = {k: full.get(k) for k in SUM_KEYS}
     data['built'] = f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.'
     data['tl'] = [r for r in full.get('tl') or [] if r[2] == 'P' and len(r) > 8]  # Postpay form lines: เบอร์มงคล / Device Bundling types
-    data['srb'] = sr_bundle()
+    data['srb'] = sr_bundle([s['c'] for s in full.get('shops') or []])
     stk = full.get('stk') or {}
     data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[4] <= 0 and (r[5] or 0) >= 2]} if stk else None
     raw = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), mtime=0)
