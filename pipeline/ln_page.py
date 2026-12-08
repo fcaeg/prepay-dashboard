@@ -20,6 +20,9 @@ def main():
             .replace('__BUILT__', f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.', 1)
         os.makedirs(os.path.join(ROOT, d), exist_ok=True); out = os.path.join(ROOT, d, 'index.html')
         open(out, 'w', encoding='utf-8').write(html); print(out, os.path.getsize(out))
+    # Lower North Summary (ln/summary/, Nami 8 Dec 2026): analysis + one tab per product, behind a password
+    try: summary(full, now)
+    except Exception as e: print('summary page: WARNING', repr(e))
     # Reconcile page (ln/recon/): Self Refresh Device / Prepaid (HQ) vs the dashboards' TSM numbers (Nami 5 Dec 2026)
     try:
         import selfrefresh; selfrefresh.build()
@@ -37,5 +40,38 @@ def main():
     v1 = os.path.join(ROOT, 'ln', 'v1'); os.makedirs(v1, exist_ok=True)
     open(os.path.join(v1, 'index.html'), 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><title>Lower North Sale Monitoring</title>'
         '<meta http-equiv="refresh" content="0; url=../"><a href="../">Lower North Sale Monitoring</a>')
+
+# ---------- Lower North Summary: the page's data is gzipped and, when the GitHub secret LN_SUMMARY_PW is set, encrypted with it
+# (AES-GCM, key = PBKDF2-SHA256 of the password), so only someone with the password can read it. Without the secret the data is only
+# gzipped and the page checks the password against PW_HASH (sha256 of 'ln-summary:' + password): a screen in front of the page, not protection.
+PW_SALT = 'ln-summary:'
+PW_HASH = 'a8d48722f0fc363589fa46b39ff17c6675589453a0843a9148581df1d964143b'
+SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', 'mp', 'mp_hide', 'mp_asof', 'pdt', 'fc')
+
+def summary(full, now):
+    import base64, gzip, hashlib
+    data = {k: full.get(k) for k in SUM_KEYS}
+    data['built'] = f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.'
+    data['tl'] = [r for r in full.get('tl') or [] if r[2] == 'P' and len(r) > 8]  # Postpay form lines: เบอร์มงคล / Device Bundling types
+    stk = full.get('stk') or {}
+    data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[4] <= 0 and (r[5] or 0) >= 2]} if stk else None
+    raw = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode('utf-8'), mtime=0)
+    pw = os.environ.get('LN_SUMMARY_PW', '').strip()
+    payload = None
+    if pw and hashlib.sha256((PW_SALT + pw).encode()).hexdigest() == PW_HASH:
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+            salt, iv, it = os.urandom(16), os.urandom(12), 210000
+            key = hashlib.pbkdf2_hmac('sha256', pw.encode(), salt, it, 32)
+            b = lambda x: base64.b64encode(x).decode()
+            payload = {'enc': 1, 'it': it, 'salt': b(salt), 'iv': b(iv), 'ct': b(AESGCM(key).encrypt(iv, raw, None))}
+        except ImportError: print('summary page: cryptography not installed - password check only')
+    elif pw: print('summary page: LN_SUMMARY_PW does not match PW_HASH - password check only')
+    if payload is None: payload = {'enc': 0, 'salt': PW_SALT, 'h': PW_HASH, 'd': base64.b64encode(raw).decode()}
+    html = open(os.path.join(HERE, 'ln_summary.html'), encoding='utf-8').read().replace('__PAYLOAD__', json.dumps(payload), 1) \
+        .replace('__BUILT__', data['built'], 1)
+    d = os.path.join(ROOT, 'ln', 'summary'); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)
+    print(os.path.join(d, 'index.html'), os.path.getsize(os.path.join(d, 'index.html')), 'encrypted' if payload['enc'] else 'password check only')
 
 if __name__ == '__main__': main()

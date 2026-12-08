@@ -4,7 +4,7 @@ name: Rebuild Lower North page
 on:
   push:
     branches: [main]
-    paths: ['pipeline/ln*.py', 'pipeline/ln*.html', 'pipeline/perf.py', 'pipeline/gia.py', 'pipeline/selfrefresh.py']
+    paths: ['pipeline/ln*.py', 'pipeline/ln*.html', '.github/workflows/pages-rebuild.yml', 'pipeline/perf.py', 'pipeline/gia.py', 'pipeline/selfrefresh.py']
   workflow_dispatch:
 
 permissions:
@@ -23,9 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pandas openpyxl
+      - run: pip install pandas openpyxl cryptography
       - run: python pipeline/ln_page.py
-      - run: |
+        env:
+          LN_SUMMARY_PW: ${{ secrets.LN_SUMMARY_PW }}
+      - env:
+          LN_SUMMARY_PW: ${{ secrets.LN_SUMMARY_PW }}
+        run: |
           git config user.name "prepay-dashboard-bot"
           git config user.email "prepay-dashboard-bot@users.noreply.github.com"
           # another workflow (form responses / Drive) can push ln/index.html at the same moment: then rebuild on top of it and try again
