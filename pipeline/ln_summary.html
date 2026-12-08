@@ -793,16 +793,38 @@ function renderAn(ks, pk) {
     ppl.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.a, dd)}</td>${cmpCell(r.a, r.b, BM, 'ตำแหน่ง ' + r.s.role, u, dd)}<td>${fmt(r.m, dd)}</td><td class="${chgCls(r.mom)}">${sgn(r.mom)}</td>` +
       `<td class="l">${r.good.map(x => tag(x, 'ok')).join(' ') || '<span class="mut">–</span>'}</td><td class="l">${r.bad.map(x => tag(x, 'bad')).join(' ') || '<span class="mut">–</span>'}</td></tr>`).join('') + '</tbody>';
   $('anPeopleNote').textContent = `เรียงตาม PDT ${P.t} เทียบค่าเฉลี่ย ${BM} ของตำแหน่งเดียวกัน · เดือนก่อน = วันที่เดียวกันของเดือนก่อนหน้า · ทำได้ดี = สินค้าที่ PDT ≥ 110% ของค่าเฉลี่ยตำแหน่งเดียวกัน · ต้องปรับ = ต่ำกว่า 80% (ดูทุกสินค้า)`;
-  // dumbbell: this period vs own previous month, both as % of the same-position benchmark
-  const pts = ppl.map(r => ({ r, now: r.ix, prev: r.m != null && r.b[BM] ? r.m / r.b[BM] : null })).filter(x => x.now != null);
-  const mx = Math.max(1.5, ...pts.map(x => Math.max(x.now, x.prev || 0))) * 1.05, X = v => `${Math.min(v, mx) / mx * 100}%`;
-  $('anChartTitle').textContent = `PDT ${P.t} เทียบค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน · ช่วงนี้ เทียบ เดือนก่อน`;
-  $('anChart').innerHTML = `<div class="lgd"><span><i style="background:var(--accent)"></i>ช่วงนี้</span><span><i style="border:2px solid var(--muted);box-sizing:border-box"></i>เดือนก่อน (วันเดียวกัน)</span><span>เส้นประ = 100% (เท่าค่าเฉลี่ย)</span></div><div class="dmb" style="margin-top:8px">` +
-    pts.map(({ r, now, prev }) => { const tip = `${r.s.name} (${r.s.role})\nช่วงนี้ ${fmt(r.a, dd)} ${u}/วัน = ${pct(now)} ของค่าเฉลี่ย ${BM} (${fmt(r.b[BM], dd)})` + (prev != null ? `\nเดือนก่อน ${fmt(r.m, dd)} = ${pct(prev)} · MoM ${sgn(r.mom)}` : '');
-      return `<span class="lab" title="${esc(tip)}">${esc(r.s.name.split(' ')[0])} · ${esc(SNAME[r.s.sh])}</span><svg role="img" aria-label="${esc(tip)}"><title>${esc(tip)}</title><line x1="${X(1)}" x2="${X(1)}" y1="0" y2="22" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 3"/>` +
-        (prev != null ? `<line x1="${X(prev)}" x2="${X(now)}" y1="11" y2="11" stroke="var(--muted)" stroke-width="2"/><circle cx="${X(prev)}" cy="11" r="5" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/>` : '') +
-        `<circle cx="${X(now)}" cy="11" r="6" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></svg><span class="val ${now >= 1 ? 'ok' : now >= .8 ? 'warn' : 'bad'}">${pct(now)}</span>`; }).join('') + '</div>';
-  $('anChartNote').textContent = `แกนนอน = % ของค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน (สูงสุดแสดง ${pct(mx)}) · วางเมาส์ที่ชื่อหรือจุดเพื่อดูตัวเลข`;
+  // quadrant: x = PDT as % of the same-position benchmark, y = growth vs own previous month (Nami 8 Dec 2026: "ดูง่าย" like the area quadrant)
+  const pts = ppl.filter(r => r.ix != null && r.mom != null).map(r => ({ r, x: r.ix, y: r.mom }));
+  const noPrev = ppl.filter(r => r.ix != null && r.mom == null);
+  const ys = pts.map(q => q.y).sort((a, b) => a - b), yAvg = ys.length ? (ys[(ys.length - 1) >> 1] + ys[ys.length >> 1]) / 2 : 0;  // median: robust to +1,000% starters
+  const QN = (q) => q.x >= 1 ? (q.y >= yAvg ? 'ดาวเด่น' : 'ฐานหลัก') : (q.y >= yAvg ? 'ดาวรุ่ง' : 'ต้องฟื้นฟู');
+  const W = 720, H = 380, L = 52, R = 16, T = 14, B = 34;
+  const xMax = Math.min(4, Math.max(1.6, ...pts.map(q => q.x)) * 1.08), yLo = Math.max(-1, Math.min(-.2, ...pts.map(q => q.y)) * 1.1), yHi = Math.min(3, Math.max(.3, ...pts.map(q => q.y)) * 1.1);
+  const sx = v => L + Math.min(v, xMax) / xMax * (W - L - R), sy = v => T + (yHi - Math.max(yLo, Math.min(v, yHi))) / (yHi - yLo) * (H - T - B);
+  const aMax = Math.max(1, ...pts.map(q => q.r.a)), rad = a => 5 + 9 * Math.sqrt(Math.max(0, a) / aMax);
+  const tick = (lo, hi, n) => { const st = (hi - lo) / n, p10 = Math.pow(10, Math.floor(Math.log10(st))), m = [1, 2, 2.5, 5, 10].find(m => m * p10 >= st) * p10; const o = []; for (let v = Math.ceil(lo / m) * m; v <= hi + 1e-9; v += m) o.push(+v.toFixed(6)); return o; };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:440px" role="img" aria-label="${esc(`จัดกลุ่มพนักงาน ${P.t}: PDT เทียบค่าเฉลี่ย ${BM} × การเติบโตเทียบเดือนก่อน`)}">`;
+  for (const v of tick(0, xMax, 6)) svg += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${H - B}" stroke="var(--line)" stroke-width="1"/><text x="${sx(v)}" y="${H - B + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(v * 100, 0)}%</text>`;
+  for (const v of tick(yLo, yHi, 5)) svg += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v > 0 ? '+' : ''}${fmt(v * 100, 0)}%</text>`;
+  svg += `<line x1="${sx(1)}" x2="${sx(1)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="${L}" x2="${W - R}" y1="${sy(yAvg)}" y2="${sy(yAvg)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  const ql = (t, x, y, a) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="12.5" font-weight="600" fill="var(--muted)">${t}</text>`;
+  svg += ql('ดาวรุ่ง', L + 8, T + 16, 'start') + ql('ดาวเด่น', W - R - 8, T + 16, 'end') + ql('ต้องฟื้นฟู', L + 8, H - B - 8, 'start') + ql('ฐานหลัก', W - R - 8, H - B - 8, 'end');
+  const lab = new Set(pts.slice().sort((a, b) => Math.abs(b.x - 1) + Math.abs(b.y - yAvg) - Math.abs(a.x - 1) - Math.abs(a.y - yAvg)).slice(0, 8).map(q => q.r.s.e));
+  for (const q of pts.slice().sort((a, b) => b.r.a - a.r.a)) {
+    const cx = sx(q.x), cy = sy(q.y), r = rad(q.r.a), clip = q.x > xMax || q.y > yHi || q.y < yLo;
+    const tip = `${q.r.s.name} · ${SNAME[q.r.s.sh]} (${q.r.s.role}) · ${QN(q)}\nPDT ${fmt(q.r.a, dd)} ${u}/วัน = ${pct(q.x)} ของค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน (${fmt(q.r.b[BM], dd)})\nเดือนก่อน ${fmt(q.r.m, dd)} → เติบโต ${sgn(q.y)}${clip ? '\n(อยู่นอกแกน แสดงที่ขอบ)' : ''}`;
+    svg += `<g><title>${esc(tip)}</title><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--accent)" fill-opacity=".45" stroke="var(--accent)" stroke-width="1.5"/>` +
+      (lab.has(q.r.s.e) ? `<text x="${cx + r + 4}" y="${cy + 4}" font-size="11.5" fill="var(--fg)">${esc(q.r.s.name.split(' ')[0])}</text>` : '') + '</g>';
+  }
+  svg += `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle" font-size="11.5" fill="var(--muted)">PDT เทียบค่าเฉลี่ย ${esc(BM)} ตำแหน่งเดียวกัน →</text></svg>`;
+  const groups = ['ดาวเด่น', 'ดาวรุ่ง', 'ฐานหลัก', 'ต้องฟื้นฟู'].map(g => [g, pts.filter(q => QN(q) === g)]);
+  const gcls = { 'ดาวเด่น': 'ok', 'ดาวรุ่ง': 'ok', 'ฐานหลัก': 'warn', 'ต้องฟื้นฟู': 'bad' };
+  const gdesc = { 'ดาวเด่น': 'PDT สูงกว่าค่าเฉลี่ยและโตเร็วกว่าค่ากลางของกลุ่ม', 'ดาวรุ่ง': 'PDT ยังต่ำกว่าค่าเฉลี่ยแต่โตเร็ว', 'ฐานหลัก': 'PDT สูงกว่าค่าเฉลี่ยแต่โตช้าลง', 'ต้องฟื้นฟู': 'PDT ต่ำกว่าค่าเฉลี่ยและโตช้า' };
+  $('anChartTitle').textContent = `จัดกลุ่มพนักงาน ${P.t} (PDT เทียบค่าเฉลี่ย ${BM} × การเติบโตเทียบเดือนก่อน)`;
+  $('anChart').innerHTML = svg + `<div class="cards" style="margin-top:10px">` + groups.map(([g, l]) => `<div class="card" style="padding:10px"><span class="pill ${gcls[g]}">${g} · ${l.length} คน</span><p class="note" style="margin:4px 0">${gdesc[g]}</p>` +
+    `<div style="font-size:12.5px">${l.sort((a, b) => b.x - a.x).map(q => `<span title="${esc(`${SNAME[q.r.s.sh]} · ${pct(q.x)} · ${sgn(q.y)}`)}">${esc(q.r.s.name.split(' ')[0])}</span>`).join(', ') || '<span class="mut">–</span>'}</div></div>`).join('') + '</div>';
+  $('anChartNote').textContent = `แต่ละวง = พนักงาน 1 คน (ขนาดตามยอดขาย) · เส้นประแนวตั้ง = 100% ของค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน · เส้นประแนวนอน = การเติบโตค่ากลาง (median) ของกลุ่ม ${sgn(yAvg)} · วางเมาส์ที่วงเพื่อดูรายละเอียด` +
+    (noPrev.length ? ` · ไม่มียอดเดือนก่อน (ไม่อยู่ในกราฟ): ${noPrev.map(r => r.s.name.split(' ')[0]).join(', ')}` : '');
   // ---- 2. product drill: shop -> staff
   const shopsR = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).sort((a, b) => (b.x.ach ?? -1) - (a.x.ach ?? -1) || b.x.a - a.x.a);
   $('anDrill').innerHTML = shopsR.map(({ s, x }) => {
