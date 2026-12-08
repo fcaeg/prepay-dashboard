@@ -397,12 +397,18 @@ dash.draw('tb_w_shop', (el) => { const r = wRows(); const by = new Map();
     { f: 'name', label: 'สาขา', wrap: true }, { f: 'area', label: 'Area' }, { f: 'n', label: 'ติดตาม', num: true, fmt: PC.nf },
     { f: 'left', label: 'ยังไม่ขาย', num: true, fmt: PC.nf, bar: true }, { f: 's', label: 'ขายแล้ว', num: true, fmt: PC.nf }, { f: 'nf', label: 'ไม่พบใน Stock', num: true, fmt: (v) => (v ? PC.nf(v) : '–') }, { f: 'ex', label: 'หมดอายุใกล้สุด (ที่ยังไม่ขาย)', fmt: WEX },
     { f: 'pct', label: 'ความคืบหน้า', num: true, pill: (d) => [d.pct >= 1 ? 'ok' : d.pct > 0 ? 'warn' : 'bad', PC.pf(d.pct)] } ] }); });
-dash.draw('tb_w_serial', (el) => { const sf = dash.params().wstatus || 'ALL'; let r = wRows(); if (r && sf !== 'ALL') r = r.filter((x) => x.status === sf);
+const wRk = (x) => (!x.remark ? '' : /^เพิ่มใหม่/.test(x.remark) ? 'new' : 'move');
+const wSF = (r, sf) => (!r || sf === 'ALL' ? r : sf === 'r_any' ? r.filter((x) => wRk(x)) : sf === 'r_new' ? r.filter((x) => wRk(x) === 'new') : sf === 'r_move' ? r.filter((x) => wRk(x) === 'move') : r.filter((x) => x.status === sf));
+PC.wSF = wSF;
+dash.draw('w_remark', (el) => { const r = wRows(); if (!r) return; const n = r.filter((x) => wRk(x) === 'new'), m = r.filter((x) => wRk(x) === 'move');
+  if (!n.length && !m.length) { el.textContent = ''; return; } const us = (a) => a.filter((x) => x.status !== 'sold').length;
+  el.textContent = '🆕 เทียบกับรอบก่อน: เพิ่มใหม่ ' + PC.nf(n.length) + ' Serial (ยังไม่ขาย ' + PC.nf(us(n)) + ') · 🔄 ย้ายสาขา/ส่งถึงสาขา ' + PC.nf(m.length) + ' Serial (ยังไม่ขาย ' + PC.nf(us(m)) + ') · เลือก "สถานะ" เพื่อดูเฉพาะรายการที่มี Remark'; });
+dash.draw('tb_w_serial', (el) => { const sf = dash.params().wstatus || 'ALL'; let r = wSF(wRows(), sf);
   const ord = { in_stock: 0, not_found: 1, sold: 2 };
   PC.table(el, 'tb_w_serial', r && r.map((x) => ({ ...x, srank: ord[x.status] })), { key: ['list', 'serial'], def: 'srank', dir: 1, q: 'watch', limit: 5000, cols: [
     { f: 'srank', label: 'สถานะ', num: true, pill: (d) => [WS[d.status][1], WS[d.status][0]] }, ...(wList() === 'ALL' ? [{ f: 'list', label: 'เดือนหมดอายุ' }] : []), { f: 'serial', label: 'Serial' }, { f: 'expiry', label: 'วันหมดอายุ', fmt: (v) => (v ? PC.day(v) : '–') }, { f: 'area', label: 'Area' }, { f: 'shop_name', label: 'สาขา', wrap: true },
     { f: 'matcode', label: 'Matcode' }, { f: 'product', label: 'สินค้า', wrap: true }, { f: 'price', label: 'ราคา (บาท)', num: true, fmt: (v) => (v == null ? '–' : PC.nf(v)) }, { f: 'aging', label: 'วันในสต็อก', num: true, fmt: PC.nf }, { f: 'location', label: 'ที่เก็บ' },
-    { f: 'sold_date', label: 'วันที่ขาย', fmt: (v) => PC.day(v) }, { f: 'sold_shop_name', label: 'สาขาที่ขาย', wrap: true }, { f: 'sold_emp_name', label: 'พนักงาน' }, { f: 'sold_net', label: 'Net Amount', num: true, fmt: PC.nf } ] }); });
+    { f: 'sold_date', label: 'วันที่ขาย', fmt: (v) => PC.day(v) }, { f: 'sold_shop_name', label: 'สาขาที่ขาย', wrap: true }, { f: 'sold_emp_name', label: 'พนักงาน' }, { f: 'sold_net', label: 'Net Amount', num: true, fmt: PC.nf }, { f: 'remark', label: 'Remark', wrap: true, pill: (d) => (d.remark ? [wRk(d) === 'new' ? 'warn' : 'mute', d.remark] : ['mute', '–']) } ] }); });
 
 /* ---------- today charts ---------- */
 dash.draw('c_today_type', (el) => {

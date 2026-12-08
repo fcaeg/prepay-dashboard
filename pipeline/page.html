@@ -1077,6 +1077,9 @@ body.pc-noscroll { overflow: hidden; }
             <option value="in_stock">ยังไม่ขาย</option>
             <option value="sold">ขายแล้ว</option>
             <option value="not_found">ไม่พบใน Stock</option>
+            <option value="r_any">🆕 มี Remark รอบนี้ (ทั้งหมด)</option>
+            <option value="r_new">🆕 เพิ่มใหม่รอบนี้</option>
+            <option value="r_move">🔄 ย้ายสาขา / ส่งถึงสาขา</option>
           </select>
         </label>
         <label class="pc-field">ค้นหา Serial / สาขา
@@ -1084,6 +1087,7 @@ body.pc-noscroll { overflow: hidden; }
         </label>
         <button class="pc-export pc-csv" id="wser-csv" type="button">⬇ Export CSV</button>
       </div>
+      <p class="pc-note" data-draw="w_remark" data-source="watch_serials"></p>
       <div class="pc-scroll"><table data-draw="tb_w_serial" data-source="watch_serials" data-row-key="list,serial"></table></div>
     </article>
   </section>

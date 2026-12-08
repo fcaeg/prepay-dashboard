@@ -84,7 +84,7 @@ def save_sim(df, only=None):
     for mo, g in df.groupby(_month(df)):
         if only is None or mo in only: save(g.sort_values(['BILL_DATE', 'key']), f'sim_{mo}.csv.gz')
 
-WATCH_COLS = ['serial', 'list', 'area', 'shop_name', 'added', 'expiry', 'matcode']
+WATCH_COLS = ['serial', 'list', 'area', 'shop_name', 'added', 'expiry', 'matcode', 'sloc', 'remark']
 SOLD_COLS = ['serial', 'BILL_DATE', 'SHOP_CODE', 'PRODUCT_CODE', 'SALE_CODE', 'SALE_NAME', 'NET_AMOUNT', 'ORDER_STATUS', 'key']
 
 def watch_hits(raw):
@@ -113,7 +113,7 @@ def add_watch(path, label):
     out = out[out.serial.str.match(r'^\d{10,}$')]
     old = load('watch_serials.csv')
     if old is not None: out = pd.concat([old[~((old.list == label) & old.serial.isin(out.serial))], out])
-    save(out[WATCH_COLS], 'watch_serials.csv'); print(f'watch list "{label}": {len(out[out.list == label])} serials')
+    save(out.reindex(columns=WATCH_COLS), 'watch_serials.csv'); print(f'watch list "{label}": {len(out[out.list == label])} serials')
 
 def load_snexpiry(path):
     """SN expiry snapshot from HQ -> replaces the watch lists (one list per expiry month + "ซิม New Lot").
@@ -151,10 +151,25 @@ def load_snexpiry(path):
     new = pd.DataFrame({'serial': d.serial, 'list': [lab(r) for r in d.itertuples()], 'area': d['Area'].fillna('').astype(str).str.strip() if 'Area' in d else '',
                         'shop_name': (d['Shop Name'].fillna('').astype(str).str.strip() if 'Shop Name' in d else pd.Series('', index=d.index)).mask(lambda x: x.isin(['', 'nan']), 'SLoc ' + d['SLoc'].astype(str).str.strip()),
                         'added': d.serial.map(o['added'] if 'added' in o else {}).fillna(today), 'expiry': d['exp'], 'matcode': d['Material'].astype(str).str.strip()})
+    # remark vs the previous round: serial not there before = new this round; another SLoc than before = moved shop
+    new['sloc'] = d['SLoc'].astype(str).str.strip().values
+    for c_ in ('sloc', 'remark'):
+        if c_ not in old: old[c_] = ''
+    o = old.drop_duplicates('serial').set_index('serial')
+    m_ = re.search(r'(\d{1,2})[ _]([A-Za-z]{3})[a-z]*[ _](\d{4})', os.path.basename(str(path)))
+    fd = f"{int(m_.group(1))} {TH[MON[m_.group(2).title()] - 1]} {int(m_.group(3)) + 543 - 2500}" if m_ and m_.group(2).title() in MON else today
+    osl = new.serial.map(o['sloc']).fillna(''); _on = new.serial.map(o['shop_name']).fillna(''); osl = osl.mask(osl == '', _on.where(_on.str.startswith('SLoc '), '').str[5:])
+    onm = new.serial.map(o['shop_name']).fillna('')
+    new['remark'] = ''
+    new.loc[~new.serial.isin(o.index), 'remark'] = f'เพิ่มใหม่รอบนี้ (ไฟล์ {fd})'
+    mv = new.serial.isin(o.index) & (osl != '') & (osl != new.sloc)
+    s2n = dict(zip(new.sloc, new.shop_name)) if 'Shop Name' in d else {}
+    nm_ = lambda sl: (s2n[sl] + ' (SLoc ' + sl + ')') if s2n.get(sl, '').strip() and not s2n[sl].startswith('SLoc ') else 'SLoc ' + sl
+    new.loc[mv, 'remark'] = ['ส่งถึงสาขาแล้ว (รอบก่อนอยู่ระหว่างขนส่ง)' if 'transit' in sl.lower() else 'ย้ายสาขา · เดิม ' + nm_(sl) for sl in osl[mv]]
     sold = load('watch_sold.csv'); sold = set(sold.serial) if sold is not None else set()
     rest = old[~old.serial.isin(set(new.serial)) & old.serial.isin(sold)]
     out = pd.concat([new, rest]).drop_duplicates('serial')
-    save(out[WATCH_COLS], 'watch_serials.csv')
+    save(out.reindex(columns=WATCH_COLS), 'watch_serials.csv')
     print(f'sn expiry: {len(new)} serials from file + {len(rest)} sold kept = {len(out)} ·', out.list.value_counts().sort_index().to_dict())
 
 def merge_sales(paths):
@@ -348,7 +363,7 @@ def build():
                    'sold_date': x.BD.strftime('%Y-%m-%d') if x is not None else None, 'sold_time': x.BD.strftime('%H:%M') if x is not None else None,
                    'sold_shop': x.SHOP_CODE if x is not None else None, 'sold_shop_name': shn.get(x.SHOP_CODE, x.SHOP_CODE) if x is not None else None,
                    'sold_emp': x.SALE_CODE if x is not None else None, 'sold_emp_name': x.SALE_NAME if x is not None else None,
-                   'sold_net': float(x.NET_AMOUNT) if x is not None else None, 'stock_asof': meta.get('stock_asof', ''), 'sales_asof': meta.get('sales_asof', '')}
+                   'sold_net': float(x.NET_AMOUNT) if x is not None else None, 'remark': (r.get('remark') or None) if isinstance(r.get('remark'), str) else None, 'stock_asof': meta.get('stock_asof', ''), 'sales_asof': meta.get('sales_asof', '')}
             if not row['shop'] and x is not None: row.update(shop=x.SHOP_CODE, shop_name=shn.get(x.SHOP_CODE, str(x.SHOP_CODE) + ' (Unidentified)'), area=sha.get(x.SHOP_CODE, 'Unidentified'))
             if row['matcode'] is None and x is not None: row['matcode'] = x.PRODUCT_CODE; row['product'] = mname.get(x.PRODUCT_CODE)
             if not row['matcode'] and r.get('matcode'): row['matcode'] = r.matcode; row['product'] = mname.get(r.matcode)
