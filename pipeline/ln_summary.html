@@ -819,18 +819,37 @@ function renderAn(ks, pk) {
   $('anShopNote').textContent = `vs ${BM} = PDT เทียบค่าเฉลี่ย ${BM} ของ Type Shop เดียวกัน (วางเมาส์ดูค่าเฉลี่ยและส่วนต่าง) · No Sale วางเมาส์ดูรายชื่อ`;
   // ---- 1. people
   const idxOf = (q, e, role, kk) => { const a = staffStats(q, e, kk).a / kk.length, r = benchG(q, kk, null, role)[BM]; return r ? a / r : null; };
+  // strong / weak items of the selected product (Nami 8 Dec 2026): top 3 sold items, and items the same position sells more in the Area
+  const itemKey = (q, r) => q === 'D' ? (String(r[11] || '').split('|')[1] || r[5] || '') : q === 'G' ? (r[11] || '') : q === 'P' ? (r[8] || '') : q === 'T' ? (r[9] || '') : q === 'R' ? (r[5] || '') : '';
+  const kset = new Set(ks), IT = {};
+  for (const r of DATA.tl || []) { if (r[2] !== p || !kset.has(r[0]) || !r[4]) continue; const key = itemKey(p, r); if (!key) continue; const o = IT[r[4]] || (IT[r[4]] = {}); o[key] = (o[key] || 0) + (i ? +r[7] || 0 : +r[6] || 0); }
+  const IB = {};  // Area (all LN staff of the same position) per head per day
+  for (const t of ALLSTAFF || STAFF) { const o = IT[t.e]; const b = IB[t.role] || (IB[t.role] = { n: 0, v: {} }); b.n++; if (o) for (const [key, v] of Object.entries(o)) b.v[key] = (b.v[key] || 0) + v; }
+  const hasItems = Object.keys(IT).length > 0;
+  const itemsOf = s => {
+    const o = IT[s.e] || {}, b = IB[s.role], days = ks.length;
+    const good = Object.entries(o).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([key, v]) => ({ key, v: v / days, ref: b && b.n ? (b.v[key] || 0) / b.n / days : null }));
+    const bad = b && b.n > 1 ? Object.entries(b.v).map(([key, tv]) => { const ref = tv / b.n / days, v = (o[key] || 0) / days; return { key, v, ref, gap: ref - v }; })
+      .filter(x => x.ref > 0 && x.v < x.ref * .5).sort((x, y) => y.gap - x.gap).slice(0, 3) : [];
+    return { good, bad };
+  };
+  const itag = (x, cls, role) => `<span class="pill ${cls}" title="${esc(`${x.key}\nพนักงานนี้ ${fmt(x.v, dd)} ${u}/วัน · ค่าเฉลี่ย Area ตำแหน่ง ${role} ${fmt(x.ref, dd)}`)}">${esc(x.key.length > 26 ? x.key.slice(0, 25) + '…' : x.key)}${cls === 'bad' ? (x.v > 0 ? ' ' + pct(x.v / x.ref) : ' ยังไม่ขาย') : ' ' + fmt(x.v * ks.length, i ? 0 : 0)}</span>`;
   const ppl = staff.map(s => {
     const a = staffStats(p, s.e, ks).a / ks.length, m = mk.length ? staffStats(p, s.e, mk).a / mk.length : null, b = benchG(p, ks, null, s.role);
     const all = AN_PRODS.map(q => ({ q, ix: idxOf(q.k, s.e, s.role, ks), zero: staffStats(q.k, s.e, ks, 0).a <= 0 })).filter(x => x.ix != null);
     const good = all.filter(x => x.ix >= 1.1).sort((x, y) => y.ix - x.ix).slice(0, 3);
     const bad = all.filter(x => x.ix < .8).sort((x, y) => x.ix - y.ix).slice(0, 3);
-    return { s, a, m, b, ix: b[BM] ? a / b[BM] : null, mom: m > 0 ? a / m - 1 : null, good, bad };
+    return { s, a, m, b, ix: b[BM] ? a / b[BM] : null, mom: m > 0 ? a / m - 1 : null, good, bad, it: itemsOf(s) };
   }).sort((x, y) => (y.ix ?? -1) - (x.ix ?? -1));
   const tag = (x, cls) => `<span class="pill ${cls}" title="${esc(`${x.q.t}: ${pct(x.ix)} ของค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน`)}">${esc(x.q.t)} ${x.zero ? 'No Sale' : pct(x.ix)}</span>`;
-  $('anPeople').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>PDT ${esc(P.t)}/วัน</th><th>vs ${esc(BM)} ตำแหน่งเดียวกัน</th><th>เดือนก่อน (วันเดียวกัน)</th><th>เทียบตัวเอง MoM</th><th class="l">ทำได้ดี</th><th class="l">ต้องปรับ</th></tr></thead><tbody>` +
+  $('anPeople').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>PDT ${esc(P.t)}/วัน</th><th>vs ${esc(BM)} ตำแหน่งเดียวกัน</th><th>เดือนก่อน (วันเดียวกัน)</th><th>เทียบตัวเอง MoM</th><th class="l">${hasItems ? `ทำได้ดี (${esc(P.t)} ขายหลัก 3 อันดับ)` : 'ทำได้ดี'}</th><th class="l">${hasItems ? 'ยังต้องเพิ่ม (เทียบ Area ตำแหน่งเดียวกัน)' : 'ต้องปรับ'}</th></tr></thead><tbody>` +
     ppl.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.a, dd)}</td>${cmpCell(r.a, r.b, BM, 'ตำแหน่ง ' + r.s.role, u, dd)}<td>${fmt(r.m, dd)}</td><td class="${chgCls(r.mom)}">${sgn(r.mom)}</td>` +
-      `<td class="l">${r.good.map(x => tag(x, 'ok')).join(' ') || '<span class="mut">–</span>'}</td><td class="l">${r.bad.map(x => tag(x, 'bad')).join(' ') || '<span class="mut">–</span>'}</td></tr>`).join('') + '</tbody>';
-  $('anPeopleNote').textContent = `เรียงตาม PDT ${P.t} เทียบค่าเฉลี่ย ${BM} ของตำแหน่งเดียวกัน · เดือนก่อน = วันที่เดียวกันของเดือนก่อนหน้า · ทำได้ดี = สินค้าที่ PDT ≥ 110% ของค่าเฉลี่ยตำแหน่งเดียวกัน · ต้องปรับ = ต่ำกว่า 80% (ดูทุกสินค้า)`;
+      (hasItems ? `<td class="l">${r.it.good.map(x => itag(x, 'ok', r.s.role)).join(' ') || '<span class="mut">ยังไม่มียอด</span>'}</td><td class="l">${r.it.bad.map(x => itag(x, 'bad', r.s.role)).join(' ') || '<span class="mut">–</span>'}</td>`
+        : `<td class="l">${r.good.map(x => tag(x, 'ok')).join(' ') || '<span class="mut">–</span>'}</td><td class="l">${r.bad.map(x => tag(x, 'bad')).join(' ') || '<span class="mut">–</span>'}</td>`) + `</tr>`).join('') + '</tbody>';
+  const IKN = { D: 'รุ่น', G: 'ประเภท GIA', P: 'ประเภท Postpay', T: 'ช่องทาง True Online', R: 'แพ็กเกจ Prepaid' }[p] || 'รายการ';
+  $('anPeopleNote').textContent = `เรียงตาม PDT ${P.t} เทียบค่าเฉลี่ย ${BM} ของตำแหน่งเดียวกัน · เดือนก่อน = วันที่เดียวกันของเดือนก่อนหน้า · ` + (hasItems
+    ? `ทำได้ดี = ${IKN}ที่ขายได้มากสุด 3 อันดับ (ตัวเลข = ยอดในช่วง) · ยังต้องเพิ่ม = ${IKN}ที่พนักงานตำแหน่งเดียวกันใน Area ขายได้ แต่คนนี้ทำได้ไม่ถึงครึ่ง (% = เทียบค่าเฉลี่ย, ยังไม่ขาย = 0) เรียงจากส่วนต่างมากสุด · ระดับ${IKN}มีเฉพาะข้อมูล Lower North จึงเทียบกับ Area เสมอ · วางเมาส์ดูตัวเลข`
+    : 'ทำได้ดี / ต้องปรับ = สินค้าที่ PDT ≥ 110% / < 80% ของค่าเฉลี่ยตำแหน่งเดียวกัน (ช่วงนี้ไม่มีรายการขายระดับรุ่น)');
   // quadrant: x = PDT as % of the same-position benchmark, y = growth vs own previous month (Nami 8 Dec 2026: "ดูง่าย" like the area quadrant)
   const pts = ppl.filter(r => r.ix != null && r.mom != null).map(r => ({ r, x: r.ix, y: r.mom }));
   const noPrev = ppl.filter(r => r.ix != null && r.mom == null);

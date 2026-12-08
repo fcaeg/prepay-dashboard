@@ -95,6 +95,10 @@ def summary(full, now):
     data['tl'] = [r for r in full.get('tl') or [] if r[2] == 'P' and len(r) > 8]  # Postpay form lines: เบอร์มงคล / Device Bundling types
     # Device sales lines for the Brand / model picker (Nami 8 Dec 2026): [k, '', 'D', shop, emp, name, qty, net, None, None, brand, 'BRAND|MODEL']
     data['tl'] += [[r[0], '', 'D', r[3], r[4], '', r[6], r[7], None, None, r[10], r[11]] for r in full.get('tl') or [] if r[2] == 'D' and len(r) > 11]
+    # GIA / Prepaid / True Online lines for each staff member's strong and weak items in Analysis (Nami 8 Dec 2026)
+    data['tl'] += [[r[0], '', 'G', r[3], r[4], '', r[6], r[7], None, None, r[10], r[11]] for r in full.get('tl') or [] if r[2] == 'G' and len(r) > 11]
+    data['tl'] += [[r[0], '', 'R', r[3], r[4], r[5], r[6], r[7]] for r in full.get('tl') or [] if r[2] == 'R']
+    data['tl'] += [[r[0], '', 'T', r[3], r[4], '', r[6], r[7], '', r[9] if len(r) > 9 else ''] for r in full.get('tl') or [] if r[2] == 'T']
     data['srb'] = sr_bundle([s['c'] for s in full.get('shops') or []])
     stk = full.get('stk') or {}
     data['stk'] = {'asof': stk.get('asof'), 'items': [r for r in stk.get('items') or [] if r[4] <= 0 and (r[5] or 0) >= 2]} if stk else None
