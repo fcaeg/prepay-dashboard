@@ -91,13 +91,13 @@ def sr_bundle(shops=()):
 def upc_models():
     """Device units per model per day in UPC shops (HR roster area 'UPC - ...', same heads as pdt.py's UPC scope), from HQ Self Refresh
     (has the model, no salesperson), this month and last. Model names follow perf_items so they match the TSM lines (Nami 8 Dec 2026).
-    -> {asof, hc: UPC sales heads, d: [[day of year, model, units, net], ...]}"""
+    -> {asof, d: [[day of year, model, units, net, SR brand], ...]}"""
     import pandas as pd, pdt
     st = os.path.join(HERE, 'state'); f, fi = os.path.join(st, 'sr_dev.csv.gz'), os.path.join(st, 'perf_items.csv')
     m = pdt.roster()
     if m is None or not os.path.exists(f): return None
     upc = set(m[m.area.str.startswith('UPC -')].shop) - {''}
-    d = pd.read_csv(f, dtype={'shop': str, 'mat': str}, usecols=['day', 'shop', 'model', 'mat', 'q', 'n'])
+    d = pd.read_csv(f, dtype={'shop': str, 'mat': str}, usecols=['day', 'shop', 'brand', 'model', 'mat', 'q', 'n'])
     d = d[d.shop.isin(upc)]
     if not len(d): return None
     last = d.day.max(); y, mo = int(last[:4]), int(last[5:7]); first = f'{y - (mo == 1)}-{(mo - 2) % 12 + 1:02d}-01'
@@ -105,8 +105,9 @@ def upc_models():
     names = dict(zip(*[pd.read_csv(fi, dtype=str)[c] for c in ('code', 'model')])) if os.path.exists(fi) else {}
     d['m'] = [names.get(c) or md for c, md in zip(d.mat, d.model)]
     d['k'] = pd.to_datetime(d.day).dt.dayofyear
-    g = d.groupby(['k', 'm'])[['q', 'n']].sum()
-    return {'asof': last, 'd': [[int(k), mm, round(r.q), round(r.n)] for (k, mm), r in g.iterrows() if r.q]}
+    d['brand'] = d.brand.fillna('')
+    g = d.groupby(['k', 'm', 'brand'])[['q', 'n']].sum()  # brand: the page's Brand buttons filter UPC too (Nami 8 Dec 2026)
+    return {'asof': last, 'd': [[int(k), mm, round(r.q), round(r.n), b] for (k, mm, b), r in g.iterrows() if r.q]}
 
 def summary(full, now):
     import base64, gzip, hashlib
