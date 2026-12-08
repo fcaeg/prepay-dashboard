@@ -155,7 +155,7 @@ td.hm { text-align: center; font-weight: 600; }
         <li>WoW = สัปดาห์ จันทร์–อาทิตย์ เทียบสัปดาห์ก่อนหน้าในจำนวนวันเท่ากัน · MoM = ตั้งแต่วันที่ 1 ถึงวันล่าสุดของเดือน เทียบเดือนก่อนในจำนวนวันเท่ากัน</li>
         <li>เป้า = เป้าเดือนของสาขา (หรือรายบุคคล) กระจายเป็นรายวัน แบบ 8779 (สัดส่วนสัปดาห์ 8/7/7/9 วัน ตามไฟล์ Summary_877X) หรือ Flat Rate (เท่ากันทุกวัน) แล้วรวมเฉพาะวันในช่วงที่เลือก</li>
         <li>PDT = ยอด ÷ จำนวนพนักงานขาย ÷ จำนวนวันในช่วง · พนักงานตาม Headcount HR (ไม่นับ RM, Assist Sale, Retention Master, FRM, Rescue) · Area = Lower North 11 สาขา · UPC I = Central NE, Lower North, Lower NE, Upper North, Upper NE · Retail = ทุกสาขา WW · UPC I และ Retail ใช้ยอด MTD ของเดือนล่าสุดเท่านั้น</li>
-        <li>เบอร์มงคล และ Device Bundle อยู่เป็น Section ใน Tab Postpay · เบอร์มงคล = Postpay ประเภท Sim Only (เบอร์สวย-เบอร์มงคล) และ Device Bundle รายสาขา = ไฟล์ Self Refresh Device ของ HQ (รายพนักงานใช้ Postpay ประเภท Device Bundling จากฟอร์ม) (มีตั้งแต่ 1 ธ.ค. 2026 ไม่มีเป้า) · True Online ไม่มียอดเงินในฟอร์ม จึงแสดงเป็นจำนวนเสมอ</li>
+        <li>เบอร์มงคล และ Device Bundle อยู่เป็น Section ใน Tab Postpay · เบอร์มงคล = Postpay ประเภท Sim Only (เบอร์สวย-เบอร์มงคล) และ Device Bundle = ไฟล์ Self Refresh ของ HQ: Postpaid ที่ GP_SKU เป็น Device Bundling / Migrate / MNP / Sim Only และ CONVERSION = DEVICE BUNDLING (ระหว่างรอไฟล์ Postpaid ใช้ CONVERSION ในไฟล์ Device) (มีตั้งแต่ 1 ธ.ค. 2026 ไม่มีเป้า) · True Online ไม่มียอดเงินในฟอร์ม จึงแสดงเป็นจำนวนเสมอ</li>
         <li>Device Bundle %Contribute = จำนวน Postpay แบบ Device Bundling ÷ จำนวนเครื่อง (Device) ที่ขายได้จริงในช่วงเดียวกัน (นับเป็นจำนวนเสมอ) · ในสาขาและพนักงานใช้ข้อมูล Lower North (ฟอร์ม + TSM) · เทียบเขตอื่นใช้ไฟล์ Self Refresh Device ของ HQ ทั้งตัวตั้งและตัวหาร: เครื่องที่ CONVERSION เป็น Postpay New / Migrate / MNP / P2P = Bundle (ไม่นับ Postpay Existing) ตัดวันเดียวกันทุกเขต</li>
         <li>Alert: เป้าต่ำกว่า 70% · ยอดลดลง ≥ 25% เทียบช่วงก่อน · พนักงาน No Sale · PDT ต่ำกว่าครึ่งหนึ่งของค่าเฉลี่ย Area · สินค้าขายดีที่ของหมดที่สาขา (ขายได้ ≥ 2 ชิ้นใน 28 วันล่าสุดแต่ Stock เป็น 0) · อัตราปิดการขาย Postpay ต่ำกว่า LN เกิน 10 จุด</li>
       </ul>
@@ -261,6 +261,13 @@ if (SRB) {
   }
   const [y, m, d] = SRB.asof.slice(0, 10).split('-').map(Number); SR_LAST = dateK(y, m, d);
 }
+// staff-level Bundle from Self Refresh Postpaid (SALE_ID) when that file carries it; otherwise the forms
+const SR_STAFF = !!(SRB && SRB.src === 'post' && SRB.e && Object.keys(SRB.e).length);
+if (SR_STAFF) {
+  for (const o of Object.values(AS)) delete o.B;
+  for (const [e, rows] of Object.entries(SRB.e)) { const o = AS[e] || (AS[e] = {}); const arr = o.B = new Float64Array(LEN); for (const [k, q] of rows) put(arr, k, q, 0); }
+}
+const SR_DEF = SRB && SRB.src === 'post' ? 'Bundle = Self Refresh Postpaid ที่ GP_SKU เป็น Device Bundling / Migrate / MNP / Sim Only และ CONVERSION = DEVICE BUNDLING' : 'Bundle = เครื่องที่ขายพร้อม Postpay New / Migrate / MNP / P2P ไม่นับ Postpay Existing (ไฟล์ Self Refresh Device)';
 const FORM_FIRST = Math.min(...DATA.fc.filter(r => r[0] === 'P').map(r => r[3]), 9999);
 const subFrom = Math.min(SUB_FIRST ?? 9999, FORM_FIRST);
 const av = (arr, k, i) => arr ? arr[2 * (k + OFF) + i] : 0;
@@ -594,8 +601,8 @@ function subBundle(ks, pk) {
     return `<tr class="${cls || ''}"><td class="l">${lab}</td><td>${fmt(heads)}</td><td>${fmt(dv)}</td><td>${fmt(bu)}</td><td><b>${pct(c)}</b></td><td>${pct(pc)}</td><td class="${chgCls(c != null && pc != null ? c - pc : null)}">${spt(c != null && pc != null ? c - pc : null)}</td>` +
       `<td>${fmt(heads ? bu / heads / sk.length : null, 2)}</td><td class="${ns ? 'bad' : ''}">${ns}</td></tr>`;
   };
-  const t = `<thead><tr><th class="l">สาขา</th><th>คน</th><th>Device (เครื่อง)</th><th>Device Bundle (เครื่อง)</th><th>% Contribute</th><th>ช่วงก่อน</th><th>เปลี่ยน</th><th>Bundle/คน/วัน</th><th>No Sale Bundle (คน, ฟอร์ม)</th></tr></thead><tbody>${groupRows(row)}</tbody>`;
-  let h = head + `<div class="tw"><table>${t}</table></div><p class="note">${SRB ? `ช่วง ${esc(sk.length ? kLab(sk[0]) + ' – ' + kLab(sk[sk.length - 1]) : '')}${sk.length < ks.length ? ` (Self Refresh มีถึง ${kLab(SR_LAST)})` : ''} เทียบ ${esc(spk.length ? kLab(spk[0]) + ' – ' + kLab(spk[spk.length - 1]) : '')} · ` : ''}% Contribute = Device Bundle ÷ Device ที่ขายได้จริง (จำนวนเครื่อง) · ${SRB ? 'ข้อมูลจากไฟล์ Self Refresh Device ของ HQ: Bundle = เครื่องที่ขายพร้อม Postpay New / Migrate / MNP / P2P ไม่นับ Postpay Existing' : 'ข้อมูลจากฟอร์มบันทึกการขาย + TSM'} · No Sale Bundle นับจากฟอร์ม เพราะ Self Refresh ไม่มีชื่อพนักงาน</p>`;
+  const t = `<thead><tr><th class="l">สาขา</th><th>คน</th><th>Device (เครื่อง)</th><th>Device Bundle (เครื่อง)</th><th>% Contribute</th><th>ช่วงก่อน</th><th>เปลี่ยน</th><th>Bundle/คน/วัน</th><th>No Sale Bundle (คน)</th></tr></thead><tbody>${groupRows(row)}</tbody>`;
+  let h = head + `<div class="tw"><table>${t}</table></div><p class="note">${SRB ? `ช่วง ${esc(sk.length ? kLab(sk[0]) + ' – ' + kLab(sk[sk.length - 1]) : '')}${sk.length < ks.length ? ` (Self Refresh มีถึง ${kLab(SR_LAST)})` : ''} เทียบ ${esc(spk.length ? kLab(spk[0]) + ' – ' + kLab(spk[spk.length - 1]) : '')} · ` : ''}% Contribute = Device Bundle ÷ Device ที่ขายได้จริง (จำนวนเครื่อง) · ${SRB ? 'ข้อมูลจากไฟล์ Self Refresh ของ HQ (Device = จำนวนเครื่องจากไฟล์ Device) · ' + SR_DEF : 'ข้อมูลจากฟอร์มบันทึกการขาย + TSM'} · No Sale Bundle ${SR_STAFF ? 'นับจาก Self Refresh (SALE_ID)' : 'นับจากฟอร์ม เพราะ Self Refresh ยังไม่มีรหัสพนักงาน'}</p>`;
   // other areas: Self Refresh Device, the same file and day cut for every scope
   const sr = srCut(ks), hc = (DATA.pdt || {}).hc || {};
   if (sr) {
@@ -605,14 +612,14 @@ function subBundle(ks, pk) {
       const v = sr.sc[sc]; if (!v) return ''; const c = share(v[1], v[0]), n = (hc[sc] || {})['*'], pd = n ? v[1] / n : null;
       return `<div class="card kpi"><span class="k">${esc(t)}</span><span class="v">${pct(c)}</span><span class="s">Bundle ${fmt(v[1])} / Device ${fmt(v[0])} เครื่อง</span><span class="s">Bundle/คน ในช่วงนี้ ${fmt(pd, 2)}${n ? ` (${fmt(n)} คน)` : ''}</span>` +
         (sc !== 'LN' && lnC != null && c ? `<span class="s">LN เทียบ <b class="${chgCls(lnC - c)}">${spt(lnC - c)}</b></span>` : '') + '</div>';
-    }).join('') + `</div><p class="note">ช่วง ${esc(sr.lab)} · ทุกเขตใช้ไฟล์ Self Refresh Device ชุดเดียวกัน: Bundle = เครื่องที่ CONVERSION เป็น Postpay New / Migrate / MNP / P2P (ไม่นับ Postpay Existing) · คนตาม Headcount HR</p>`;
+    }).join('') + `</div><p class="note">ช่วง ${esc(sr.lab)} · ทุกเขตใช้ไฟล์ Self Refresh ชุดเดียวกันและตัดวันเดียวกัน · ${esc(SR_DEF)} · คนตาม Headcount HR</p>`;
   }
   // staff
   const rows = STAFF.filter(s => !S.stShop || s.sh === S.stShop).map(s => ({ s, dv: staffStats('D', s.e, ks, 0).a, bu: staffStats('B', s.e, ks, 0).a }))
     .sort((x, y) => SHOPS.findIndex(s => s.c === x.s.sh) - SHOPS.findIndex(s => s.c === y.s.sh) || (share(y.bu, y.dv) ?? -1) - (share(x.bu, x.dv) ?? -1));
   h += `<div class="tw" style="margin-top:12px"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th>Device</th><th>Device Bundle</th><th>% Contribute</th><th class="l">สถานะ</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.dv)}</td><td>${fmt(r.bu)}</td><td>${pct(share(r.bu, r.dv))}</td><td class="l">${r.dv > 0 && r.bu <= 0 ? '<span class="pill warn">ขายเครื่องแต่ไม่มี Bundle</span>' : r.dv <= 0 && r.bu <= 0 ? '<span class="pill bad">No Sale</span>' : ''}</td></tr>`).join('') +
-    `</tbody></table></div><p class="note">รายพนักงานใช้ฟอร์มบันทึกการขาย + TSM ในช่วงที่เลือก (Self Refresh ไม่มีชื่อพนักงาน) · ตัวกรองสาขาใช้ร่วมกับตาราง PDT รายพนักงานด้านบน</p>`;
+    `</tbody></table></div><p class="note">${SR_STAFF ? 'รายพนักงาน: Bundle จาก Self Refresh (SALE_ID) · Device จาก TSM' : 'รายพนักงานใช้ฟอร์มบันทึกการขาย + TSM (Self Refresh ยังไม่มีรหัสพนักงาน)'} ในช่วงที่เลือก · ตัวกรองสาขาใช้ร่วมกับตาราง PDT รายพนักงานด้านบน</p>`;
   return h + '</div>';
 }
 

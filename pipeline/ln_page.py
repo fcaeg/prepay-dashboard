@@ -65,6 +65,19 @@ def sr_bundle(shops=()):
     dt = pd.to_datetime(d.day); y0 = int(dt.dt.year.max()); d = d[dt.dt.year == y0]; dt = dt[dt.dt.year == y0]
     d['k'] = dt.dt.dayofyear
     d['b'] = d.q.where(d.conv.isin(SR_BUNDLE), 0); d['x'] = d.q.where(d.conv == 'POSTPAID EXISTING', 0)
+    # Bundle = Self Refresh Postpaid lines with GP_SKU in Nami's Postpay filter and CONVERSION = DEVICE BUNDLING (perf.merge_raw);
+    # before that file is processed, fall back to the device file's CONVERSION
+    fb, src, emp, asof = os.path.join(st, 'sr_post_bundle.csv.gz'), 'dev', {}, str(d.day.max())
+    if os.path.exists(fb):
+        b = pd.read_csv(fb, dtype={'shop': str, 'emp': str, 'area': str}, keep_default_na=False)
+        b = b[b.month.str[:4] == str(y0)]
+        if len(b):
+            src = 'post'; asof = min(asof, (b.month + '-' + b.day.astype(str).str.zfill(2)).max()); b['k'] = pd.to_datetime(b.month + '-' + b.day.astype(str).str.zfill(2)).dt.dayofyear
+            sa = dict(zip(*[pd.read_csv(fs, dtype=str)[c] for c in ('shop', 'area')]))
+            b['area'] = [a or sa.get(sh, '') for a, sh in zip(b.area, b.shop)]
+            d['b'] = 0
+            d = pd.concat([d, pd.DataFrame({'day': '', 'shop': b.shop, 'conv': '', 'q': 0, 'area': b.area, 'k': b.k, 'b': b.q, 'x': 0})], ignore_index=True)
+            for (e, k), q in b[b.shop.isin(set(shops)) & (b.emp != '')].groupby(['emp', 'k']).q.sum().items(): emp.setdefault(e, []).append([int(k), round(q)])
     scopes = {'LN': d.area == 'Lower North', 'UPC I': d.area.isin(SR_UPC1), 'UPC': (d.area != '') & ~d.area.str.startswith('BMA'), 'Retail': d.area != ''}
     out = {}
     for sc, m in scopes.items():
@@ -73,7 +86,7 @@ def sr_bundle(shops=()):
     ln = d[d.shop.isin(set(shops))].groupby(['shop', 'k'])[['q', 'b', 'x']].sum()  # page shops: LN Bundle/Device per shop (Nami: HQ file over forms)
     per = {}
     for (sh, k), r in ln.iterrows(): per.setdefault(sh, []).append([int(k), round(r.q), round(r.b), round(r.x)])
-    return {'y0': y0, 'asof': str(d.day.max()), 'd': out, 's': per}
+    return {'y0': y0, 'asof': asof, 'src': src, 'd': out, 's': per, 'e': emp}
 
 def summary(full, now):
     import base64, gzip, hashlib
