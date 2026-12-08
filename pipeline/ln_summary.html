@@ -49,6 +49,8 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
 .seg button { font: inherit; font-size: 13px; border: 0; background: none; padding: 5px 11px; cursor: pointer; color: var(--muted); }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.seg.wr { flex-wrap: wrap; }
+.seg .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
 .fld { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
 input[type=date] { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
 select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); max-width: 100%; }
@@ -125,7 +127,7 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <div class="seg" id="sMet"><button data-v="n">Net Amount</button><button data-v="q">QTY</button></div>
         <div class="seg" id="sSplit"><button data-v="w">8779</button><button data-v="f">Flat Rate</button></div>
         <label class="fld">สาขา <select id="sShop"></select></label>
-        <span id="dfBox" hidden style="display:contents"><label class="fld">Brand <select id="sDBr"></select></label><label class="fld">รุ่น <select id="sDMd"></select></label></span>
+        <span id="dfBox" hidden style="display:none;flex-basis:100%;gap:8px 12px;align-items:center;flex-wrap:wrap"><label class="fld">Brand</label><div class="seg wr" id="sDBr"></div><label class="fld">รุ่น <select id="sDMd"></select></label></span>
       </div>
       <p class="note" id="perNote"></p>
     </div>
@@ -146,7 +148,7 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
     <section id="vAn" hidden>
       <div class="sec">
         <div class="flt">
-          <label class="fld">สินค้า <select id="anProd"></select></label>
+          <label class="fld">สินค้า</label><div class="seg" id="anProd"></div>
           <div class="seg" id="anGrp"></div>
           <label class="fld">เทียบกับ</label><div class="seg" id="anBm"><button data-v="Area">Area</button><button data-v="UPC I">UPC I</button><button data-v="UPC">UPC</button><button data-v="Retail">Retail</button></div>
         </div>
@@ -353,7 +355,7 @@ function fillDF(ks) {
   const inPer = DL.filter(r => ks.includes(r.k) && SHOPS.some(s => s.c === r.sh));
   const cnt = (rs, f) => { const o = {}; rs.forEach(r => { o[f(r)] = (o[f(r)] || 0) + (S.met === 'n' ? r.n : r.q); }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
   const brs = cnt(inPer, r => r.b); if (S.dbr && !brs.some(([b]) => b === S.dbr)) brs.push([S.dbr, 0]);
-  $('sDBr').innerHTML = '<option value="">ทุก Brand</option>' + brs.map(([b, v]) => `<option value="${esc(b)}">${esc(b)} (${fmt(v)})</option>`).join(''); $('sDBr').value = S.dbr;
+  $('sDBr').innerHTML = `<button data-v="">ทั้งหมด</button>` + brs.map(([b, v]) => `<button data-v="${esc(b)}" title="${esc(b)}: ${fmt(v)} ${S.met === 'n' ? 'บาท' : 'เครื่อง'}">${esc(b)}</button>`).join(''); setSeg('sDBr', S.dbr);
   const mds = cnt(inPer.filter(r => !S.dbr || r.b === S.dbr), r => r.m); if (S.dmd && !mds.some(([m]) => m === S.dmd)) mds.push([S.dmd, 0]);
   $('sDMd').innerHTML = '<option value="">ทุกรุ่น</option>' + mds.map(([m, v]) => `<option value="${esc(m)}">${esc(m)} (${fmt(v)})</option>`).join(''); $('sDMd').value = S.dmd;
 }
@@ -380,7 +382,9 @@ function weights(m, p) {
   if (S.split === 'w' && sp && sp[p]) { let day = 1; BUCKETS(D).forEach((len, b) => { for (let i = 0; i < len; i++) w[day++] = sp[p][b] / len; }); }
   WC.set(key, w); return w;
 }
-const shopT = (m, sh, p, i) => { if (p === 'D' && DFON) return null; const t = ((DATA.tgm || {})[m] || {})[sh]; return t && t[p] ? t[p][i] : null; };
+// Device filtered by brand: HQ brand targets (ptg, Nami 8 Dec 2026); a single model has no target
+const brandT = (m, sh, i) => { if (S.dmd) return null; const o = ((((DATA.ptg || {})[m] || {})[sh] || {}).D) || {}; let v = 0, any = false; for (const [k, x] of Object.entries(o)) if (brandOf(k) === S.dbr) { v += x[i]; any = true; } return any ? v : null; };
+const shopT = (m, sh, p, i) => { if (p === 'D' && DFON) return brandT(m, sh, i); const t = ((DATA.tgm || {})[m] || {})[sh]; return t && t[p] ? t[p][i] : null; };
 const staffT = (m, e, p, i) => { if (p === 'D' && DFON) return null; const t = ((DATA.itg || {})[m] || {})[e]; return t && t[p] ? t[p][i] : null; };
 function targetOver(ks, p, i, monthT) {
   let t = 0, any = false; const byM = {};
@@ -405,15 +409,20 @@ function prevDays(ks) {
 }
 const perLab = ks => S.mode === 'm' ? `${mLab(kMonth(ks[0]))} (1–${kDay(ks[ks.length - 1])})` : `${kLab(ks[0])} – ${kLab(ks[ks.length - 1])}`;
 const mi = p => (S.met === 'n' && !PB[p].qtyOnly) ? 1 : 0;
+const stkList = P => (P.combo ? P.combo.map(q => PB[q].stock) : [P.stock]).filter(Boolean);
+const stkOk = (P, r) => { const L = stkList(P); return L.length ? L.includes(r[1]) : r[1] === 'D' || r[1] === 'G'; };
 const unitOf = p => mi(p) ? 'บาท' : PB[p].u;
 
 // ---------- stats
 function shopStats(p, codes, ks, i = mi(p)) {
+  if (p === 'X') return sumStats(cmbI(p, i).map(q => shopStats(q, codes, ks, i)));
   let a = 0; for (const c of codes) { const arr = A[p][c]; for (const k of ks) a += av(arr, k, i); }
   const t = PB[p].sub ? null : targetOver(ks, p, i, m => { let v = 0, any = false; for (const c of codes) { const x = shopT(m, c, p, i); if (x != null) { v += x; any = true; } } return any ? v : null; });
   return { a, t, ach: t ? a / t : null };
 }
+function sumStats(L) { let a = 0, t = 0; for (const x of L) { a += x.a; if (x.t == null) t = null; else if (t != null) t += x.t; } return { a, t, ach: t ? a / t : null }; }  // a product without a target leaves the sum without one
 function staffStats(p, e, ks, i = mi(p)) {
+  if (p === 'X') return sumStats(cmbI(p, i).map(q => staffStats(q, e, ks, i)));
   let a = 0; const arr = (AS[e] || {})[p]; for (const k of ks) a += av(arr, k, i);
   const t = PB[p].sub ? null : targetOver(ks, p, i, m => staffT(m, e, p, i));
   return { a, t, ach: t ? a / t : null };
@@ -440,6 +449,11 @@ function bench(p, ks, i = mi(p)) {
 const BG = new Map();
 function benchG(p, ks, ty, role, i = mi(p)) {
   const key = [p, ks[0], ks.length, ty, role, i, S.met].join('|'); if (BG.has(key)) return BG.get(key);
+  if (p === 'X') {  // several products: add up each product's per-head-per-day average
+    const L = cmbI(p, i).map(q => benchG(q, ks, ty, role, i)), out = { n: L[0] ? L[0].n : {}, month: L[0] && L[0].month, day: L[0] && L[0].day };
+    for (const lab of ['Area', 'UPC I', 'UPC', 'Retail']) out[lab] = L.length && L.every(b => b[lab] != null) ? L.reduce((x, b) => x + b[lab], 0) : null;
+    BG.set(key, out); return out;
+  }
   let a = 0, h = 0;
   if (role) { for (const s of ALLSTAFF) if (s.role === role) { h++; a += staffStats(p, s.e, ks, i).a; } }
   else for (const s of ALLSHOPS) if (!ty || s.type === ty) { a += shopStats(p, [s.c], ks, i).a; h += HEADS[s.c] || 0; }
@@ -561,7 +575,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h; else if (PB[h] && PB[h].sub) S.tab = 'P'; }
 $('sShop').innerHTML = '<option value="">ทุกสาขา (Lower North)</option>' + ALLSHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
 $('sShop').addEventListener('change', e => { S.shop = e.target.value; S.stShop = ''; render(); });
-$('sDBr').addEventListener('change', e => { S.dbr = e.target.value; S.dmd = ''; render(); });
+$('sDBr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.dbr = b.dataset.v; S.dmd = ''; render(); });
 $('sDMd').addEventListener('change', e => { S.dmd = e.target.value; render(); });
 const LNL = () => S.shop ? 'รวม ' + SNAME[S.shop] : 'Lower North';
 $('pStShop').innerHTML = '<option value="">ทุกสาขา</option>' + SHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
@@ -575,9 +589,9 @@ function render() {
   BG.clear();
   const ks = periodDays(), pk = prevDays(ks);
   SHOPS = S.shop ? ALLSHOPS.filter(s => s.c === S.shop) : ALLSHOPS; STAFF = S.shop ? ALLSTAFF.filter(s => s.sh === S.shop) : ALLSTAFF; $('sShop').value = S.shop;
-  const devView = S.tab === 'D' || (S.tab === 'an' && S.anP === 'D'); $('dfBox').hidden = !devView; $('dfBox').style.display = devView ? 'contents' : 'none';
+  const devView = S.tab === 'D' || (S.tab === 'an' && S.anPs.includes('D')); $('dfBox').hidden = !devView; $('dfBox').style.display = devView ? 'flex' : 'none';
   if (devView) fillDF(ks); applyDF(devView && !!(S.dbr || S.dmd));
-  $('perNote').textContent = (END < LAST ? `ตัดข้อมูลถึง ${kLab(END)} · ` : '') + (S.shop ? `สาขา ${SNAME[S.shop]} · ` : '') + (DFON ? `Device: ${S.dbr || 'ทุก Brand'}${S.dmd ? ' · ' + S.dmd : ''} (จากรายการขาย TSM ตั้งแต่ ${DL_FIRST ? kLab(DL_FIRST) : '–'} · ไม่มีเป้าราย Brand/รุ่น · ไม่เทียบ UPC I / Retail) · ` : '') + `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
+  $('perNote').textContent = (END < LAST ? `ตัดข้อมูลถึง ${kLab(END)} · ` : '') + (S.shop ? `สาขา ${SNAME[S.shop]} · ` : '') + (DFON ? `Device: ${S.dbr || 'ทุก Brand'}${S.dmd ? ' · ' + S.dmd : ''} (จากรายการขาย TSM ตั้งแต่ ${DL_FIRST ? kLab(DL_FIRST) : '–'} · เป้าราย Brand จาก HQ, รายรุ่นไม่มีเป้า · ไม่เทียบ UPC I / Retail) · ` : '') + `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
   $('vOv').hidden = S.tab !== 'ov'; $('vAn').hidden = S.tab !== 'an'; $('vProd').hidden = S.tab === 'ov' || S.tab === 'an';
   if (S.tab === 'ov') renderOv(ks, pk); else if (S.tab === 'an') renderAn(ks, pk); else renderProd(S.tab, ks, pk);
 }
@@ -762,16 +776,28 @@ const FRM = [
 ];
 const AN_GROUPS = [['all', 'ทั้งหมด'], ['Matching Shop', 'Matching'], ['Dtac Hall', 'Dtac Hall'], ['Non Matching', 'Non Matching'], ['Coco', 'Dtac Coco'], ...FRM.map(f => [f.k, f.t])];
 const AN_PRODS = PRODS.filter(p => !p.sub);
-S.anP = 'D'; S.anG = 'all'; S.anB = 'Area';
-$('anProd').innerHTML = AN_PRODS.map(p => `<option value="${p.k}">${esc(p.t)}</option>`).join('');
+S.anP = 'D'; S.anPs = ['D']; S.anG = 'all'; S.anB = 'Area';
+const PCOL = { P: '#8a5cd8', D: '#2a78d6', G: '#eb6834', T: '#1baf7a', R: '#c2417a' };  // same product colours as /ln/
+$('anProd').innerHTML = AN_PRODS.map(p => `<button data-v="${p.k}"><span class="dot" style="background:${PCOL[p.k]}"></span>${esc(p.t)}</button>`).join('');
+// Several products at once (Nami 8 Dec 2026): a virtual product 'X' = the sum of the picked ones (baht leaves out True Online, counted in ราย)
+PB.X = { k: 'X', t: '', u: 'ชิ้น', combo: [] };
+const cmb = p => PB[p] && PB[p].combo ? PB[p].combo : [p];
+const cmbI = (p, i) => cmb(p).filter(q => !(i && PB[q].qtyOnly));
+function setAnProds(list) {
+  S.anPs = AN_PRODS.map(p => p.k).filter(k => list.includes(k)); if (!S.anPs.length) S.anPs = ['D'];
+  if (S.anPs.length === 1) S.anP = S.anPs[0];
+  else { S.anP = 'X'; PB.X.combo = S.anPs.slice(); PB.X.t = S.anPs.map(k => PB[k].t).join(' + '); }
+  BG.clear();
+}
 $('anGrp').innerHTML = AN_GROUPS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
-$('anProd').addEventListener('change', e => { S.anP = e.target.value; render(); });
+$('anProd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.v; setAnProds(S.anPs.includes(k) ? S.anPs.filter(x => x !== k) : [...S.anPs, k]); render(); });
 bindSeg('anGrp', 'anG'); bindSeg('anBm', 'anB');
 const grpShops = g => g === 'all' ? SHOPS : FRM.some(f => f.k === g) ? SHOPS.filter(s => FRM.find(f => f.k === g).shops[s.c]) : SHOPS.filter(s => s.type === g);
 // same days of the previous month (own previous month, whatever WoW / MoM is selected)
 const momOf = ks => ks.map(k => { const d = kDate(k), y = d.getUTCFullYear(), m = d.getUTCMonth(); const py = m ? y : y - 1, pm = m ? m : 12; return kDay(k) <= dim(`${py}-${String(pm).padStart(2, '0')}`) ? dateK(py, pm, kDay(k)) : null; }).filter(k => k != null);
 // PDT per category from pdt.py (MTD of its month): {cat: per head per day}
 function catPer(p, sc, role = '*') {
+  if (p === 'X') return null;
   const D = DATA.pdt, [bp, dm0] = PB[p].pdt, dm = p === 'G' ? 't' : dm0;
   const v = (((D || {}).v || {})[bp] || {})[dm], node = v && v[sc] && v[sc][role], h = (((D || {}).hc || {})[sc] || {})[role], day = D && D.asof && D.asof[bp] ? +D.asof[bp].slice(8, 10) : null;
   if (!node || !h || !day) return null;
@@ -799,16 +825,16 @@ function renderAnProd(ks, mk, codes, G) {
       const k = key(r); if (!k) continue; const v = i ? +r[7] || 0 : +r[6] || 0;
       if (kset.has(r[0])) { add(k, 'a', v); add(k, 'q', +r[6] || 0); } else if (mset.has(r[0])) add(k, 'pa', v); }
     const tg = SUBTG[p], P = DATA.ptg || {};
-    const tOf = (k, days) => tg && !(p === 'D' && DFON) ? targetOver(days, p, i, m => { let v = 0, any = false; for (const c of codes) { const x = (((P[m] || {})[c] || {})[tg] || {})[k]; if (x) { v += x[i]; any = true; } } return any ? v : null; }) : null;
-    if (tg) for (const m of new Set(full.map(kMonth))) for (const c of codes) for (const k of Object.keys(((P[m] || {})[c] || {})[tg] || {})) if (!o[k]) o[k] = { a: 0, pa: 0, q: 0 };
+    const tOf = (k, days) => tg && !(p === 'D' && DFON && S.dmd) ? targetOver(days, p, i, m => { let v = 0, any = false; for (const c of codes) { const x = (((P[m] || {})[c] || {})[tg] || {})[k]; if (x) { v += x[i]; any = true; } } return any ? v : null; }) : null;
+    if (tg) for (const m of new Set(full.map(kMonth))) for (const c of codes) for (const k of Object.keys(((P[m] || {})[c] || {})[tg] || {})) if (!o[k] && !(p === 'D' && DFON && (S.dmd || brandOf(k) !== S.dbr))) o[k] = { a: 0, pa: 0, q: 0 };
     const tot = Object.values(o).reduce((x, e) => x + e.a, 0);
     return Object.entries(o).map(([k, e]) => ({ k, ...calc(e.a, tOf(k, ks), tOf(k, full), e.pa, e.q), sh: tot ? e.a / tot : null }))
       .filter(r => r.a || r.t).sort((a, b) => b.a - a.a || (b.t || 0) - (a.t || 0));
   };
-  const rows = AN_PRODS.map(P => ({ P, x: prod(P.k) }));
+  const rows = AN_PRODS.filter(P => S.anPs.includes(P.k)).map(P => ({ P, x: prod(P.k) }));
   const baht = rows.filter(r => mi(r.P.k)), tot = baht.reduce((x, r) => x + r.x.a, 0);
   // ---- cards: the product picked at the top
-  const sel = rows.find(r => r.P.k === S.anP) || rows[0], X = sel.x, u = unitOf(sel.P.k), dd = 0;
+  const sel = S.anP === 'X' ? { P: PB.X, x: prod('X') } : rows.find(r => r.P.k === S.anP) || rows[0], X = sel.x, u = unitOf(sel.P.k), dd = 0;
   const card = (k, v, s1, s2) => `<div class="card kpi"><span class="k">${k}</span><span class="v">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   const pl = S.mode === 'm' ? 'MTD' : 'WTD', fl = S.mode === 'm' ? 'เป้าทั้งเดือน' : 'เป้าทั้งสัปดาห์';
   $('anPrCards').innerHTML = [
@@ -837,11 +863,11 @@ function renderAnProd(ks, mk, codes, G) {
   $('anPrTitle').textContent = `Performance ราย Product · ${AN_GROUPS.find(g => g[0] === S.anG)[1]}${S.shop ? ' · ' + (SNAME[S.shop] || S.shop) : ''} (${G.length} สาขา)`;
   $('anPrNote').textContent = `คลิกแถวสินค้าเพื่อดูราย ${Object.entries(SUBLAB).map(([k, v]) => PB[k].t + ' ' + v).join(' / ')} · Target Brand / ประเภท จาก HQ (Device, GIA เท่านั้น) · ` +
     `RR Actual = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · RR % ACH = RR Actual ÷ ${fl} · % ${mo} เทียบช่วงวันเดียวกันของ${S.mode === 'm' ? 'เดือน' : 'สัปดาห์'}ก่อน · สัดส่วนยอด = ส่วนแบ่งของยอดสินค้านั้น` +
-    (S.met === 'n' ? ' (แถวสินค้าคิดจากยอดบาท ไม่รวม True Online ที่นับเป็นราย)' : '') + (S.anP === 'D' && DFON ? ' · ตอนนี้กรอง Device ตาม Brand / รุ่นที่เลือกด้านบน' : '');
+    (S.met === 'n' ? ' (แถวสินค้าคิดจากยอดบาท ไม่รวม True Online ที่นับเป็นราย)' : '') + (S.anPs.includes('D') && DFON ? ' · ตอนนี้กรอง Device ตาม Brand / รุ่นที่เลือกด้านบน' : '');
 }
 
 function renderAn(ks, pk) {
-  setSeg('anGrp', S.anG); setSeg('anBm', S.anB); $('anProd').value = S.anP;
+  setSeg('anGrp', S.anG); setSeg('anBm', S.anB); $('anProd').querySelectorAll('button').forEach(b => b.classList.toggle('on', S.anPs.includes(b.dataset.v)));
   const p = S.anP, P = PB[p], i = mi(p), u = unitOf(p), dd = i ? 0 : 2, BM = S.anB;
   const G = grpShops(S.anG), codes = G.map(s => s.c), mk = momOf(ks);
   const staff = STAFF.filter(s => codes.includes(s.sh));
@@ -856,7 +882,7 @@ function renderAn(ks, pk) {
   const bg = benchG(p, ks, tyOne), pd = staff.length ? st.a / staff.length / ks.length : null;
   const ns = staff.filter(s => staffStats(p, s.e, ks, 0).a <= 0);
   const rank = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).filter(r => r.x.ach != null).sort((a, b) => b.x.ach - a.x.ach);
-  const lost = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && (P.stock ? r[1] === P.stock : r[1] === 'D' || r[1] === 'G') && stkDF(r));
+  const lost = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && stkOk(P, r) && stkDF(r));
   const lostN = lost.reduce((x, r) => x + (r[11] || 0), 0);
   const card = (k, v, s1, s2) => `<div class="card kpi"><span class="k">${k}</span><span class="v">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   $('anCards').innerHTML = [
@@ -889,7 +915,8 @@ function renderAn(ks, pk) {
   // strong / weak items of the selected product (Nami 8 Dec 2026): top 3 sold items, and items the same position sells more in the Area
   const itemKey = (q, r) => q === 'D' ? (String(r[11] || '').split('|')[1] || r[5] || '') : q === 'G' ? (r[11] || '') : q === 'P' ? (r[8] || '') : q === 'T' ? (r[9] || '') : q === 'R' ? (r[5] || '') : '';
   const kset = new Set(ks), IT = {};
-  for (const r of DATA.tl || []) { if (r[2] !== p || !kset.has(r[0]) || !r[4]) continue; const key = itemKey(p, r); if (!key) continue; const o = IT[r[4]] || (IT[r[4]] = {}); o[key] = (o[key] || 0) + (i ? +r[7] || 0 : +r[6] || 0); }
+  const icmb = new Set(cmbI(p, i));
+  for (const r of DATA.tl || []) { if (!icmb.has(r[2]) || !kset.has(r[0]) || !r[4]) continue; const key = (p === 'X' ? PB[r[2]].t + ' · ' : '') + itemKey(r[2], r); if (!key) continue; const o = IT[r[4]] || (IT[r[4]] = {}); o[key] = (o[key] || 0) + (i ? +r[7] || 0 : +r[6] || 0); }
   const IB = {};  // Area (all LN staff of the same position) per head per day
   for (const t of ALLSTAFF || STAFF) { const o = IT[t.e]; const b = IB[t.role] || (IB[t.role] = { n: 0, v: {} }); b.n++; if (o) for (const [key, v] of Object.entries(o)) b.v[key] = (b.v[key] || 0) + v; }
   const hasItems = Object.keys(IT).length > 0;
@@ -903,7 +930,7 @@ function renderAn(ks, pk) {
   const itag = (x, cls, role) => `<span class="pill ${cls}" title="${esc(`${x.key}\nพนักงานนี้ ${fmt(x.v, dd)} ${u}/วัน · ค่าเฉลี่ย Area ตำแหน่ง ${role} ${fmt(x.ref, dd)}`)}">${esc(x.key.length > 26 ? x.key.slice(0, 25) + '…' : x.key)}${cls === 'bad' ? (x.v > 0 ? ' ' + pct(x.v / x.ref) : ' ยังไม่ขาย') : ' ' + fmt(x.v * ks.length, i ? 0 : 0)}</span>`;
   const ppl = staff.map(s => {
     const a = staffStats(p, s.e, ks).a / ks.length, m = mk.length ? staffStats(p, s.e, mk).a / mk.length : null, b = benchG(p, ks, null, s.role);
-    const all = AN_PRODS.map(q => ({ q, ix: idxOf(q.k, s.e, s.role, ks), zero: staffStats(q.k, s.e, ks, 0).a <= 0 })).filter(x => x.ix != null);
+    const all = AN_PRODS.filter(q => S.anPs.includes(q.k)).map(q => ({ q, ix: idxOf(q.k, s.e, s.role, ks), zero: staffStats(q.k, s.e, ks, 0).a <= 0 })).filter(x => x.ix != null);
     const good = all.filter(x => x.ix >= 1.1).sort((x, y) => y.ix - x.ix).slice(0, 3);
     const bad = all.filter(x => x.ix < .8).sort((x, y) => x.ix - y.ix).slice(0, 3);
     return { s, a, m, b, ix: b[BM] ? a / b[BM] : null, mom: m > 0 ? a / m - 1 : null, good, bad, it: itemsOf(s) };
@@ -962,7 +989,7 @@ function renderAn(ks, pk) {
   $('anStock').innerHTML = lostR.length ? `<thead><tr><th class="l">สาขา</th><th class="l">รุ่น</th><th>ขายได้ 28 วัน</th><th>ขายล่าสุด</th><th>Stock</th><th>เสียโอกาส (ชิ้น)</th><th>เสียโอกาส (บาท)</th></tr></thead><tbody>` +
     lostR.map(r => `<tr><td class="l">${esc(SNAME[r[0]])}</td><td class="l">${esc(r[15] || r[3])}</td><td>${fmt(r[5])}</td><td>${r[7] ? kLab(r[7]) : '–'}</td><td class="bad">${fmt(r[4])}</td><td>${fmt(r[10], 1)}</td><td>${fmt(r[11])}</td></tr>`).join('') + '</tbody>'
     : '<tbody><tr><td class="l">ไม่มีรุ่นขายดีที่ Stock หมดในกลุ่มนี้</td></tr></tbody>';
-  $('anStockNote').textContent = (P.stock ? '' : `${P.t} ไม่มีข้อมูล Stock แสดง Device + GIA · `) + `รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0 · เสียโอกาส = ยอดขายเฉลี่ยต่อวัน × วันที่ของหมด (ข้อมูล Stock ${DATA.stk && DATA.stk.asof ? 'ถึง ' + DATA.stk.asof : ''})`;
+  $('anStockNote').textContent = (stkList(P).length ? '' : `${P.t} ไม่มีข้อมูล Stock แสดง Device + GIA · `) + `รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0 · เสียโอกาส = ยอดขายเฉลี่ยต่อวัน × วันที่ของหมด (ข้อมูล Stock ${DATA.stk && DATA.stk.asof ? 'ถึง ' + DATA.stk.asof : ''})`;
   renderSuggest(p, ks, G, BM);
 }
 
@@ -972,7 +999,7 @@ function renderSuggest(p, ks, G, BM) {
   const probs = G.map(s => ({ s, x: shopStats(p, [s.c], ks) })).filter(r => r.x.ach != null).sort((a, b) => a.x.ach - b.x.ach).filter((r, j) => r.x.ach < .9 || j < 2).slice(0, 4);
   const fcRate = cs => { const set = new Set(ks), rows = DATA.fc.filter(r => r[0] === 'P' && cs.includes(r[1]) && set.has(r[3])); return rows.length >= 5 ? rows.filter(r => r[4]).length / rows.length : null; };
   const nsShare = cs => { const st = STAFF.filter(s => cs.includes(s.sh)); return st.length ? st.filter(s => staffStats(p, s.e, ks, 0).a <= 0).length / st.length : null; };
-  const oos = c => (DATA.stk && DATA.stk.items || []).filter(r => r[0] === c && (P.stock ? r[1] === P.stock : r[1] === 'D' || r[1] === 'G') && stkDF(r)).length;
+  const oos = c => (DATA.stk && DATA.stk.items || []).filter(r => r[0] === c && stkOk(P, r) && stkDF(r)).length;
   const out = probs.map(({ s, x }) => {
     let model = null, mlab, items = [];
     if (BM === 'Area') {
@@ -983,22 +1010,22 @@ function renderSuggest(p, ks, G, BM) {
     } else { model = `${BM}|${s.type}`; mlab = `ค่าเฉลี่ย ${BM} · ${s.type}`; }
     const perHead = (q, key) => { if (BM === 'Area') { const h = HEADS[key] || 0; return h ? shopStats(q, [key], ks).a / h / ks.length : null; } const b = benchG(q, ks, s.type)[BM]; return b; };
     // product productivity gaps (same Shop Type)
-    for (const q of AN_PRODS) {
+    for (const q of AN_PRODS.filter(q => S.anPs.includes(q.k))) {  // only the picked products (Nami 8 Dec 2026)
       const a = perHead(q.k, s.c), b = perHead(q.k, model);
       if (a != null && b && b > a * 1.1) items.push({ g: (b - a) / b, t: `ขาย ${q.t} ได้ ${fmt(b, mi(q.k) ? 0 : 2)} ${unitOf(q.k)}/คน/วัน (สาขานี้ ${fmt(a, mi(q.k) ? 0 : 2)})`, a: `ตั้งเป้า ${q.t} รายวันรายคน และเสนอให้ทุกลูกค้าที่เข้าร้าน` });
     }
     // category mix inside the selected product (pdt MTD)
-    const cm = catPer(p, model), cs = catPer(p, s.c);
+    for (const q of cmb(p)) { const cm = catPer(q, model), cs = catPer(q, s.c), uq = unitOf(q);
     const cmT = cm ? Object.values(cm).reduce((x, v) => x + v, 0) : 0;
-    if (cm && cs && cmT) for (const [c, b] of Object.entries(cm)) { const a = cs[c] || 0; if (c !== 'อื่นๆ' && b > a * 1.2 && (b - a) / cmT >= .05) items.push({ g: (b - a) / cmT, t: `${P.t} กลุ่ม ${c}: ${fmt(b, mi(p) ? 0 : 2)} ${u}/คน/วัน (สาขานี้ ${fmt(a, mi(p) ? 0 : 2)})`, a: `ดัน ${c}: จัดของโชว์ให้ครบ เตรียมสคริปต์และโปรโมชั่นของกลุ่มนี้` }); }
+    if (cm && cs && cmT) for (const [c, b] of Object.entries(cm)) { const a = cs[c] || 0; if (c !== 'อื่นๆ' && b > a * 1.2 && (b - a) / cmT >= .05) items.push({ g: (b - a) / cmT, t: `${PB[q].t} กลุ่ม ${c}: ${fmt(b, mi(q) ? 0 : 2)} ${uq}/คน/วัน (สาขานี้ ${fmt(a, mi(q) ? 0 : 2)})`, a: `ดัน ${c}: จัดของโชว์ให้ครบ เตรียมสคริปต์และโปรโมชั่นของกลุ่มนี้` }); } }
     if (BM === 'Area') {
       const rm = fcRate([model]), rs = fcRate([s.c]);
-      if (rm != null && rs != null && rm > rs + .05) items.push({ g: (rm - rs) * 3, t: `ปิดการขาย Postpay ได้ ${pct(rm)} (สาขานี้ ${pct(rs)})`, a: 'ใช้สคริปต์ ข้อเสนอ และการตอบข้อโต้แย้งแบบสาขาต้นแบบ' });
+      if (S.anPs.includes('P') && rm != null && rs != null && rm > rs + .05) items.push({ g: (rm - rs) * 3, t: `ปิดการขาย Postpay ได้ ${pct(rm)} (สาขานี้ ${pct(rs)})`, a: 'ใช้สคริปต์ ข้อเสนอ และการตอบข้อโต้แย้งแบบสาขาต้นแบบ' });
       const nm = nsShare([model]), nsx = nsShare([s.c]);
       if (nm != null && nsx != null && nsx > nm + .1) items.push({ g: (nsx - nm) * 3, t: `พนักงาน No Sale ${P.t} แค่ ${pct(nm)} ของทีม (สาขานี้ ${pct(nsx)})`, a: 'จับคู่พี่เลี้ยงให้คนที่ยังไม่มียอด และติดตามรายวัน' });
       const om = oos(model), osx = oos(s.c);
-      if (P.stock && osx > om + 1) items.push({ g: (osx - om) / 10, t: `รุ่นขายดีของหมดแค่ ${om} รุ่น (สาขานี้ ${osx} รุ่น)`, a: 'เช็ค Stock รุ่นขายดีทุกเช้า และขอโอนย้าย/สั่งเติมก่อนหมด' });
-      if (p === 'P' || p === 'D') {
+      if (stkList(P).length && osx > om + 1) items.push({ g: (osx - om) / 10, t: `รุ่นขายดีของหมดแค่ ${om} รุ่น (สาขานี้ ${osx} รุ่น)`, a: 'เช็ค Stock รุ่นขายดีทุกเช้า และขอโอนย้าย/สั่งเติมก่อนหมด' });
+      if (S.anPs.includes('P') || S.anPs.includes('D')) {
         const bun = c => { const d = shopStats('D', [c], ks, 0).a; return d > 0 ? shopStats('B', [c], ks, 0).a / d : null; };
         const bm2 = bun(model), bs = bun(s.c);
         if (bm2 != null && bs != null && bm2 > bs + .05) items.push({ g: (bm2 - bs) * 3, t: `Device Bundle ${pct(bm2)} ของเครื่องที่ขาย (สาขานี้ ${pct(bs)})`, a: 'เสนอ Postpay ทุกครั้งที่ขายเครื่อง' });
