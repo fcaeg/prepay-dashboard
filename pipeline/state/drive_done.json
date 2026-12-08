@@ -1378,5 +1378,17 @@
   "kind": "tolraw",
   "at": "2026-12-08 17:45",
   "ok": true
+ },
+ "1uFfE1OPHc6c4yZ6jTHL5H3gMYHeNfu24": {
+  "name": "3.Self Refresh Prepaid Rawdata This year 2026.xlsx.zip",
+  "kind": "srpre",
+  "at": "2026-12-08 17:57",
+  "ok": true
+ },
+ "1DOjLqBae6Ov5YUSPhdwoIbOLGVYmUs87": {
+  "name": "3.Self Refresh TrueVision Rawdata This year 2026 For DB.xlsx.zip",
+  "kind": "tvsraw",
+  "at": "2026-12-08 17:57",
+  "ok": true
  }
 }

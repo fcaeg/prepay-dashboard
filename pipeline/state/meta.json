@@ -86,7 +86,7 @@
  "perf_post_asof": "2026-12-07",
  "perf_raw_asof": {
   "True Online": "2026-12-07",
-  "True Visions": "2026-12-03",
+  "True Visions": "2026-12-06",
   "Postpay": "2026-12-07"
  },
  "perf_allprod_asof": {
@@ -155,6 +155,6 @@
  },
  "sr_asof": {
   "Device": "2026-12-07",
-  "Prepay": "2026-12-03"
+  "Prepay": "2026-12-06"
  }
 }
