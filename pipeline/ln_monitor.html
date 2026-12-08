@@ -327,7 +327,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
     <section class="card">
       <h2>Stock Cover Week · เรียงตามยอดขาย (บาท) + Model Rank A/B/C</h2>
       <p class="sub" id="cvSub"></p>
-      <div class="tools"><div class="seg" id="fCv"><button data-v="D">Device</button><button data-v="G">GIA</button></div><button class="btn" id="cvAll">กางทุก Brand</button><button class="btn" id="cvXl">⬇ Export Excel</button></div>
+      <div class="tools"><div class="seg" id="fCv"><button data-v="D">Device</button><button data-v="G">GIA</button></div><button class="btn" id="cvAll">กางทุก Brand</button><button class="btn" id="cvXl" title="Excel: Device + GIA · สรุป A/B/C · รายรุ่นตาม Model Rank · Matcode · รายสาขา (ตามตัวกรองสาขาที่เลือก)">⬇ Export Excel (Device + GIA · A/B/C)</button></div>
       <div class="tblwrap"><table id="cv"></table></div>
     </section>
     <section class="card">
@@ -1113,9 +1113,8 @@ function stockTab() {
 }
 
 // ---------- Stock Cover Week by Brand -> model (best sellers first). items[15] = model without colour
-function coverView() {
-  let p = S.skP === 'G' || S.skP === 'D' ? S.skP : S.cv; [...$('fCv').children].forEach(b => b.classList.toggle('on', b.dataset.v === p));
-  $('fCv').parentElement.style.display = S.skP === 'R' ? 'none' : '';
+// Stock Cover Week figures for one product (D / G): brands -> models -> Matcodes, Model Rank A/B/C; shared by the table and the Excel export
+function cvCalc(p) {
   const rows = skRows().filter(r => r[1] === p), by = {};
   for (const r of rows) { const b = by[r[13]] || (by[r[13]] = { stock: 0, s28: 0, n28: 0, oos: 0, m: {} }); const m = b.m[r[15]] || (b.m[r[15]] = { stock: 0, s28: 0, n28: 0, oos: 0, c: {} });
     const c = m.c[r[2]] || (m.c[r[2]] = { d: r[3], stock: 0, s28: 0, n28: 0, oos: 0 });
@@ -1126,17 +1125,23 @@ function coverView() {
   const shopModel = {}; for (const r of rows) { const k = r[0] + '|' + r[15]; const o = shopModel[k] || (shopModel[k] = { st: 0, sold: 0, b: r[13], m: r[15] }); o.st += r[4]; o.sold += Math.max(0, r[5]); }
   for (const o of Object.values(shopModel)) if (o.st <= 0 && o.sold > 0) { by[o.b].m[o.m].oos++; }
   const cv = o => o.s28 > 0 ? o.stock / (o.s28 / 4) : null;
-  const cell = o => { const c = cv(o); const cls = c == null ? (o.stock > 0 ? '' : '') : c < 4 ? 'down' : c <= 8 ? 'up' : ''; return `<b class="${cls}">${c == null ? (o.stock > 0 ? '∞' : '—') : fmt(c, 2)}</b>`; };
   // Nami 5 Dec 2026: sort by 28-day sales in baht; Model Rank (ABC) = cumulative share of 28-day baht over all models: first 80% A, next 15% B, last 5% C
   const bs = Object.entries(by).sort((a, b) => b[1].n28 - a[1].n28 || b[1].s28 - a[1].s28 || b[1].stock - a[1].stock);
   const allM = bs.flatMap(([b, o]) => Object.entries(o.m).map(([m, x]) => [b + '|' + m, x])).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28);
   const totN = allM.reduce((a, [, x]) => a + Math.max(0, x.n28), 0), RK = {}; let cum = 0;
   for (const [k, x] of allM) { const sh = totN > 0 ? cum / totN : 1; RK[k] = x.n28 > 0 ? (sh < .8 ? 'A' : sh < .95 ? 'B' : 'C') : 'C'; cum += Math.max(0, x.n28); }
+  const mcs = x => Object.entries(x.c).filter(([, c]) => c.stock > 0 || c.s28 > 0).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28 || c[1].stock - a[1].stock);
+  const mods = o => Object.entries(o.m).filter(([, m]) => m.stock > 0 || m.s28 > 0).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28 || c[1].stock - a[1].stock);
+  return { p, bs, RK, cv, mods, mcs };
+}
+function coverView() {
+  let p = S.skP === 'G' || S.skP === 'D' ? S.skP : S.cv; [...$('fCv').children].forEach(b => b.classList.toggle('on', b.dataset.v === p));
+  $('fCv').parentElement.style.display = S.skP === 'R' ? 'none' : '';
+  const { bs, RK, cv, mods, mcs } = cvCalc(p);
+  const cell = o => { const c = cv(o); const cls = c == null ? (o.stock > 0 ? '' : '') : c < 4 ? 'down' : c <= 8 ? 'up' : ''; return `<b class="${cls}">${c == null ? (o.stock > 0 ? '∞' : '—') : fmt(c, 2)}</b>`; };
   const rkPill = r => `<span class="pill ${r === 'A' ? 'ok' : r === 'B' ? 'warn' : 'na'}" style="min-width:26px;justify-content:center">${r}</span>`;
   const open = new Set(S.cvOpen); if (S.skB) open.add(S.skB);
   const fill = x => x.s28 - x.stock > 0 ? fmt(Math.ceil(x.s28 - x.stock)) : '—';
-  const mcs = x => Object.entries(x.c).filter(([, c]) => c.stock > 0 || c.s28 > 0).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28 || c[1].stock - a[1].stock);
-  const mods = o => Object.entries(o.m).filter(([, m]) => m.stock > 0 || m.s28 > 0).sort((a, c) => c[1].n28 - a[1].n28 || c[1].s28 - a[1].s28 || c[1].stock - a[1].stock);
   CVX = { p, bs, RK, cv, mods, mcs };
   let h = '<thead><tr><th class="l">Brand / รุ่น</th><th>Model Rank</th><th>ยอดขาย 28 วัน (บาท)</th><th>ขาย 28 วัน</th><th>เฉลี่ย/Week</th><th>Stock</th><th>Cover Week</th><th>ควรเติมให้ถึง 4 Week</th><th>สาขาที่รุ่นนี้หมด</th></tr></thead><tbody>';
   bs.forEach(([b, o], i) => {
@@ -1168,7 +1173,7 @@ function zipStore(files) { const enc = new TextEncoder(), parts = [], cd = []; l
 function xlsxBlob(sheets) { // sheets: [[name, rows[][]]]
   const x = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
   const col = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
-  const sh = rows => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>` + rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => v == null || v === '' ? '' : typeof v === 'number' && isFinite(v) ? `<c r="${col(ci)}${ri + 1}"${ri ? '' : ' s="1"'}><v>${Math.round(v * 100) / 100}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri ? '' : ' s="1"'}><is><t>${x(v)}</t></is></c>`).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const sh = rows => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>` + rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => v == null || v === '' ? '' : typeof v === 'number' && isFinite(v) ? `<c r="${col(ci)}${ri + 1}"${ri ? '' : ' s="1"'}><v>${Math.round(v * 100) / 100}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri ? '' : ' s="1"'}><is><t>${x(v)}</t></is></c>`).join('') + '</row>').join('') + '</sheetData>' + (rows.length > 1 && rows[0].length > 1 && rows[0].every(v => v !== '' && v != null) ? `<autoFilter ref="A1:${col(rows[0].length - 1)}${rows.length}"/>` : '') + '</worksheet>';
   const f = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map(([n], i) => `<sheet name="${x(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>'],
@@ -1176,22 +1181,43 @@ function xlsxBlob(sheets) { // sheets: [[name, rows[][]]]
     ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
     ...sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, sh(rows)])];
   return zipStore(f); }
+// Excel (Nami 8 Dec 2026): Device + GIA in one file - A/B/C summary, models by Model Rank, Matcodes, shop x Matcode; follows the shop / type filter
 function cvExport() {
-  if (!CVX) return; const { p, bs, RK, cv, mods, mcs } = CVX;
-  const num = x => [x.n28, x.s28, x.s28 / 4, x.stock, cv(x) ?? (x.stock > 0 ? '∞' : ''), Math.max(0, Math.ceil(x.s28 - x.stock)), x.oos];
   const H = ['ยอดขาย 28 วัน (บาท)', 'ขาย 28 วัน', 'เฉลี่ย/Week', 'Stock', 'Cover Week', 'ควรเติมให้ถึง 4 Week', 'สาขาที่หมด'];
-  const M = [['ลำดับ Brand', 'Brand', 'รุ่น', 'Model Rank', ...H]], C = [['Brand', 'รุ่น', 'Model Rank', 'Matcode', 'ชื่อสินค้า', ...H]];
-  bs.forEach(([b, o], i) => mods(o).forEach(([m, x]) => { M.push([i + 1, b, m, RK[b + '|' + m], ...num(x)]); mcs(x).forEach(([k, c]) => C.push([b, m, RK[b + '|' + m], k, c.d, ...num(c)])); }));
-  // per shop x Matcode (Nami 5 Dec 2026): shop code, model, Matcode, stock left, Cover Week, last day the stock file still showed it
-  const iso = k => k == null ? '' : kDate(k).toISOString().slice(0, 10), d = DATA.stk.asof.split(' ')[0];
-  const R = [['Code สาขา', 'สาขา', 'Brand', 'รุ่น', 'Model Rank', 'Matcode', 'ชื่อสินค้า', 'Stock คงเหลือ', 'ขาย 28 วัน', 'ยอดขาย 28 วัน (บาท)', 'เฉลี่ย/Week', 'Cover Week', 'ควรเติมให้ถึง 4 Week', 'สถานะ', 'ขายล่าสุด', 'เห็น Stock ล่าสุดในระบบ', 'หมดตั้งแต่', 'หมดมาแล้ว (วัน)', 'เสียโอกาส (บาท)']];
-  skRows().filter(r => r[1] === p && (r[4] > 0 || r[5] > 0 || r[9] != null)).sort((a, b) => typeOrder((DATA.shops.find(s => s.c === a[0]) || {}).type) - typeOrder((DATA.shops.find(s => s.c === b[0]) || {}).type) || a[0].localeCompare(b[0]) || b[6] - a[6] || b[4] - a[4])
-    .forEach(r => { const c = cover(r), st = skStatus(r);
-      R.push([r[0], (DATA.shops.find(s => s.c === r[0]) || {}).name || r[0], r[13] || '', r[15] || '', RK[r[13] + '|' + r[15]] || '', r[2], r[3], r[4], r[5], r[6], r[5] / 4, r[4] <= 0 ? '' : c == null ? '∞' : c,
-        Math.max(0, Math.ceil(r[5] - r[4])), st ? SKST[st][1] : '', iso(r[7]), r[4] > 0 ? d : iso(r[8]), r[4] > 0 ? '' : iso(r[9]), r[4] > 0 ? '' : (skDays(r) ?? ''), r[11] || 0]); });
-  const shop = S.shop ? shopName(S.shop) : S.type || 'Lower North';
-  const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBlob([['Model', M], ['Matcode', C], ['รายสาขา', R]]));
-  a.download = `LN_Stock_Cover_${PR[p].name}_${shop}_${d}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, '_'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+  const num = (cv, x) => [x.n28, x.s28, x.s28 / 4, x.stock, cv(x) ?? (x.stock > 0 ? '∞' : ''), Math.max(0, Math.ceil(x.s28 - x.stock)), x.oos];
+  const RO = { A: 0, B: 1, C: 2 }, iso = k => k == null ? '' : kDate(k).toISOString().slice(0, 10), d = DATA.stk.asof.split(' ')[0];
+  const SUM = [['สินค้า', 'Model Rank', 'ความหมาย', 'จำนวนรุ่น', 'ยอดขาย 28 วัน (บาท)', '% ยอดขาย', 'ขาย 28 วัน', 'Stock', 'Cover Week', 'ควรเติมให้ถึง 4 Week', 'รุ่นที่ Cover < 4 Week']];
+  const MEAN = { A: 'ยอดขายสะสม 80% แรก (ขายดี)', B: '15% ถัดไป', C: '5% สุดท้าย + รุ่นที่ยังไม่มียอด' };
+  const sheets = [], R = [['สินค้า', 'Code สาขา', 'สาขา', 'Brand', 'รุ่น', 'Model Rank', 'Matcode', 'ชื่อสินค้า', 'Stock คงเหลือ', 'ขาย 28 วัน', 'ยอดขาย 28 วัน (บาท)', 'เฉลี่ย/Week', 'Cover Week', 'ควรเติมให้ถึง 4 Week', 'สถานะ', 'ขายล่าสุด', 'เห็น Stock ล่าสุด', 'หมดตั้งแต่', 'หมดมาแล้ว (วัน)', 'เสียโอกาส (บาท)']];
+  const selB = S.skB, selSB = S.skSB; S.skB = ''; S.skSB = '';   // Model Rank is ranked over every brand; the Brand picked on the page only filters what goes out
+  const calc = {}; try { for (const p of ['D', 'G']) calc[p] = cvCalc(p); } finally { S.skB = selB; S.skSB = selSB; }
+  const fill = x => Math.max(0, Math.ceil(x.s28 - x.stock));
+  for (const p of ['D', 'G']) {
+    const { bs, RK, cv, mods, mcs } = calc[p], nm = PR[p].name;
+    if (selB && !bs.some(([b]) => b === selB)) continue;
+    const allP = bs.flatMap(([b, o]) => mods(o).map(([m, x]) => ({ b, m, x, r: RK[b + '|' + m] }))).sort((a, c) => RO[a.r] - RO[c.r] || c.x.n28 - a.x.n28 || c.x.s28 - a.x.s28);
+    const all = allP.filter(o => !selB || o.b === selB);
+    // per-product summary (Nami 8 Dec 2026): one row per brand with its A / B / C models
+    const totP = allP.reduce((a, o) => a + Math.max(0, o.x.n28), 0);
+    const BS = [['ลำดับ', 'Brand', 'รุ่น A', 'รุ่น B', 'รุ่น C', 'รวมรุ่น', 'ยอดขาย 28 วัน (บาท)', '% ยอดขาย ' + nm, 'ขาย 28 วัน', 'Stock', 'Cover Week', 'ควรเติมให้ถึง 4 Week', 'รุ่นที่ Cover < 4 Week', 'รุ่น A ที่ขายดีสุด']];
+    bs.filter(([b]) => !selB || b === selB).forEach(([b, o], i) => { const g = allP.filter(x => x.b === b), n = r => g.filter(x => x.r === r).length, a1 = g.find(x => x.r === 'A');
+      BS.push([i + 1, b, n('A'), n('B'), n('C'), g.length, o.n28, totP > 0 ? o.n28 / totP : '', o.s28, o.stock, cv(o) ?? (o.stock > 0 ? '∞' : ''), g.reduce((a, x) => a + fill(x.x), 0), g.filter(x => { const c = cv(x.x); return c != null && c < 4; }).length, a1 ? a1.m : '']); });
+    sheets.push(['สรุป ' + nm + ' ราย Brand', BS]);
+    const tot = all.reduce((a, o) => a + Math.max(0, o.x.n28), 0);
+    for (const r of ['A', 'B', 'C']) { const g = all.filter(o => o.r === r), z = { n28: 0, s28: 0, stock: 0 }; g.forEach(o => { z.n28 += o.x.n28; z.s28 += o.x.s28; z.stock += o.x.stock; });
+      SUM.push([nm, r, MEAN[r], g.length, z.n28, tot > 0 ? z.n28 / tot : '', z.s28, z.stock, cv(z) ?? (z.stock > 0 ? '∞' : ''), g.reduce((a, o) => a + fill(o.x), 0), g.filter(o => { const c = cv(o.x); return c != null && c < 4; }).length]); }
+    const M = [['Model Rank', 'Brand', 'รุ่น', 'จำนวน Matcode', ...H]], C = [['Model Rank', 'Brand', 'รุ่น', 'Matcode', 'ชื่อสินค้า', ...H]];
+    all.forEach(o => { M.push([o.r, o.b, o.m, mcs(o.x).length, ...num(cv, o.x)]); mcs(o.x).forEach(([k, c]) => C.push([o.r, o.b, o.m, k, c.d, ...num(cv, c)])); });
+    sheets.push([nm + ' รายรุ่น A-B-C', M], [nm + ' Matcode', C]);
+    skRows().filter(r => r[1] === p && (r[4] > 0 || r[5] > 0 || r[9] != null)).sort((a, b) => RO[RK[a[13] + '|' + a[15]] || 'C'] - RO[RK[b[13] + '|' + b[15]] || 'C'] || typeOrder((DATA.shops.find(s => s.c === a[0]) || {}).type) - typeOrder((DATA.shops.find(s => s.c === b[0]) || {}).type) || a[0].localeCompare(b[0]) || b[6] - a[6] || b[4] - a[4])
+      .forEach(r => { const c = cover(r), st = skStatus(r);
+        R.push([nm, r[0], (DATA.shops.find(s => s.c === r[0]) || {}).name || r[0], r[13] || '', r[15] || '', RK[r[13] + '|' + r[15]] || '', r[2], r[3], r[4], r[5], r[6], r[5] / 4, r[4] <= 0 ? '' : c == null ? '∞' : c,
+          Math.max(0, Math.ceil(r[5] - r[4])), st ? SKST[st][1] : '', iso(r[7]), r[4] > 0 ? d : iso(r[8]), r[4] > 0 ? '' : iso(r[9]), r[4] > 0 ? '' : (skDays(r) ?? ''), r[11] || 0]); });
+  }
+  const shop = (S.shop ? shopName(S.shop) : S.type || 'Lower North') + (selB ? ' ' + selB + (selSB ? ' ' + selSB : '') : '');
+  SUM.push([], ['Model Rank: เรียงรุ่นตามยอดขาย 28 วัน (บาท) ของทุกรุ่น · 80% แรก = A · 15% ถัดไป = B · 5% สุดท้าย (และรุ่นที่ยังไม่มียอด) = C · Cover Week = Stock ÷ (ขาย 28 วัน ÷ 4) · Stock ณ ' + DATA.stk.asof + ' · ' + shop]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBlob([['สรุป A-B-C', SUM], ...sheets, ['รายสาขา', R]]));
+  a.download = `LN_Stock_ABC_Device_GIA_${shop}_${d}.xlsx`.replace(/[\\/:*?"<>|\s]+/g, '_'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 
 function stockItems() {
   const q = $('skQ').value.trim().toLowerCase();
