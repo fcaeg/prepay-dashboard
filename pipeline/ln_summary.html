@@ -52,6 +52,12 @@ header.top { display: flex; flex-wrap: wrap; justify-content: space-between; ali
 .seg.wr { flex-wrap: wrap; }
 .seg .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
 .fld { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.msel { position: relative; } .msel > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 6px 28px 6px 10px; background: var(--panel); color: var(--ink, inherit); min-width: 220px; max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; font-size: 13px; }
+.msel > summary::-webkit-details-marker { display: none; } .msel > summary::after { content: '▾'; position: absolute; right: 10px; top: 6px; }
+.msel .mbox { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 8px; min-width: 300px; max-height: 420px; overflow: auto; }
+.msel .mtop { display: flex; gap: 6px; margin-bottom: 6px; } .msel .mtop button { font-size: 12px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); cursor: pointer; }
+.msel label { display: flex; gap: 8px; align-items: center; padding: 4px 4px; font-size: 13px; color: inherit; cursor: pointer; border-radius: 6px; } .msel label:hover { background: rgba(0,0,0,.04); }
+.msel .mty { font-size: 11.5px; color: var(--muted); margin: 6px 4px 2px; font-weight: 600; }
 input[type=date] { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
 select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); max-width: 100%; }
 .sec { display: grid; gap: 10px; margin-top: 22px; min-width: 0; }
@@ -129,7 +135,7 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <label class="fld">ข้อมูลถึงวันที่ <input type="date" id="sEnd"></label>
         <div class="seg" id="sMet"><button data-v="n">Net Amount</button><button data-v="q">QTY</button></div>
         <div class="seg" id="sSplit"><button data-v="w">8779</button><button data-v="f">Flat Rate</button></div>
-        <label class="fld">สาขา <select id="sShop"></select></label>
+        <span class="fld">สาขา <details class="msel" id="sShopD"><summary id="sShopS">ทุกสาขา (Lower North)</summary><div class="mbox"><div class="mtop"><button type="button" data-a="all">ทุกสาขา (ล้างที่เลือก)</button></div><div id="sShop"></div></div></details></span>
         <span id="dfBox" hidden style="display:none;flex-basis:100%;gap:8px 12px;align-items:center;flex-wrap:wrap"><label class="fld">Brand</label><div class="seg wr" id="sDBr"></div><label class="fld">รุ่น <select id="sDMd"></select></label></span>
       </div>
       <p class="note" id="perNote"></p>
@@ -246,6 +252,12 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <h2>12 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
         <div id="anSuggest" style="display:grid;gap:10px"></div>
         <p class="note" id="anSuggestNote"></p>
+      </div>
+      <div class="sec">
+        <h2 id="anSumTitle">13 · สรุป: ถ้า Improve ได้ตามแผน จะได้ RR และ %ACH เท่าไหร่</h2>
+        <div class="cards" id="anSumCards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
+        <div class="tw"><table id="anSumT"></table></div>
+        <p class="note" id="anSumNote"></p>
       </div>
     </section>
 
@@ -695,11 +707,17 @@ const TABS = [['ov', 'วิเคราะห์ภาพรวม'], ['an', 'A
 $('tabs').innerHTML = TABS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.v; try { history.replaceState(null, '', '#' + S.tab); } catch (x) {} render(); window.scrollTo({ top: 0 }); });
 { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h; else if (PB[h] && PB[h].sub) S.tab = 'P'; }
-$('sShop').innerHTML = '<option value="">ทุกสาขา (Lower North)</option>' + ALLSHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
-$('sShop').addEventListener('change', e => { S.shop = e.target.value; S.stShop = ''; render(); });
+// Shop picker (Nami 9 Dec 2026): several shops at once; none ticked = every shop
+S.shops = [];
+$('sShop').innerHTML = [...new Set(ALLSHOPS.map(s => s.type))].map(t => `<div class="mty">${esc(t || 'อื่นๆ')}</div>` +
+  ALLSHOPS.filter(s => s.type === t).map(s => `<label><input type="checkbox" value="${s.c}"> ${esc(SNAME[s.c])}</label>`).join('')).join('');
+$('sShop').addEventListener('change', () => { S.shops = [...$('sShop').querySelectorAll('input:checked')].map(x => x.value); S.stShop = ''; render(); });
+$('sShopD').querySelector('.mtop').addEventListener('click', e => { if (!e.target.closest('button')) return; S.shops = []; S.stShop = ''; render(); });
+document.addEventListener('click', e => { const d = $('sShopD'); if (d.open && !d.contains(e.target)) d.open = false; });
+const shopLab = () => !S.shops.length ? '' : S.shops.length <= 2 ? S.shops.map(c => SNAME[c]).join(' + ') : `${S.shops.length} สาขา`;
 $('sDBr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.dbr = b.dataset.v; S.dmd = ''; render(); });
 $('sDMd').addEventListener('change', e => { S.dmd = e.target.value; render(); });
-const LNL = () => S.shop ? 'รวม ' + SNAME[S.shop] : 'Lower North';
+const LNL = () => S.shops.length ? 'รวม ' + shopLab() : 'Lower North';
 $('pStShop').innerHTML = '<option value="">ทุกสาขา</option>' + SHOPS.map(s => `<option value="${s.c}">${esc(SNAME[s.c])}</option>`).join('');
 
 function render() {
@@ -710,10 +728,11 @@ function render() {
   $('sPer').value = String(S.per);
   BG.clear();
   const ks = periodDays(), pk = prevDays(ks);
-  SHOPS = S.shop ? ALLSHOPS.filter(s => s.c === S.shop) : ALLSHOPS; STAFF = S.shop ? ALLSTAFF.filter(s => s.sh === S.shop) : ALLSTAFF; $('sShop').value = S.shop;
+  SHOPS = S.shops.length ? ALLSHOPS.filter(s => S.shops.includes(s.c)) : ALLSHOPS; STAFF = S.shops.length ? ALLSTAFF.filter(s => S.shops.includes(s.sh)) : ALLSTAFF;
+  $('sShop').querySelectorAll('input').forEach(x => { x.checked = S.shops.includes(x.value); }); $('sShopS').textContent = S.shops.length ? shopLab() : 'ทุกสาขา (Lower North)'; $('sShopS').title = S.shops.map(c => SNAME[c]).join(', ');
   const devView = S.tab === 'D' || (S.tab === 'an' && S.anPs.includes('D')); $('dfBox').hidden = !devView; $('dfBox').style.display = devView ? 'flex' : 'none';
   if (devView) fillDF(ks); applyDF(devView && !!(S.dbr || S.dmd));
-  $('perNote').textContent = (END < LAST ? `ตัดข้อมูลถึง ${kLab(END)} · ` : '') + (S.shop ? `สาขา ${SNAME[S.shop]} · ` : '') + (DFON ? `Device: ${S.dbr || 'ทุก Brand'}${S.dmd ? ' · ' + S.dmd : ''} (จากรายการขาย TSM ตั้งแต่ ${DL_FIRST ? kLab(DL_FIRST) : '–'} · เป้าราย Brand / รุ่นจาก HQ · ค่าเฉลี่ย UPC I / UPC / Retail ราย Brand จาก HQ, รายรุ่นแบ่งตามสัดส่วนรุ่นใน Self Refresh ของ UPC) · ` : '') + `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
+  $('perNote').textContent = (END < LAST ? `ตัดข้อมูลถึง ${kLab(END)} · ` : '') + (S.shops.length ? `สาขา ${S.shops.map(c => SNAME[c]).join(', ')} · ` : '') + (DFON ? `Device: ${S.dbr || 'ทุก Brand'}${S.dmd ? ' · ' + S.dmd : ''} (จากรายการขาย TSM ตั้งแต่ ${DL_FIRST ? kLab(DL_FIRST) : '–'} · เป้าราย Brand / รุ่นจาก HQ · ค่าเฉลี่ย UPC I / UPC / Retail ราย Brand จาก HQ, รายรุ่นแบ่งตามสัดส่วนรุ่นใน Self Refresh ของ UPC) · ` : '') + `${perLab(ks)} (${ks.length} วัน) เทียบ ${perLab(pk)} · เป้าแบบ ${S.split === 'w' ? '8779' : 'Flat Rate'} · ${S.met === 'n' ? 'Net Amount (บาท)' : 'QTY (จำนวน)'}`;
   $('vOv').hidden = S.tab !== 'ov'; $('vAn').hidden = S.tab !== 'an'; $('vProd').hidden = S.tab === 'ov' || S.tab === 'an';
   if (S.tab === 'ov') renderOv(ks, pk); else if (S.tab === 'an') renderAn(ks, pk); else renderProd(S.tab, ks, pk);
 }
@@ -1004,7 +1023,7 @@ function renderAnProd(ks, mk, codes, G) {
     const t = calc(T.a, T.t, T.ft, T.pa, null); h += `<tr class="tot"><td class="l">รวม (บาท ${baht.map(r => r.P.t).join(' + ')})</td>${cells(t, 1)}</tr>`; }
   $('anPrT').innerHTML = h + '</tbody>';
   $('anPrT').onclick = e => { const tr = e.target.closest && e.target.closest('tr[data-x]'); if (!tr) return; S.anX[tr.dataset.x] = !S.anX[tr.dataset.x]; render(); };
-  $('anPrTitle').textContent = `Performance ราย Product · ${AN_GROUPS.find(g => g[0] === S.anG)[1]}${S.shop ? ' · ' + (SNAME[S.shop] || S.shop) : ''} (${G.length} สาขา)`;
+  $('anPrTitle').textContent = `Performance ราย Product · ${AN_GROUPS.find(g => g[0] === S.anG)[1]}${S.shops.length ? ' · ' + shopLab() : ''} (${G.length} สาขา)`;
   $('anPrNote').textContent = `คลิกแถวสินค้าเพื่อดูราย ${Object.entries(SUBLAB).map(([k, v]) => PB[k].t + ' ' + v).join(' / ')} · คลิกแถว Brand ของ Device เพื่อดูรายรุ่น (สัดส่วนยอดของรุ่น = ส่วนแบ่งภายใน Brand นั้น) · Target Brand / ประเภท จาก HQ (Device, GIA เท่านั้น) · ` +
     `RR Actual = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · RR % ACH = RR Actual ÷ ${fl} · % ${mo} เทียบช่วงวันเดียวกันของ${S.mode === 'm' ? 'เดือน' : 'สัปดาห์'}ก่อน · สัดส่วนยอด = ส่วนแบ่งของยอดสินค้านั้น` +
     (S.met === 'n' ? ' (แถวสินค้าคิดจากยอดบาท ไม่รวม True Online ที่นับเป็นราย)' : '') + (S.anPs.includes('D') && DFON ? ' · ตอนนี้กรอง Device ตาม Brand / รุ่นที่เลือกด้านบน' : '');
@@ -1085,7 +1104,7 @@ function renderDaily(p, ks, codes, G) {
   svg += '</svg>';
   $('anDayChart').innerHTML = `<div style="display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-bottom:4px"><span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--accent)" stroke-width="2"/></svg> ${esc(perLab(ks))}</span>` +
     `<span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/></svg> ${pl}</span><span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#e0782b" stroke-width="3"/></svg> ${pl}: เสาร์ อาทิตย์ วันหยุด</span><span><span style="display:inline-block;width:12px;height:10px;background:var(--warn-soft);vertical-align:-1px"></span> เสาร์ อาทิตย์ วันหยุด ของช่วงนี้</span></div>` + svg;
-  $('anDayTitle').textContent = `ยอดขายรายวัน · ${P.t} (${u}) · ${AN_GROUPS.find(g => g[0] === S.anG)[1]}${S.shop ? ' · ' + SNAME[S.shop] : ''}`;
+  $('anDayTitle').textContent = `ยอดขายรายวัน · ${P.t} (${u}) · ${AN_GROUPS.find(g => g[0] === S.anG)[1]}${S.shops.length ? ' · ' + shopLab() : ''}`;
   $('anDayNote').textContent = `แถวรวมมาจากยอดขายของหน้าเดียวกับตารางด้านบน · แถวย่อยจากรายการขาย (${p === 'X' ? 'สินค้า → Brand / ประเภท' : { D: 'Brand → รุ่น', G: 'Brand → ประเภท', P: 'ประเภท Postpay', T: 'ช่องทาง', R: 'แพ็กเกจ' }[p]}) คลิกแถวเพื่อดูรายละเอียด · ` +
     `สีเหลือง = เสาร์ อาทิตย์ และวันหยุดนักขัตฤกษ์ (วางเมาส์บนหัวคอลัมน์ดูชื่อวันหยุด) · ${pl} = วันที่เดียวกัน · % = รวมช่วงนี้เทียบ${pl} วันเดียวกัน`;
 }
@@ -1147,7 +1166,7 @@ function xCell(el, k) {
 }
 function anExport() {
   const sheets = [], used = new Set(), P = PB[S.anP] || {}, picks = AN_PRODS.filter(q => S.anPs.includes(q.k)).map(q => q.t).join(' + ');
-  const ks = periodDays(), info = `สินค้า: ${picks}${DFON ? ` · Brand ${S.dbr || ''}${S.dmd ? ' ' + S.dmd : ''}` : ''} · ช่วง ${perLab(ks)} (${S.mode === 'm' ? 'MoM' : 'WoW'}) · ${S.met === 'n' ? 'Net Amount' : 'QTY'} · เทียบกับ ${S.anB} · ถอดแบบจาก ${{ shop: 'สาขา', area: 'Area', upc: 'UPC' }[S.anL]} · ${S.shop ? SNAME[S.shop] : (AN_GROUPS.find(g => g[0] === S.anG) || [, ''])[1]}`;
+  const ks = periodDays(), info = `สินค้า: ${picks}${DFON ? ` · Brand ${S.dbr || ''}${S.dmd ? ' ' + S.dmd : ''}` : ''} · ช่วง ${perLab(ks)} (${S.mode === 'm' ? 'MoM' : 'WoW'}) · ${S.met === 'n' ? 'Net Amount' : 'QTY'} · เทียบกับ ${S.anB} · ถอดแบบจาก ${{ shop: 'สาขา', area: 'Area', upc: 'UPC' }[S.anL]} · ${S.shops.length ? S.shops.map(c => SNAME[c]).join(', ') : (AN_GROUPS.find(g => g[0] === S.anG) || [, ''])[1]}`;
   const sname = t => { let n = t.replace(/^\d+\s*·\s*/, '').split(' · ')[0].replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || 'Sheet'; let m = n, j = 2; while (used.has(m)) m = n.slice(0, 26) + ' ' + j++; used.add(m); return m; };
   const secs = [...$('vAn').querySelectorAll(':scope > .sec')];
   secs.forEach((sec, si) => {
@@ -1339,6 +1358,10 @@ function renderPop(staff, ks) {
     `ถ้าทุกคนถึงเป้า ${c.t}/คน: +${fmt(c.gapT)} เครื่อง = <b>+${fmt(c.addT)} บาท</b><br>ถ้าคนที่ต่ำกว่าค่าเฉลี่ยจริง (${fmt(c.av, 2)}/คน) ขายได้เท่าค่าเฉลี่ย: +${fmt(c.addA)} บาท</div></div>`;
   const devN = (() => { let a = 0; for (const r of DATA.tl || []) if (r[2] === 'D' && r[0] >= k1 && r[0] <= kE && inSc.has(r[4])) a += +r[7] || 0; return a; })();
   const addT = F.addT + E.addT, addA = F.addA + E.addA;
+  // Nami 9 Dec 2026: value the missing units at the average RRP of the campaign models (HQ Self Refresh gross ÷ units)
+  const RM = (DATA.rrp || {}).m || {}, rrpOf = g => { const v = Object.entries(RM).filter(([m]) => popIdx(m) === g).map(([, x]) => x); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const rF = rrpOf('f'), rE = rrpOf('e');
+  ANX.pop = { gF: F.gapT, gE: E.gapT, rF, rE, aF: rF != null ? F.gapT * rF : F.addT, aE: rE != null ? E.gapT * rE : E.addT, n: N, k1, kE };
   $('anPopCards').innerHTML = card('POP 20 · เป้า 3 เครื่อง/คน', F) + card('Entry Model · เป้า 9 เครื่อง/คน (รุ่นไหนก็ได้)', E) +
     `<div class="card"><div class="mut" style="font-size:12.5px">ถ้าพนักงานทุกคนดันเครื่องโหลได้</div><div style="font-size:22px;font-weight:700">+${fmt(addT)} บาท</div>` +
     `<div style="font-size:12.5px">ทุกคนถึงเป้า (POP ${POP_F.t} + Entry ${POP_E.t} ต่อคน) · ${N} คน · คิดจากราคาเฉลี่ยจริงของ Lower North เดือนนี้<br>Net Amount Device ของพนักงานกลุ่มนี้ MTD ${fmt(devN)} → ${fmt(devN + addT)} บาท (${sgn(devN ? addT / devN : null)})<br>` +
@@ -1416,6 +1439,7 @@ function renderQuad(groups, noPrev, ks, BM, u, dd, i, ppl) {
   });
   // ---- cards: projected month (RR) now vs after the improvement, overall and per quadrant
   const inPlot = groups.reduce((x, [, l]) => x + l.length, 0), base = G2.reduce((x, g) => x + g.pdt0, 0) * full.length, addAll = G2.reduce((x, g) => x + g.add, 0);
+  ANX.imp = { addAll, hz, hzl, BM, groups: G2.filter(g => g.add > 0).map(g => [g.g, g.need, g.add]) };
   const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   const pctAdd = (a, b) => b > 0 ? sgn(a / b) : '–';
   $('anImpCards').innerHTML = card('ยอดเพิ่มถ้า Improve ทั้งหมด', `+${fmt(addAll)}`, `${u} ${hzl}`, `RR ${fmt(base)} → <b>${fmt(base + addAll)}</b> (${pctAdd(addAll, base)})`, 'ok') +
@@ -1643,7 +1667,7 @@ function renderAn(ks, pk) {
     return { good, bad };
   };
   { // top 5 table
-    const gl = S.shop ? SNAME[S.shop] : AN_GROUPS.find(g => g[0] === S.anG)[1], gh = codes.reduce((x, c) => x + (HEADS[c] || 0), 0), ah = ALLSHOPS.reduce((x, c) => x + (HEADS[c.c] || 0), 0);
+    const gl = S.shops.length ? shopLab() : AN_GROUPS.find(g => g[0] === S.anG)[1], gh = codes.reduce((x, c) => x + (HEADS[c] || 0), 0), ah = ALLSHOPS.reduce((x, c) => x + (HEADS[c.c] || 0), 0);
     const cols = [[`ในสาขา (${gl})`, topOf(sumI(codes), 5), gh, ks.length], ['ในพื้นที่ (Lower North)', topOf(areaTot, 5), ah, ks.length], ['UPC', topOf(UP.o, 5), UP.hc, UP.days]];
     const cut = k2 => k2.length > 30 ? k2.slice(0, 29) + '…' : k2;
     $('anTop').innerHTML = `<thead><tr><th>#</th>${cols.map(c => `<th class="l">${esc(c[0])}</th><th>${u}</th><th>/คน/วัน</th>`).join('')}</tr></thead><tbody>` +
@@ -1726,8 +1750,49 @@ function renderAn(ks, pk) {
   renderNoSale(p, ks, mk, staff, ns, u, i);
   renderStockPlan(P, codes);
   renderSuggest(p, ks, G, BM);
+  renderImp(p, ks, codes);
 }
 
+// ---------- 13. Summary (Nami 9 Dec 2026): what the month (or week) ends at if the plans of this tab are done: the PDT plan of the
+// Quadrants (people below the benchmark), out-of-stock best sellers back in stock for the days left, and the POP 20 / Entry Model
+// focus reached (3 + 9 per person) valued at the average RRP; RR after = RR now + the adds, %ACH after = RR after ÷ the full target
+function renderImp(p, ks, codes) {
+  const P = PB[p], i = mi(p), u = unitOf(p), full = fullDays(ks), kE = ks[ks.length - 1], left = full.filter(k => k > kE).length;
+  const X = shopStats(p, codes, ks, i), ft = shopStats(p, codes, full, i).t, rr = X.a / ks.length * full.length;
+  const rows = [];
+  const imp = ANX.imp || {};
+  rows.push({ k: 'pdt', lab: `1 · PDT กลุ่มที่ต้องพัฒนา ถึงค่าเฉลี่ย ${imp.BM || S.anB}`, add: imp.addAll || 0,
+    how: (imp.groups || []).map(([g, n, a]) => `${g} ${n} คน +${fmt(a)}`).join(' · ') || 'ทุกคนถึงค่าเฉลี่ยแล้ว' });
+  // out of stock: units per day before it ran out (28 days) × days left × the price it sold at
+  const its = (DATA.stk && DATA.stk.items || []).filter(r => codes.includes(r[0]) && r[4] <= 0 && r[5] >= 2 && stkOk(P, r) && stkDF(r) && r[9] != null);
+  let sAdd = 0, sQ = 0; const sTop = [];
+  for (const r of its) { const d = Math.min(28, Math.max(1, kE - r[9])), rate = (r[10] || 0) / d; if (!rate) continue; const q = rate * (left || full.length), v = i ? q * (r[12] || 0) : q; sAdd += v; sQ += q; sTop.push([r[15] || r[3], v]); }
+  sTop.sort((a, b) => b[1] - a[1]);
+  rows.push({ k: 'stk', lab: '2 · แก้สินค้าขาด (รุ่นขายดีที่ Stock เป็น 0)', add: sAdd,
+    how: its.length ? `${its.length} รายการ ≈ ${fmt(sQ, 1)} ชิ้น · ${sTop.slice(0, 3).map(([m]) => m).join(', ')}${sTop.length > 3 ? ' …' : ''}` : (P.stock || p === 'X' ? 'ไม่มีรุ่นขายดีที่ Stock หมด' : `${P.t} ไม่มีข้อมูล Stock`) });
+  const devIn = (p === 'D' || (p === 'X' && S.anPs.includes('D'))) && !DFON, pop = ANX.pop;
+  if (devIn && pop) {
+    rows.push({ k: 'pop', lab: `3 · POP 20 ถึงเป้า ${POP_F.t} เครื่อง/คน`, add: i ? pop.aF : pop.gF, how: `ขาด ${fmt(pop.gF)} เครื่อง × RRP เฉลี่ย ${fmt(pop.rF)} บาท` });
+    rows.push({ k: 'ent', lab: `4 · Entry Model ถึงเป้า ${POP_E.t} เครื่อง/คน`, add: i ? pop.aE : pop.gE, how: `ขาด ${fmt(pop.gE)} เครื่อง × RRP เฉลี่ย 9 รุ่น ${fmt(pop.rE)} บาท` });
+  }
+  const tot = rows.reduce((a, r) => a + r.add, 0), rr1 = rr + tot;
+  const ach0 = ft ? rr / ft : null, ach1 = ft ? rr1 / ft : null, per = S.mode === 'm' ? 'เดือน' : 'สัปดาห์';
+  const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
+  $('anSumCards').innerHTML = card(`RR ตอนนี้ · ${esc(P.t)}`, fmt(rr), `${u} · เป้าทั้ง${per} ${fmt(ft)}`, `RR %ACH <b class="${achCls(ach0)}">${pct(ach0)}</b>`) +
+    card('ส่วนเพิ่มถ้า Improve', `+${fmt(tot)}`, `${u} · ${left ? `อีก ${left} วันถึงสิ้น${per}` : `ทั้ง${per}`}`, rr ? `${sgn(tot / rr)} จาก RR เดิม` : '', 'ok') +
+    card('RR หลัง Improve', fmt(rr1), `${u}`, ft ? `ขาด / เกินเป้า ${rr1 - ft >= 0 ? '+' : ''}${fmt(rr1 - ft)}` : '') +
+    card('RR %ACH หลัง Improve', `<span class="${achCls(ach1)}">${pct(ach1)}</span>`, ach0 != null ? `จาก ${pct(ach0)} → ${ach1 - ach0 >= 0 ? '+' : ''}${fmt((ach1 - ach0) * 100, 2)} pt` : 'ไม่มีเป้า', '');
+  let run = rr;
+  $('anSumT').innerHTML = `<thead><tr><th class="l">เรื่องที่ Improve</th><th class="l">ที่มา</th><th>ส่วนเพิ่ม (${u})</th><th>RR สะสม</th><th>RR %ACH สะสม</th><th>% ของส่วนเพิ่ม</th></tr></thead><tbody>` +
+    `<tr class="grp"><td class="l">RR ตอนนี้</td><td class="l mut">ยอด ${fmt(X.a)} ÷ ${ks.length} วัน × ${full.length} วัน</td><td>–</td><td>${fmt(rr)}</td><td>${ft ? `<span class="pill ${achCls(ach0)}">${pct(ach0)}</span>` : '–'}</td><td></td></tr>` +
+    rows.map(r => { run += r.add; const a = ft ? run / ft : null; return `<tr><td class="l">${esc(r.lab)}</td><td class="l" style="font-size:12.5px">${esc(r.how)}</td><td class="${r.add > 0 ? 'ok' : 'mut'}">${r.add > 0 ? '+' + fmt(r.add) : '0'}</td><td>${fmt(run)}</td><td>${a != null ? `<span class="pill ${achCls(a)}">${pct(a)}</span>` : '–'}</td><td>${tot ? pct(r.add / tot) : '–'}</td></tr>`; }).join('') +
+    `<tr class="tot"><td class="l">รวมหลัง Improve</td><td class="l"></td><td>+${fmt(tot)}</td><td>${fmt(rr1)}</td><td>${ft ? `<span class="pill ${achCls(ach1)}">${pct(ach1)}</span>` : '–'}</td><td>${tot ? '100.00%' : '–'}</td></tr></tbody>`;
+  $('anSumTitle').textContent = `13 · สรุป: ถ้า Improve ได้ตามแผน · ${P.t} (${u})`;
+  $('anSumNote').textContent = `RR = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · 1 = ยอดที่เพิ่มจากแผนรายคนใน "จัดกลุ่มพนักงาน" (คนที่ PDT ต่ำกว่าค่าเฉลี่ยตำแหน่งเดียวกัน ขายรุ่นขายดีตามจำนวนที่คำนวณไว้) · ` +
+    `2 = รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0: อัตราขายต่อวันก่อนของหมด × ${left || full.length} วัน × ราคาขายจริง (เมื่อเติมของได้ทันที) · ` +
+    (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × RRP เฉลี่ยของรุ่นใน Focus (ราคาเต็มจาก HQ Self Refresh ${DATA.rrp ? 'ถึง ' + DATA.rrp.asof : ''}) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
+    `แต่ละข้ออาจซ้อนกันบางส่วน (เช่น คนที่ต้องพัฒนาขายเครื่องโหลเพิ่ม) จึงเป็นเพดานบนของการ Improve · %ACH = RR ÷ เป้าทั้ง${per}`;
+}
 // ---------- 3. Suggest Action: what the model shop (or the benchmark average of the same Shop Type) does better, top 5
 function renderSuggest(p, ks, G, BM) {
   const P = PB[p], u = unitOf(p);

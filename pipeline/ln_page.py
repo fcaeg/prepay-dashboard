@@ -109,6 +109,20 @@ def upc_models():
     g = d.groupby(['k', 'm', 'brand'])[['q', 'n']].sum()  # brand: the page's Brand buttons filter UPC too (Nami 8 Dec 2026)
     return {'asof': last, 'd': [[int(k), mm, round(r.q), round(r.n), b] for (k, mm, b), r in g.iterrows() if r.q]}
 
+def rrp_models():
+    """Device RRP per model (Nami 9 Dec 2026 "ตามค่าเฉลี่ยราคา RRP"): HQ Self Refresh gross amount ÷ units, all channels, the last
+    two months; model names follow perf_items like the TSM lines. -> {asof, m: {model: rrp}}"""
+    import pandas as pd
+    st = os.path.join(HERE, 'state'); f, fi = os.path.join(st, 'sr_dev.csv.gz'), os.path.join(st, 'perf_items.csv')
+    if not os.path.exists(f): return None
+    d = pd.read_csv(f, dtype={'mat': str}, usecols=['day', 'model', 'mat', 'q', 'a'])
+    last = d.day.max(); y, mo = int(last[:4]), int(last[5:7]); first = f'{y - (mo == 1)}-{(mo - 2) % 12 + 1:02d}-01'
+    d = d[(d.day >= first) & (d.q > 0) & (d.a > 0)].copy()
+    names = dict(zip(*[pd.read_csv(fi, dtype=str)[c] for c in ('code', 'model')])) if os.path.exists(fi) else {}
+    d['m'] = [names.get(c) or md for c, md in zip(d.mat, d.model)]
+    g = d.groupby('m')[['q', 'a']].sum()
+    return {'asof': last, 'm': {m: round(r.a / r.q) for m, r in g.iterrows() if r.q >= 1}}
+
 def summary(full, now):
     import base64, gzip, hashlib
     data = {k: full.get(k) for k in SUM_KEYS}
@@ -122,6 +136,8 @@ def summary(full, now):
     data['tl'] += [[r[0], '', 'T', r[3], r[4], '', r[6], r[7], '', r[9] if len(r) > 9 else ''] for r in full.get('tl') or [] if r[2] == 'T']
     # HQ monthly targets by Device brand / GIA type per shop for the Analysis by-product table (Nami 8 Dec 2026)
     data['ptg'] = {m: {sh: {k: v for k, v in o.items() if k in ('D', 'Dm', 'Gt')} for sh, o in by.items()} for m, by in (full.get('ptg') or {}).items()}
+    try: data['rrp'] = rrp_models()
+    except Exception as e: print('summary rrp: WARNING', repr(e)); data['rrp'] = None
     try: data['upm'] = upc_models()  # UPC top Device models for Analysis (Nami 8 Dec 2026)
     except Exception as e: print('summary upm: WARNING', repr(e)); data['upm'] = None
     try:
