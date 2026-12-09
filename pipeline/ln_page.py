@@ -121,7 +121,7 @@ def summary(full, now):
     data['tl'] += [[r[0], '', 'R', r[3], r[4], r[5], r[6], r[7]] for r in full.get('tl') or [] if r[2] == 'R']
     data['tl'] += [[r[0], '', 'T', r[3], r[4], '', r[6], r[7], '', r[9] if len(r) > 9 else ''] for r in full.get('tl') or [] if r[2] == 'T']
     # HQ monthly targets by Device brand / GIA type per shop for the Analysis by-product table (Nami 8 Dec 2026)
-    data['ptg'] = {m: {sh: {k: v for k, v in o.items() if k in ('D', 'Gt')} for sh, o in by.items()} for m, by in (full.get('ptg') or {}).items()}
+    data['ptg'] = {m: {sh: {k: v for k, v in o.items() if k in ('D', 'Dm', 'Gt')} for sh, o in by.items()} for m, by in (full.get('ptg') or {}).items()}
     try: data['upm'] = upc_models()  # UPC top Device models for Analysis (Nami 8 Dec 2026)
     except Exception as e: print('summary upm: WARNING', repr(e)); data['upm'] = None
     try:
