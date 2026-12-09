@@ -1878,11 +1878,8 @@ function renderImp(p, ks, codes) {
   if (devIn && pop) {
     rows.push(mRow({ k: 'pop', lab: `3 · POP 20 ถึงเป้า ${POP_F.t} เครื่อง/คน`, how: `ขาด ${fmt(pop.gF)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pF)} บาท` }, i ? pop.aF : pop.gF));
     rows.push(mRow({ k: 'ent', lab: `4 · Entry Model ถึงเป้า ${POP_E.t} เครื่อง/คน`, how: `ขาด ${fmt(pop.gE)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pE)} บาท` }, i ? pop.aE : pop.gE));
-    if (ANX.ld) { const per1 = i ? ANX.ld.add : ANX.ld.units;  // 4 units per person
-      if (wk) { const wU = left / LD.d, mU = mLeft / LD.d;  // Nami 9 Dec 2026: in WoW the 4 units count for every 5 days
-        rows.push({ k: 'ld', lab: `5 · สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท ${LD.t} เครื่อง/คน ทุก ${LD.d} วัน`, add: per1 * wU, mAdd: per1 * mU,
-          how: `${ANX.ld.n} คน × ${LD.t} เครื่อง × ${left}/${LD.d} (วันที่เหลือถึงวันที่ ${kDay(full[full.length - 1])}) = ${fmt(ANX.ld.n * LD.t * wU, 1)} เครื่อง × RRP เฉลี่ย ${fmt(ANX.ld.rrp)} บาท · ทั้งเดือน ${mLeft}/${LD.d}` }); }
-      else rows.push(mRow({ k: 'ld', lab: `5 · สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท ${LD.t} เครื่อง/คน`, how: `${ANX.ld.n} คน × ${LD.t} เครื่อง × RRP เฉลี่ย ${ANX.ld.m} รุ่นที่มีโอกาส ${fmt(ANX.ld.rrp)} บาท` }, per1)); }
+    if (ANX.ld) { const per1 = i ? ANX.ld.add : ANX.ld.units;  // 4 units per person per month; WoW = the week's share of the days left (Nami 9 Dec 2026, replaces 'every 5 days')
+      rows.push(mRow({ k: 'ld', lab: `5 · สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท ${LD.t} เครื่อง/คน`, how: `${ANX.ld.n} คน × ${LD.t} เครื่อง × RRP เฉลี่ย ${ANX.ld.m} รุ่นที่มีโอกาส ${fmt(ANX.ld.rrp)} บาท` }, per1)); }
   }
   // MTD (month of the last day): actual so far, the month's RR and where it ends with the whole-month adds
   const mk = mFull.filter(k => k <= kE), XM = shopStats(p, codes, mk, i), ftM = shopStats(p, codes, mFull, i).t, rrM = mk.length ? XM.a / mk.length * mFull.length : 0;
