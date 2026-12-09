@@ -95,7 +95,8 @@ table.day tr.lv2 td:first-child { padding-left: 26px; }
 details.dr { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 details.dr > summary { display: grid; grid-template-columns: minmax(180px, 1.4fr) 90px minmax(120px, 2fr) auto; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer; list-style: none; }
 details.dr > summary::-webkit-details-marker { display: none; }
-details.chips > summary { cursor: pointer; font-size: 12.5px; color: var(--accent); list-style: none; white-space: nowrap; } details.chips > summary::-webkit-details-marker { display: none; }
+.popw { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 12px; align-items: start; } @media (max-width: 1000px) { .popw { grid-template-columns: 1fr; } } .popsum { background: var(--bg, #f7f6f3); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; position: sticky; top: 8px; } .popsum table td, .popsum table th { padding: 3px 6px; font-size: 12px; }
+    details.chips > summary { cursor: pointer; font-size: 12.5px; color: var(--accent); list-style: none; white-space: nowrap; } details.chips > summary::-webkit-details-marker { display: none; }
 details.chips > summary::before { content: '▸ '; } details.chips[open] > summary::before { content: '▾ '; } details.chips > div { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 details.dr > summary::before { content: '▸'; position: absolute; margin-left: -10px; color: var(--muted); }
 details.dr[open] > summary::before { content: '▾'; }
@@ -208,9 +209,9 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
       <div class="sec">
         <h2 id="anPopTitle">5 · กระดานไล่เครื่องโหล</h2>
         <div class="cards" id="anPopCards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:10px">
-          <div class="card" style="padding:10px 12px"><h2 style="font-size:15px">POP 20 · TECNO POP 20C 4/64</h2><div class="tw"><table id="anPopF"></table></div></div>
-          <div class="card" style="padding:10px 12px"><h2 style="font-size:15px">Entry Model · 9 รุ่น</h2><div class="tw"><table id="anPopE"></table></div></div>
+        <div style="display:grid;gap:10px">
+          <div class="card" style="padding:10px 12px"><h2 style="font-size:15px">POP 20 · TECNO POP 20C 4/64</h2><div class="popw"><div class="tw"><table id="anPopF"></table></div><div class="popsum" id="anPopFS"></div></div></div>
+          <div class="card" style="padding:10px 12px"><h2 style="font-size:15px">Entry Model · 9 รุ่น</h2><div class="popw"><div class="tw"><table id="anPopE"></table></div><div class="popsum" id="anPopES"></div></div></div>
         </div>
         <p class="note" id="anPopNote"></p>
       </div>
@@ -1378,13 +1379,28 @@ function renderPop(staff, ks) {
     `<div style="font-size:12.5px">ทุกคนถึงเป้า (POP ${POP_F.t} + Entry ${POP_E.t} ต่อคน) · ${N} คน · คิดจากราคาเฉลี่ยจริงของ Lower North เดือนนี้<br>Net Amount Device ของพนักงานกลุ่มนี้ MTD ${fmt(devN)} → ${fmt(devN + addT)} บาท (${sgn(devN ? addT / devN : null)})<br>` +
     `ถ้าคนที่ต่ำกว่าค่าเฉลี่ยจริงขึ้นมาเท่าค่าเฉลี่ย: +${fmt(addA)} บาท</div></div>`;
   const medal = j => j < 3 ? ['🥇', '🥈', '🥉'][j] : j + 1;
+  // Nami 9 Dec 2026: RR units per person (MTD ÷ days so far × days in month) and pass / fail by RR vs the per-person target, with a summary beside each board
+  const left = Math.max(0, dm - el), rrU = q => el ? q / el * dm : 0, pass = (q, c) => q >= c || rrU(q) >= c;
   const board = g => { const c = G[g].t, rows = L.slice().sort((a, b) => b[g][0] - a[g][0] || b[g][1] - a[g][1] || a.s.name.localeCompare(b.s.name));
-    return `<thead><tr><th>#</th><th class="l">พนักงาน</th><th class="l">สาขา</th><th>ขาย</th><th>เป้า</th><th>%ACH</th><th>Net Amount</th><th>ขาดอีก</th><th>ยอดเพิ่มถ้าถึงเป้า</th></tr></thead><tbody>` +
-      rows.map((x, j) => { const q = x[g][0], gap = Math.max(0, c - q); return `<tr><td>${x[g][0] ? medal(j) : ''}</td><td class="l">${esc(x.s.name)}${mpTag(x.s.e)}</td><td class="l">${esc(SNAME[x.s.sh])}</td><td>${fmt(q)}</td><td>${c}</td><td><span class="pill ${achCls(q / c)}">${q ? pct(q / c) : 'No Sale'}</span></td><td>${fmt(x[g][1])}</td><td>${gap ? fmt(gap) : '<span class="ok">ถึงแล้ว</span>'}</td><td>${gap ? '+' + fmt(gap * asp(g)) : '–'}</td></tr>`; }).join('') + '</tbody>'; };
-  $('anPopF').innerHTML = board('f'); $('anPopE').innerHTML = board('e');
+    return `<thead><tr><th>#</th><th class="l">พนักงาน</th><th class="l">สาขา</th><th>ขาย</th><th>RR (unit)</th><th>เป้า</th><th>%ACH</th><th>Status ตาม RR</th><th>Net Amount</th><th>ขาดอีก</th><th>ยอดเพิ่มถ้าถึงเป้า</th></tr></thead><tbody>` +
+      rows.map((x, j) => { const q = x[g][0], gap = Math.max(0, c - q), rr = rrU(q), ok = pass(q, c);
+        const tip = `RR = ขาย ${fmt(q)} ÷ ${el} วัน × ${dm} วัน = ${fmt(rr, 1)} เครื่อง · เป้า ${c}` + (ok ? '' : `\nต้องขายเพิ่ม ${fmt(gap)} เครื่องใน ${left} วันที่เหลือ`);
+        return `<tr><td>${x[g][0] ? medal(j) : ''}</td><td class="l">${esc(x.s.name)}${mpTag(x.s.e)}</td><td class="l">${esc(SNAME[x.s.sh])}</td><td>${fmt(q)}</td><td title="${esc(tip)}">${fmt(rr, 1)}</td><td>${c}</td><td><span class="pill ${achCls(q / c)}">${q ? pct(q / c) : 'No Sale'}</span></td>` +
+          `<td title="${esc(tip)}"><span class="pill ${ok ? 'ok' : 'bad'}">${ok ? '✓ ผ่าน' : '✗ ไม่ผ่าน'}</span></td><td>${fmt(x[g][1])}</td><td>${gap ? fmt(gap) : '<span class="ok">ถึงแล้ว</span>'}</td><td>${gap ? '+' + fmt(gap * asp(g)) : '–'}</td></tr>`; }).join('') + '</tbody>'; };
+  const side = g => { const c = G[g].t, P = L.filter(x => pass(x[g][0], c)), Fl = L.filter(x => !pass(x[g][0], c)), z = Fl.filter(x => !x[g][0]).length;
+    const rrT = L.reduce((a, x) => a + rrU(x[g][0]), 0), need = Fl.reduce((a, x) => a + Math.max(0, c - x[g][0]), 0);
+    const bySh = new Map(); for (const x of L) { const o = bySh.get(x.s.sh) || { n: 0, p: 0, q: 0 }; o.n++; o.q += x[g][0]; if (pass(x[g][0], c)) o.p++; bySh.set(x.s.sh, o); }
+    const sh = [...bySh.entries()].sort((a, b) => b[1].p / b[1].n - a[1].p / a[1].n || b[1].q - a[1].q);
+    return `<div style="font-weight:700;margin-bottom:4px">สรุปตาม RR · เป้า ${c} เครื่อง/คน</div>` +
+      `<div style="font-size:20px;font-weight:700"><span class="ok">${P.length}</span> / ${N} คนผ่าน <span style="font-size:13px;font-weight:400">(${pct(N ? P.length / N : null)})</span></div>` +
+      `<div>ไม่ผ่าน <b class="bad">${Fl.length}</b> คน (No Sale ${z} คน)<br>RR รวม ${fmt(rrT)} / เป้า ${fmt(N * c)} เครื่อง (${pct(N ? rrT / (N * c) : null)})<br>` +
+      `คนที่ไม่ผ่านต้องขายเพิ่มรวม ${fmt(need)} เครื่อง ใน ${left} วัน${left ? ` = ${fmt(need / left, 1)} เครื่อง/วัน` : ''}</div>` +
+      `<table style="margin-top:8px;width:100%"><thead><tr><th class="l">สาขา</th><th>ผ่าน/คน</th><th>ขาย</th></tr></thead><tbody>` +
+      sh.map(([k, o]) => `<tr><td class="l">${esc(SNAME[k])}</td><td><span class="pill ${o.p === o.n ? 'ok' : o.p ? 'warn' : 'bad'}">${o.p}/${o.n}</span></td><td>${fmt(o.q)}</td></tr>`).join('') + '</tbody></table>'; };
+  $('anPopF').innerHTML = board('f'); $('anPopE').innerHTML = board('e'); $('anPopFS').innerHTML = side('f'); $('anPopES').innerHTML = side('e');
   $('anPopTitle').textContent = `5 · กระดานไล่เครื่องโหล · ${mLab(kMonth(kE))} (1–${el})`;
   $('anPopNote').textContent = `ช่วง MTD ${mLab(kMonth(kE))} วันที่ 1–${el} (เดือนของวันสุดท้ายที่เลือก) · พนักงานตามสาขาที่เลือก ${N} คน · รุ่นและเป้ารายคนเดียวกับ Tracking เครื่องโหล หน้า /ln/: POP 20 = ${POP_F.n} เป้า ${POP_F.t}/คน, Entry = A07S, A08, A6C, Y05, Y11D 4/128, Redmi A7 Pro, Infinix Smart 20 4/128 และ 4/64, Honor Play 20A รวมกัน เป้า ${POP_E.t}/คน · ` +
-    `ยอดเพิ่ม = เครื่องที่ยังขาด × ราคาเฉลี่ยจริง (Net Amount ÷ เครื่อง ของ Lower North เดือนนี้: POP ${fmt(F.asp)} · Entry ${fmt(E.asp)} บาท) · ค่าเฉลี่ยจริงต่อคน = เครื่องทั้ง Lower North ÷ พนักงาน ${lnHeads} คน`;
+    `ยอดเพิ่ม = เครื่องที่ยังขาด × ราคาเฉลี่ยจริง (Net Amount ÷ เครื่อง ของ Lower North เดือนนี้: POP ${fmt(F.asp)} · Entry ${fmt(E.asp)} บาท) · ค่าเฉลี่ยจริงต่อคน = เครื่องทั้ง Lower North ÷ พนักงาน ${lnHeads} คน · RR (unit) = ขาย ÷ ${el} วัน × ${dm} วัน · Status ผ่าน = RR หรือยอดขายจริง ≥ เป้า`;
 }
 // Loans of one person for the Quadrant tables (Nami 9 Dec 2026): the month of the period end (or the latest), types done of the month's files
 const LSC = new Map();
