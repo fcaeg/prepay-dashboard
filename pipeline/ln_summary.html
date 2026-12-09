@@ -253,8 +253,17 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <div id="anSuggest" style="display:grid;gap:10px"></div>
         <p class="note" id="anSuggestNote"></p>
       </div>
+      <div class="sec" id="anLdSec">
+        <h2 id="anLdTitle">13 · Target สินเชื่อ Device 10,000–20,000 บาท</h2>
+        <div class="cards" id="anLdCards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
+        <h2 style="font-size:15px;margin-top:6px">รุ่นที่มีโอกาสขาย (ราคา RRP 10,000–20,000 บาท)</h2>
+        <div class="tw"><table id="anLdM"></table></div>
+        <h2 style="font-size:15px;margin-top:6px">รายพนักงาน</h2>
+        <div class="tw"><table id="anLdP"></table></div>
+        <p class="note" id="anLdNote"></p>
+      </div>
       <div class="sec">
-        <h2 id="anSumTitle">13 · สรุป: ถ้า Improve ได้ตามแผน จะได้ RR และ %ACH เท่าไหร่</h2>
+        <h2 id="anSumTitle">14 · สรุป: ถ้า Improve ได้ตามแผน จะได้ RR และ %ACH เท่าไหร่</h2>
         <div class="cards" id="anSumCards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
         <div class="tw"><table id="anSumT"></table></div>
         <p class="note" id="anSumNote"></p>
@@ -1358,10 +1367,10 @@ function renderPop(staff, ks) {
     `ถ้าทุกคนถึงเป้า ${c.t}/คน: +${fmt(c.gapT)} เครื่อง = <b>+${fmt(c.addT)} บาท</b><br>ถ้าคนที่ต่ำกว่าค่าเฉลี่ยจริง (${fmt(c.av, 2)}/คน) ขายได้เท่าค่าเฉลี่ย: +${fmt(c.addA)} บาท</div></div>`;
   const devN = (() => { let a = 0; for (const r of DATA.tl || []) if (r[2] === 'D' && r[0] >= k1 && r[0] <= kE && inSc.has(r[4])) a += +r[7] || 0; return a; })();
   const addT = F.addT + E.addT, addA = F.addA + E.addA;
-  // Nami 9 Dec 2026: value the missing units at the average RRP of the campaign models (HQ Self Refresh gross ÷ units)
+  // Nami 9 Dec 2026 (2nd ask): value the missing units at the real average Net Amount per unit sold in Lower North this month
   const RM = (DATA.rrp || {}).m || {}, rrpOf = g => { const v = Object.entries(RM).filter(([m]) => popIdx(m) === g).map(([, x]) => x); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const rF = rrpOf('f'), rE = rrpOf('e');
-  ANX.pop = { gF: F.gapT, gE: E.gapT, rF, rE, aF: rF != null ? F.gapT * rF : F.addT, aE: rE != null ? E.gapT * rE : E.addT, n: N, k1, kE };
+  ANX.pop = { gF: F.gapT, gE: E.gapT, rF, rE, aF: F.addT, aE: E.addT, pF: F.asp, pE: E.asp, n: N, k1, kE };
   $('anPopCards').innerHTML = card('POP 20 · เป้า 3 เครื่อง/คน', F) + card('Entry Model · เป้า 9 เครื่อง/คน (รุ่นไหนก็ได้)', E) +
     `<div class="card"><div class="mut" style="font-size:12.5px">ถ้าพนักงานทุกคนดันเครื่องโหลได้</div><div style="font-size:22px;font-weight:700">+${fmt(addT)} บาท</div>` +
     `<div style="font-size:12.5px">ทุกคนถึงเป้า (POP ${POP_F.t} + Entry ${POP_E.t} ต่อคน) · ${N} คน · คิดจากราคาเฉลี่ยจริงของ Lower North เดือนนี้<br>Net Amount Device ของพนักงานกลุ่มนี้ MTD ${fmt(devN)} → ${fmt(devN + addT)} บาท (${sgn(devN ? addT / devN : null)})<br>` +
@@ -1750,10 +1759,54 @@ function renderAn(ks, pk) {
   renderNoSale(p, ks, mk, staff, ns, u, i);
   renderStockPlan(P, codes);
   renderSuggest(p, ks, G, BM);
+  renderLoanDev(staff, ks);
   renderImp(p, ks, codes);
 }
 
-// ---------- 13. Summary (Nami 9 Dec 2026): what the month (or week) ends at if the plans of this tab are done: the PDT plan of the
+// ---------- 13. Loan Device target (Nami 9 Dec 2026): each person sells 4 more Devices with RRP 10,000–20,000 baht on a loan this month,
+// on top of the current RR; the models with a chance = the price band's best sellers in UPC (HQ Self Refresh) and in Lower North,
+// valued at the average RRP of those models
+const LD = { lo: 10000, hi: 20000, t: 4, top: 10 };
+function renderLoanDev(staff, ks) {
+  ANX.ld = null;
+  const sec = $('anLdSec'), RM = (DATA.rrp || {}).m || {};
+  if (!S.anPs.includes('D') || !Object.keys(RM).length) { sec.hidden = true; return; } sec.hidden = false;
+  const kE = ks[ks.length - 1], k1 = kE - kDay(kE) + 1, mo = kMonth(kE), [yy, mm] = mo.split('-').map(Number), m0 = dateK(yy, mm, 1), pm0 = dateK(yy, mm - 1, 1);
+  const inBand = m => RM[m] >= LD.lo && RM[m] <= LD.hi, brOk = b => !(DFON && S.dbr) || brandOf(b) === S.dbr;
+  const M = {};  // model -> {b, upc, upcP, ln, who}
+  const mm2 = m => M[m] || (M[m] = { b: '', upc: 0, upcP: 0, ln: 0, lnN: 0, who: new Set() });
+  for (const r of (DATA.upm || {}).d || []) { if (!inBand(r[1]) || !brOk(r[4])) continue; const x = mm2(r[1]); x.b = x.b || brandOf(r[4]); if (r[0] >= m0 && r[0] <= kE) x.upc += r[2]; else if (r[0] >= pm0 && r[0] < m0) x.upcP += r[2]; }
+  const ppl = staff.filter(s => !/^dummy/i.test(s.name)), inSc = new Map(ppl.map(s => [s.e, { s, q: 0, n: 0, m: {} }]));
+  for (const r of DATA.tl || []) {
+    if (r[2] !== 'D' || r[0] < k1 || r[0] > kE) continue; const md = String(r[11] || '').split('|').slice(-1)[0] || r[5]; if (!inBand(md) || !brOk(r[10] || String(r[11] || '').split('|')[0])) continue;
+    const x = mm2(md); x.b = x.b || brandOf(r[10]); x.ln += +r[6] || 0; x.lnN += +r[7] || 0; if (r[4]) x.who.add(r[4]);
+    const y = inSc.get(r[4]); if (y) { y.q += +r[6] || 0; y.n += +r[7] || 0; y.m[md] = (y.m[md] || 0) + (+r[6] || 0); }
+  }
+  const L = Object.entries(M).filter(([, x]) => x.upc + x.upcP + x.ln > 0).sort((a, b) => b[1].upc - a[1].upc || b[1].upcP - a[1].upcP || b[1].ln - a[1].ln).slice(0, LD.top);
+  const rrp = L.length ? L.reduce((a, [m]) => a + RM[m], 0) / L.length : null, N = ppl.length, units = N * LD.t, add = rrp ? units * rrp : 0;
+  ANX.ld = rrp ? { n: N, units, add, rrp, m: L.length } : null;
+  const lp = s => loanPerson(ks, s.e);
+  const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
+  const sold = [...inSc.values()].reduce((a, x) => a + x.q, 0), doers = ppl.filter(s => { const x = lp(s); return x && x.d > 0; }).length;
+  $('anLdCards').innerHTML = card('เป้าสินเชื่อ Device เพิ่ม', fmt(units), `เครื่อง = ${N} คน × ${LD.t} เครื่อง`, `ราคา RRP ${fmt(LD.lo)}–${fmt(LD.hi)} บาท`) +
+    card('RRP เฉลี่ย', fmt(rrp), `บาท/เครื่อง · ${L.length} รุ่นที่มีโอกาส`, 'ราคาเต็มจาก HQ Self Refresh') +
+    card('ส่วนเพิ่มจาก RR เดิม', `+${fmt(add)}`, 'บาท', `${fmt(units)} เครื่อง × ${fmt(rrp)} บาท`, 'ok') +
+    card(`ขายรุ่นช่วงราคานี้แล้ว (MTD ${mLab(mo)})`, fmt(sold), `เครื่อง · ทำสินเชื่อแล้ว ${doers}/${N} คน`, `เฉลี่ย ${fmt(N ? sold / N : null, 2)} เครื่อง/คน`);
+  $('anLdM').innerHTML = `<thead><tr><th>#</th><th class="l">รุ่น</th><th class="l">Brand</th><th>RRP</th><th>UPC ${mLab(mo)} (เครื่อง)</th><th>UPC เดือนก่อน</th><th>Lower North MTD</th><th>Net เฉลี่ยจริง LN</th><th>คนที่ขายได้ (LN)</th></tr></thead><tbody>` +
+    (L.length ? L.map(([m, x], j) => `<tr><td>${j + 1}</td><td class="l">${esc(m)}</td><td class="l">${esc(x.b)}</td><td>${fmt(RM[m])}</td><td>${fmt(x.upc)}</td><td>${fmt(x.upcP)}</td><td>${fmt(x.ln)}</td><td>${x.ln ? fmt(x.lnN / x.ln) : '–'}</td><td>${fmt(x.who.size)}</td></tr>`).join('') +
+      `<tr class="tot"><td></td><td class="l">RRP เฉลี่ย ${L.length} รุ่น</td><td></td><td>${fmt(rrp)}</td><td colspan="5"></td></tr>` : '<tr><td colspan="9" class="l">ไม่มีรุ่นในช่วงราคานี้</td></tr>') + '</tbody>';
+  const rows = [...inSc.values()].sort((a, b) => a.q - b.q || a.s.name.localeCompare(b.s.name));
+  $('anLdP').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>สินเชื่อ (ประเภทที่ทำ)</th><th>ขายรุ่น 10–20k MTD</th><th class="l">รุ่นที่ขายแล้ว</th><th>เป้าสินเชื่อเพิ่ม</th><th>ส่วนเพิ่ม (บาท)</th><th class="l">รุ่นแนะนำ</th></tr></thead><tbody>` +
+    rows.map(x => { const sug = L.filter(([m]) => !x.m[m]).slice(0, 3).map(([m]) => m);
+      return `<tr><td class="l">${esc(x.s.name)}${mpTag(x.s.e)}</td><td class="l">${esc(SNAME[x.s.sh])}</td><td class="l">${esc(ROLE_LAB[x.s.role] || x.s.role)}</td><td>${loanCell(lp(x.s))}</td><td>${x.q ? fmt(x.q) : '<span class="bad">0</span>'}</td>` +
+        `<td class="l" style="font-size:12px">${(E2 => E2.length ? `<span title="${esc(E2.map(([m, q]) => `${m} × ${fmt(q)}`).join('\n'))}">${E2.slice(0, 2).map(([m, q]) => `${esc(m)} × ${fmt(q)}`).join(', ')}${E2.length > 2 ? ` +${E2.length - 2} รุ่น` : ''}</span>` : '<span class="mut">–</span>')(Object.entries(x.m).sort((a, b) => b[1] - a[1]))}</td><td>${LD.t}</td><td class="ok">+${fmt(rrp ? LD.t * rrp : 0)}</td>` +
+        `<td class="l">${sug.map(m => `<span class="pill" title="${esc(`RRP ${fmt(RM[m])} บาท`)}">${esc(m)}</span>`).join(' ')}</td></tr>`; }).join('') + '</tbody>';
+  $('anLdTitle').textContent = `13 · Target สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท · ${LD.t} เครื่อง/คน · ${mLab(mo)}`;
+  $('anLdNote').textContent = `เป้า = พนักงานทุกคนในสาขาที่เลือก (${N} คน) ทำสินเชื่อขาย Device ราคา RRP ${fmt(LD.lo)}–${fmt(LD.hi)} บาท เพิ่มคนละ ${LD.t} เครื่องในเดือนนี้ นับเป็นยอดเพิ่มจาก RR เดิม · ` +
+    `รุ่นที่มีโอกาส = ${LD.top} รุ่นในช่วงราคานี้ที่ UPC ขายได้มากที่สุด (HQ Self Refresh เดือนนี้ แล้วเดือนก่อน) และ Lower North ขายได้ · RRP = ราคาเต็มเฉลี่ยจาก HQ Self Refresh${DATA.rrp ? ` ถึง ${DATA.rrp.asof}` : ''} · ` +
+    `ส่วนเพิ่ม = เครื่อง × RRP เฉลี่ยของรุ่นที่มีโอกาส · รุ่นแนะนำ = รุ่นที่มีโอกาสที่คนนั้นยังไม่ได้ขาย · ไฟล์สินเชื่อของ HQ ไม่มีจำนวนเครื่องรายคน จึงแสดงเป็นประเภทที่ทำ${DFON && S.dbr ? ` · กรองเฉพาะ Brand ${S.dbr}` : ''}`;
+}
+// ---------- 14. Summary (Nami 9 Dec 2026): what the month (or week) ends at if the plans of this tab are done: the PDT plan of the
 // Quadrants (people below the benchmark), out-of-stock best sellers back in stock for the days left, and the POP 20 / Entry Model
 // focus reached (3 + 9 per person) valued at the average RRP; RR after = RR now + the adds, %ACH after = RR after ÷ the full target
 function renderImp(p, ks, codes) {
@@ -1772,8 +1825,9 @@ function renderImp(p, ks, codes) {
     how: its.length ? `${its.length} รายการ ≈ ${fmt(sQ, 1)} ชิ้น · ${sTop.slice(0, 3).map(([m]) => m).join(', ')}${sTop.length > 3 ? ' …' : ''}` : (P.stock || p === 'X' ? 'ไม่มีรุ่นขายดีที่ Stock หมด' : `${P.t} ไม่มีข้อมูล Stock`) });
   const devIn = (p === 'D' || (p === 'X' && S.anPs.includes('D'))) && !DFON, pop = ANX.pop;
   if (devIn && pop) {
-    rows.push({ k: 'pop', lab: `3 · POP 20 ถึงเป้า ${POP_F.t} เครื่อง/คน`, add: i ? pop.aF : pop.gF, how: `ขาด ${fmt(pop.gF)} เครื่อง × RRP เฉลี่ย ${fmt(pop.rF)} บาท` });
-    rows.push({ k: 'ent', lab: `4 · Entry Model ถึงเป้า ${POP_E.t} เครื่อง/คน`, add: i ? pop.aE : pop.gE, how: `ขาด ${fmt(pop.gE)} เครื่อง × RRP เฉลี่ย 9 รุ่น ${fmt(pop.rE)} บาท` });
+    rows.push({ k: 'pop', lab: `3 · POP 20 ถึงเป้า ${POP_F.t} เครื่อง/คน`, add: i ? pop.aF : pop.gF, how: `ขาด ${fmt(pop.gF)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pF)} บาท` });
+    rows.push({ k: 'ent', lab: `4 · Entry Model ถึงเป้า ${POP_E.t} เครื่อง/คน`, add: i ? pop.aE : pop.gE, how: `ขาด ${fmt(pop.gE)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pE)} บาท` });
+    if (ANX.ld) rows.push({ k: 'ld', lab: `5 · สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท ${LD.t} เครื่อง/คน`, add: i ? ANX.ld.add : ANX.ld.units, how: `${ANX.ld.n} คน × ${LD.t} เครื่อง × RRP เฉลี่ย ${ANX.ld.m} รุ่นที่มีโอกาส ${fmt(ANX.ld.rrp)} บาท` });
   }
   const tot = rows.reduce((a, r) => a + r.add, 0), rr1 = rr + tot;
   const ach0 = ft ? rr / ft : null, ach1 = ft ? rr1 / ft : null, per = S.mode === 'm' ? 'เดือน' : 'สัปดาห์';
@@ -1787,10 +1841,10 @@ function renderImp(p, ks, codes) {
     `<tr class="grp"><td class="l">RR ตอนนี้</td><td class="l mut">ยอด ${fmt(X.a)} ÷ ${ks.length} วัน × ${full.length} วัน</td><td>–</td><td>${fmt(rr)}</td><td>${ft ? `<span class="pill ${achCls(ach0)}">${pct(ach0)}</span>` : '–'}</td><td></td></tr>` +
     rows.map(r => { run += r.add; const a = ft ? run / ft : null; return `<tr><td class="l">${esc(r.lab)}</td><td class="l" style="font-size:12.5px">${esc(r.how)}</td><td class="${r.add > 0 ? 'ok' : 'mut'}">${r.add > 0 ? '+' + fmt(r.add) : '0'}</td><td>${fmt(run)}</td><td>${a != null ? `<span class="pill ${achCls(a)}">${pct(a)}</span>` : '–'}</td><td>${tot ? pct(r.add / tot) : '–'}</td></tr>`; }).join('') +
     `<tr class="tot"><td class="l">รวมหลัง Improve</td><td class="l"></td><td>+${fmt(tot)}</td><td>${fmt(rr1)}</td><td>${ft ? `<span class="pill ${achCls(ach1)}">${pct(ach1)}</span>` : '–'}</td><td>${tot ? '100.00%' : '–'}</td></tr></tbody>`;
-  $('anSumTitle').textContent = `13 · สรุป: ถ้า Improve ได้ตามแผน · ${P.t} (${u})`;
+  $('anSumTitle').textContent = `14 · สรุป: ถ้า Improve ได้ตามแผน · ${P.t} (${u})`;
   $('anSumNote').textContent = `RR = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · 1 = ยอดที่เพิ่มจากแผนรายคนใน "จัดกลุ่มพนักงาน" (คนที่ PDT ต่ำกว่าค่าเฉลี่ยตำแหน่งเดียวกัน ขายรุ่นขายดีตามจำนวนที่คำนวณไว้) · ` +
     `2 = รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0: อัตราขายต่อวันก่อนของหมด × ${left || full.length} วัน × ราคาขายจริง (เมื่อเติมของได้ทันที) · ` +
-    (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × RRP เฉลี่ยของรุ่นใน Focus (ราคาเต็มจาก HQ Self Refresh ${DATA.rrp ? 'ถึง ' + DATA.rrp.asof : ''}) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
+    (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × Net Amount เฉลี่ยต่อเครื่องที่ขายได้จริงใน Lower North เดือนนี้ · 5 = Section 13 (เพิ่มจาก RR เดิม) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
     `แต่ละข้ออาจซ้อนกันบางส่วน (เช่น คนที่ต้องพัฒนาขายเครื่องโหลเพิ่ม) จึงเป็นเพดานบนของการ Improve · %ACH = RR ÷ เป้าทั้ง${per}`;
 }
 // ---------- 3. Suggest Action: what the model shop (or the benchmark average of the same Shop Type) does better, top 5
