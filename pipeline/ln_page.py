@@ -124,6 +124,9 @@ def summary(full, now):
     data['ptg'] = {m: {sh: {k: v for k, v in o.items() if k in ('D', 'Gt')} for sh, o in by.items()} for m, by in (full.get('ptg') or {}).items()}
     try: data['upm'] = upc_models()  # UPC top Device models for Analysis (Nami 8 Dec 2026)
     except Exception as e: print('summary upm: WARNING', repr(e)); data['upm'] = None
+    try:
+        import loan; data['loan'] = loan.for_page(full.get('shops') or [])  # สินเชื่อ 4 types per shop / staff (Nami 9 Dec 2026)
+    except Exception as e: print('summary loan: WARNING', repr(e)); data['loan'] = None
     data['srb'] = sr_bundle([s['c'] for s in full.get('shops') or []])
     stk = full.get('stk') or {}
     # every Device / GIA stock row with stock or 28-day sales (Nami 8 Dec 2026: transfers between shops and the HQ order plan work per Matcode)

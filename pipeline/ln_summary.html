@@ -206,24 +206,34 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         </div>
         <p class="note" id="anPopNote"></p>
       </div>
+      <div class="sec" id="anLoanSec">
+        <h2 id="anLoanTitle">6 · สินเชื่อ (Ufund · SG Finance · SF Finance · S-Leasing)</h2>
+        <div class="flt"><label class="fld">เดือน</label><div class="seg" id="anLoanM"></div></div>
+        <div class="cards" id="anLoanCards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"></div>
+        <h2 style="font-size:15px;margin-top:6px">รายสาขา เทียบค่าเฉลี่ย</h2>
+        <div class="tw"><table id="anLoanShop"></table></div>
+        <h2 style="font-size:15px;margin-top:6px">รายพนักงาน เทียบค่าเฉลี่ยตำแหน่งเดียวกัน</h2>
+        <div class="tw"><table id="anLoanStaff"></table></div>
+        <p class="note" id="anLoanNote"></p>
+      </div>
       <div class="sec">
-        <h2>6 · สินค้า: % ACH สาขา → พนักงาน</h2>
+        <h2>7 · สินค้า: % ACH สาขา → พนักงาน</h2>
         <div id="anDrill" style="display:grid;gap:8px"></div>
       </div>
       <div class="sec">
-        <h2>7 · สูญเสียโอกาสการขายจาก Stock หมด</h2>
+        <h2>8 · สูญเสียโอกาสการขายจาก Stock หมด</h2>
         <div class="tw"><table id="anStock"></table></div><p class="note" id="anStockNote"></p>
       </div>
       <div class="sec">
-        <h2>8 · วางแผน Stock: โอนสินค้าในพื้นที่</h2>
+        <h2>9 · วางแผน Stock: โอนสินค้าในพื้นที่</h2>
         <div class="tw"><table id="anXfer"></table></div><p class="note" id="anXferNote"></p>
       </div>
       <div class="sec">
-        <h2>9 · วางแผน Stock: สั่งสินค้าจากส่วนกลาง</h2>
+        <h2>10 · วางแผน Stock: สั่งสินค้าจากส่วนกลาง</h2>
         <div class="tw"><table id="anOrder"></table></div><p class="note" id="anOrderNote"></p>
       </div>
       <div class="sec">
-        <h2>10 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
+        <h2>11 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
         <div id="anSuggest" style="display:grid;gap:10px"></div>
         <p class="note" id="anSuggestNote"></p>
       </div>
@@ -874,6 +884,7 @@ function setAnProds(list) {
 }
 $('anGrp').innerHTML = AN_GROUPS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
 $('anXlsx').addEventListener('click', () => anExport());
+$('anLoanM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.loanM = b.dataset.v; render(); });
 $('anProd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.v; setAnProds(S.anPs.includes(k) ? S.anPs.filter(x => x !== k) : [...S.anPs, k]); render(); });
 bindSeg('anGrp', 'anG'); bindSeg('anBm', 'anB');
 const grpShops = g => g === 'all' ? SHOPS : FRM.some(f => f.k === g) ? SHOPS.filter(s => FRM.find(f => f.k === g).shops[s.c]) : SHOPS.filter(s => s.type === g);
@@ -1116,6 +1127,76 @@ function anExport() {
   a.href = URL.createObjectURL(blob); a.download = `LN Analysis ${picks.replace(/[^\wก-๙+ ]/g, '')} ${kIso(END)}.xlsx`.replace(/\s+/g, ' ');
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   return sheets;
+}
+// ---------- สินเชื่อ (Nami 9 Dec 2026): HQ "ไม่มีสินเชื่อ_<type>_<yyyymm>" files list only who did NOT do the loan (sold but no loan / no sale);
+// a shop or person in no list did it. Shop = staff doing the loan ÷ staff, vs the Lower North and same-Shop-Type averages; staff = loan types done
+// vs the average of the same position. Area rows of every Area give the UPC I and nationwide averages.
+function loanStat(m, t) {
+  const x = ((DATA.loan || {}).months || {})[m]?.[t]; if (!x) return null;
+  // HQ's roster of the month = everyone any of the month's files lists (a person who did all 4 types is in no list: rare); people on our HR
+  // roster but in no file are not counted ('na'); when the Area row says nobody did the type, nobody did
+  const U = {}; for (const y of Object.values(DATA.loan.months[m])) for (const k of ['staff_no', 'staff_none']) for (const r of y[k]) U[r[0]] = r[3];
+  const nob = !(x.areas['Lower North'] || [])[5];
+  const shop = {}, emp = {}, sh = c => shop[c] || (shop[c] = { st: 'yes', trans: null, used: null, staff: null, no: 0, none: 0, yes: 0 });
+  for (const r of x.shop_no) Object.assign(sh(r[0]), { st: 'no', trans: r[2], used: r[3], staff: r[4] });
+  for (const r of x.shop_none) Object.assign(sh(r[0]), { st: 'none', trans: 0, used: 0, staff: r[3], last: r[2] });
+  for (const r of x.staff_no) { emp[r[0]] = { st: 'no', trans: r[4], sh: r[3] }; sh(r[3]).no++; }
+  for (const r of x.staff_none) { emp[r[0]] = { st: 'none', sh: r[3] }; const o = sh(r[3]); o.none++; if (o.trans == null) { o.trans = r[4]; o.used = r[5]; } }
+  for (const [e, c] of Object.entries(U)) if (!emp[e]) { if (nob) emp[e] = { st: 'na', sh: c }; else { emp[e] = { st: 'yes', sh: c }; sh(c).yes++; } }
+  const area = n => x.areas[n] || null, sumA = L => { const o = Array(8).fill(0); let any = false; for (const n of L) { const a = area(n); if (a) { any = true; a.forEach((v, i) => o[i] += v); } } return any ? o : null; };
+  return { shop, emp, ln: area('Lower North'), upc1: sumA(DATA.loan.upc1 || []), ww: area('รวมทั้งหมด') || sumA(Object.keys(x.areas)) };
+}
+function renderLoan(staff, codes, ks) {
+  const L = DATA.loan, sec = $('anLoanSec'); if (!L || !L.months || !Object.keys(L.months).length) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const MS = Object.keys(L.months).sort(), mE = kMonth(ks[ks.length - 1]);
+  if (!S.loanM || !MS.includes(S.loanM)) S.loanM = MS.includes(mE) ? mE : MS[MS.length - 1];
+  const m = S.loanM, pm = MS[MS.indexOf(m) - 1], T = (L.types || []).filter(t => L.months[m][t]);
+  $('anLoanM').innerHTML = MS.map(x => `<button data-v="${x}" class="${x === m ? 'on' : ''}">${mLab(x)}</button>`).join('');
+  const st = Object.fromEntries(T.map(t => [t, loanStat(m, t)])), sp = Object.fromEntries(T.map(t => [t, pm ? loanStat(pm, t) : null]));
+  const r2 = (a, b) => b ? a / b : null, sPct = a => a ? r2(a[5], a[4]) : null, hPct = a => a ? r2(a[1], a[0]) : null;
+  const cls = (v, ref) => v == null || !ref ? '' : v >= ref ? 'ok' : v >= ref * .8 ? 'warn' : 'bad';
+  const pp = v => v == null ? '–' : (v > 0 ? '+' : '') + fmt(v * 100, 2) + ' pt';
+  // ---- cards: Lower North vs UPC I vs nationwide, staff and shops, and the change from the previous month
+  $('anLoanCards').innerHTML = T.map(t => { const o = st[t], a = o.ln, q = sp[t] && sp[t].ln, v = sPct(a);
+    return `<div class="card"><div class="mut" style="font-size:12.5px">${esc(t)} · ${mLab(m)}</div><div style="font-size:21px;font-weight:700"><span class="${cls(v, sPct(o.ww))}">${pct(v)}</span> <span style="font-size:13px;font-weight:400">พนักงานทำสินเชื่อ ${fmt(a[5])}/${fmt(a[4])} คน</span></div>` +
+      `<div style="font-size:12.5px">สาขาทำ ${fmt(a[1])}/${fmt(a[0])} (${pct(hPct(a))}) · ขายได้แต่ไม่ทำ ${fmt(a[2])} · ขายไม่ได้ ${fmt(a[3])} สาขา<br>ค่าเฉลี่ย UPC I ${pct(sPct(o.upc1))} · ทั้งประเทศ ${pct(sPct(o.ww))} (สาขา ${pct(hPct(o.ww))})` +
+      (q ? `<br>เทียบ ${mLab(pm)}: ${pct(sPct(q))} → <span class="${chgCls(v - sPct(q))}">${pp(v - sPct(q))}</span>` : '') + '</div></div>'; }).join('');
+  // ---- shops: staff doing the loan ÷ staff per type, vs the Lower North average and the same Shop Type average (Lower North)
+  const allC = ALLSHOPS.map(x => x.c), heads = c => HEADS[c] || 0;
+  const shopRow = (o, c) => { const x = o.shop[c] || { st: 'yes', no: 0, none: 0, yes: 0 }, n = x.staff != null ? x.staff : x.yes + x.no + x.none; return { x, n, d: x.st === 'none' ? 0 : Math.min(x.yes, n) }; };
+  const avgOf = (o, cs) => { let d = 0, n = 0; for (const c of cs) { const r = shopRow(o, c); d += r.d; n += r.n; } return n ? d / n : null; };
+  const TYP = c => (ALLSHOPS.find(x => x.c === c) || {}).type || '';
+  const SL = { yes: ['ok', 'ทำสินเชื่อ'], no: ['warn', 'ขายได้แต่ไม่ทำ'], none: ['bad', 'ขายไม่ได้'], na: ['mut', 'ไม่อยู่ในไฟล์ HQ เดือนนี้'] };
+  const rowsS = codes.map(c => { let D = 0, N = 0, Dp = 0, Np = 0; const cells = T.map(t => { const o = st[t], r = shopRow(o, c); D += r.d; N += r.n; const q = sp[t] ? shopRow(sp[t], c) : null; if (q) { Dp += q.d; Np += q.n; }
+      const v = r2(r.d, r.n), aLN = avgOf(o, allC), aTy = avgOf(o, allC.filter(z => TYP(z) === TYP(c))), [pc, pl] = SL[r.x.st];
+      const tip = `${t} · ${SNAME[c]}: ${pl}\nพนักงานทำสินเชื่อ ${r.d}/${r.n} คน (${pct(v)})${r.x.no ? `\nขายได้แต่ไม่ทำ ${r.x.no} คน` : ''}${r.x.none ? `\nขายไม่ได้ ${r.x.none} คน` : ''}` +
+        (r.x.trans != null ? `\nสาขา: Transactions ${fmt(r.x.trans)} · ใช้ ${t} ${fmt(r.x.used)}${r.x.trans ? ` (${pct(r.x.used / r.x.trans)})` : ''}` : '') + (r.x.last ? `\nขายครั้งล่าสุด ${r.x.last}` : '') +
+        `\nค่าเฉลี่ย Lower North ${pct(aLN)} · Type ${TYP(c)} ใน Lower North ${pct(aTy)} · ทั้งประเทศ ${pct(sPct(o.ww))}` + (q ? `\nเดือนก่อน ${q.d}/${q.n} คน` : '');
+      return `<td class="tip" title="${esc(tip)}"><span class="pill ${pc}">${r.d}/${r.n}</span> <span class="${cls(v, aLN)}">${pct(v)}</span></td>`; });
+    const v = r2(D, N), aLN = r2(...T.reduce((a, t) => { let d = 0, n = 0; for (const z of allC) { const r = shopRow(st[t], z); d += r.d; n += r.n; } return [a[0] + d, a[1] + n]; }, [0, 0]));
+    const ty = TYP(c), aTy = r2(...T.reduce((a, t) => { let d = 0, n = 0; for (const z of allC) if (TYP(z) === ty) { const r = shopRow(st[t], z); d += r.d; n += r.n; } return [a[0] + d, a[1] + n]; }, [0, 0]));
+    return { c, v, cells, aLN, aTy, vp: Np ? Dp / Np : null, nH: Math.max(0, ...T.map(t => shopRow(st[t], c).n)) }; }).sort((a, b) => (b.v ?? -1) - (a.v ?? -1));
+  $('anLoanShop').innerHTML = `<thead><tr><th class="l">สาขา</th><th class="l">Type</th><th>คน</th>${T.map(t => `<th>${esc(t)}<br><span class="mut" style="font-weight:400">ทำ/คน · %</span></th>`).join('')}<th>รวม ${T.length} ประเภท</th><th>vs เฉลี่ย LN</th><th>vs Type เดียวกัน</th><th>เดือนก่อน</th></tr></thead><tbody>` +
+    rowsS.map(r => `<tr><td class="l">${esc(SNAME[r.c])}</td><td class="l">${esc(TYP(r.c))}</td><td title="${esc(`พนักงานตามไฟล์ HQ · รายชื่อ HR ${heads(r.c)} คน`)}">${fmt(r.nH)}</td>${r.cells.join('')}<td><b>${pct(r.v)}</b></td>` +
+      `<td class="${cls(r.v, r.aLN)}" title="${esc(`ค่าเฉลี่ย Lower North ${pct(r.aLN)}`)}">${r.aLN ? pct(r.v / r.aLN) : '–'}</td><td class="${cls(r.v, r.aTy)}" title="${esc(`ค่าเฉลี่ย ${TYP(r.c)} ใน Lower North ${pct(r.aTy)}`)}">${r.aTy ? pct(r.v / r.aTy) : '–'}</td><td>${pct(r.vp)}</td></tr>`).join('') + '</tbody>';
+  // ---- staff: each type's status; types done vs the average of the same position in Lower North
+  const sOf = (o, e) => o ? ((o.emp[e] || {}).st || 'na') : null;
+  const done = (S2, e) => T.reduce((a, t) => a + (S2[t] && sOf(S2[t], e) === 'yes' ? 1 : 0), 0);
+  const inHQ = e => T.some(t => sOf(st[t], e) !== 'na');
+  const posAvg = {}; for (const x of ALLSTAFF.filter(z => inHQ(z.e))) { const p = posAvg[x.role] || (posAvg[x.role] = { n: 0, d: 0, t: {} }); p.n++; p.d += done(st, x.e); for (const t of T) p.t[t] = (p.t[t] || 0) + (sOf(st[t], x.e) === 'yes' ? 1 : 0); }
+  const RLn = r => ROLE_LAB[r] || r;
+  const rowsP = staff.filter(x => !/^dummy/i.test(x.name)).map(x => ({ x, d: done(st, x.e), dp: pm ? done(sp, x.e) : null, pa: posAvg[x.role] })).sort((a, b) => b.d - a.d || (b.dp ?? 0) - (a.dp ?? 0) || a.x.name.localeCompare(b.x.name));
+  $('anLoanStaff').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th>${T.map(t => `<th>${esc(t)}</th>`).join('')}<th>ทำได้ (ประเภท)</th><th>เฉลี่ยตำแหน่งเดียวกัน</th><th>vs เฉลี่ย</th><th>เดือนก่อน</th></tr></thead><tbody>` +
+    rowsP.map(r => { const avg = r.pa && r.pa.n ? r.pa.d / r.pa.n : null;
+      return `<tr><td class="l">${esc(r.x.name)}</td><td class="l">${esc(SNAME[r.x.sh])}</td><td class="l">${esc(RLn(r.x.role))}</td>` +
+        T.map(t => { const o = st[t].emp[r.x.e], s2 = o ? o.st : 'na', [pc, pl] = SL[s2], pa = r.pa && r.pa.n ? r.pa.t[t] / r.pa.n : null, prev = sOf(sp[t], r.x.e);
+          return `<td title="${esc(`${t}: ${pl}${o && o.trans ? ` (ขายได้ ${fmt(o.trans)} Transactions, ใช้สินเชื่อ 0)` : ''}\n${RLn(r.x.role)} ใน Lower North ทำ ${pct(pa)}${prev ? `\nเดือนก่อน: ${SL[prev][1]}` : ''}`)}"><span class="pill ${pc}">${s2 === 'yes' ? '✓ ทำ' : s2 === 'no' ? `ไม่ทำ${o.trans ? ' · ' + fmt(o.trans) : ''}` : s2 === 'none' ? 'ขายไม่ได้' : '–'}</span></td>`; }).join('') +
+        `<td><b>${r.d}/${T.length}</b></td><td>${fmt(avg, 2)}</td><td class="${cls(r.d, avg)}">${avg ? pct(r.d / avg) : '–'}</td><td>${r.dp == null ? '–' : `${r.dp}/${T.length}`}</td></tr>`; }).join('') + '</tbody>';
+  $('anLoanTitle').textContent = `6 · สินเชื่อ ${mLab(m)} (${T.join(' · ')})`;
+  $('anLoanNote').textContent = `ที่มา: ไฟล์ HQ "ไม่มีสินเชื่อ_<ประเภท>_<ปีเดือน>" (${T.map(t => L.months[m][t].file || t).join(', ')}) ซึ่งมีเฉพาะสาขา / พนักงานที่ "ขายได้แต่ไม่ทำสินเชื่อ" และ "ขายไม่ได้" · ` +
+    `พนักงานที่อยู่ในไฟล์ของเดือนนั้นแต่ไม่อยู่ในรายชื่อของประเภทนั้น = ทำสินเชื่อแล้ว (– = ไม่อยู่ในไฟล์ HQ เดือนนี้ ไม่นับในค่าเฉลี่ย) · ทำ/คน = พนักงานที่ทำ ÷ พนักงานในสาขา (ตามไฟล์ HQ) · ค่าเฉลี่ย Lower North / UPC I / ทั้งประเทศ จากชีต "สรุปตาม Area" · ` +
+    `เทียบพนักงาน = จำนวนประเภทที่ทำ ÷ ค่าเฉลี่ยคนตำแหน่งเดียวกันใน Lower North · ไฟล์ไม่มีจำนวนสินเชื่อรายคน จึงเทียบเป็น ทำ / ไม่ทำ · อัปเดต: วางไฟล์ชื่อเดิมในโฟลเดอร์ Drive ที่ใช้อัปโหลดยอดขาย ระบบอ่านทุก 15 นาที (เดือนเดียวกันไฟล์ใหม่แทนไฟล์เก่า)`;
 }
 // เครื่องโหล leaderboard (Nami 8 Dec 2026): two groups, the same models and per-person targets as /ln/ Tracking Staff (Dec HQ campaign)
 const POP_F = { n: 'TECNO POP 20C 4/64', re: /TECNOPOP20C?4G4\/64/, t: 3 };
@@ -1503,6 +1584,7 @@ function renderAn(ks, pk) {
   $('anStockNote').textContent = (stkList(P).length ? '' : `${P.t} ไม่มีข้อมูล Stock แสดง Device + GIA · `) + `รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0 · เสียโอกาส = ยอดขายเฉลี่ยต่อวัน × วันที่ของหมด (ข้อมูล Stock ${DATA.stk && DATA.stk.asof ? 'ถึง ' + DATA.stk.asof : ''})`;
   renderQuad(groups, noPrev, ks, BM, u, dd, i, pplR);
   renderPop(staff, ks);
+  renderLoan(staff, codes, ks);
   renderNoSale(p, ks, mk, staff, ns, u, i);
   renderStockPlan(P, codes);
   renderSuggest(p, ks, G, BM);
