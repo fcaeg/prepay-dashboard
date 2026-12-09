@@ -1867,29 +1867,42 @@ function renderImp(p, ks, codes) {
   sTop.sort((a, b) => b[1] - a[1]);
   rows.push({ k: 'stk', lab: '2 · แก้สินค้าขาด (รุ่นขายดีที่ Stock เป็น 0)', add: sAdd,
     how: its.length ? `${its.length} รายการ ≈ ${fmt(sQ, 1)} ชิ้น · ${sTop.slice(0, 3).map(([m]) => m).join(', ')}${sTop.length > 3 ? ' …' : ''}` : (P.stock || p === 'X' ? 'ไม่มีรุ่นขายดีที่ Stock หมด' : `${P.t} ไม่มีข้อมูล Stock`) });
+  // Nami 9 Dec 2026 (WoW): the monthly items (3–5) count in the week only for the week's share of the days left in the month;
+  // every row also carries its whole-month add so an MTD card can show where the month ends
+  const wk = S.mode !== 'm', mo = kMonth(kE), [my, mm] = mo.split('-').map(Number), m0 = dateK(my, mm, 1), mFull = range(m0, m0 + dim(mo) - 1), mLeft = mFull.filter(k => k > kE).length;
+  const hz = left || full.length, wSh = wk ? (mLeft ? Math.min(1, left / mLeft) : 0) : 1;
+  rows[0].mAdd = (imp.addAll || 0) / hz * mLeft; rows[1].mAdd = sAdd / hz * mLeft;
+  const mRow = (r, mAdd) => { r.mAdd = mAdd; r.add = mAdd * wSh; if (wk) { r.how += ` · สัปดาห์นี้ ${left}/${mLeft} วันที่เหลือของเดือน`; } return r; };
   const devIn = (p === 'D' || (p === 'X' && S.anPs.includes('D'))) && !DFON, pop = ANX.pop;
   if (devIn && pop) {
-    rows.push({ k: 'pop', lab: `3 · POP 20 ถึงเป้า ${POP_F.t} เครื่อง/คน`, add: i ? pop.aF : pop.gF, how: `ขาด ${fmt(pop.gF)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pF)} บาท` });
-    rows.push({ k: 'ent', lab: `4 · Entry Model ถึงเป้า ${POP_E.t} เครื่อง/คน`, add: i ? pop.aE : pop.gE, how: `ขาด ${fmt(pop.gE)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pE)} บาท` });
-    if (ANX.ld) rows.push({ k: 'ld', lab: `5 · สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท ${LD.t} เครื่อง/คน`, add: i ? ANX.ld.add : ANX.ld.units, how: `${ANX.ld.n} คน × ${LD.t} เครื่อง × RRP เฉลี่ย ${ANX.ld.m} รุ่นที่มีโอกาส ${fmt(ANX.ld.rrp)} บาท` });
+    rows.push(mRow({ k: 'pop', lab: `3 · POP 20 ถึงเป้า ${POP_F.t} เครื่อง/คน`, how: `ขาด ${fmt(pop.gF)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pF)} บาท` }, i ? pop.aF : pop.gF));
+    rows.push(mRow({ k: 'ent', lab: `4 · Entry Model ถึงเป้า ${POP_E.t} เครื่อง/คน`, how: `ขาด ${fmt(pop.gE)} เครื่อง × Net Amount เฉลี่ยที่ขายได้จริงใน Lower North ${fmt(pop.pE)} บาท` }, i ? pop.aE : pop.gE));
+    if (ANX.ld) rows.push(mRow({ k: 'ld', lab: `5 · สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท ${LD.t} เครื่อง/คน`, how: `${ANX.ld.n} คน × ${LD.t} เครื่อง × RRP เฉลี่ย ${ANX.ld.m} รุ่นที่มีโอกาส ${fmt(ANX.ld.rrp)} บาท` }, i ? ANX.ld.add : ANX.ld.units));
   }
+  // MTD (month of the last day): actual so far, the month's RR and where it ends with the whole-month adds
+  const mk = mFull.filter(k => k <= kE), XM = shopStats(p, codes, mk, i), ftM = shopStats(p, codes, mFull, i).t, rrM = mk.length ? XM.a / mk.length * mFull.length : 0;
+  const totM = rows.reduce((a, r) => a + (r.mAdd || 0), 0), rrM1 = rrM + totM, achM0 = ftM ? rrM / ftM : null, achM1 = ftM ? rrM1 / ftM : null;
   const tot = rows.reduce((a, r) => a + r.add, 0), rr1 = rr + tot;
   const ach0 = ft ? rr / ft : null, ach1 = ft ? rr1 / ft : null, per = S.mode === 'm' ? 'เดือน' : 'สัปดาห์';
   const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   $('anSumCards').innerHTML = card(`RR ตอนนี้ · ${esc(P.t)}`, fmt(rr), `${u} · เป้าทั้ง${per} ${fmt(ft)}`, `RR %ACH <b class="${achCls(ach0)}">${pct(ach0)}</b>`) +
     card('ส่วนเพิ่มถ้า Improve', `+${fmt(tot)}`, `${u} · ${left ? `อีก ${left} วันถึงสิ้น${per}` : `ทั้ง${per}`}`, rr ? `${sgn(tot / rr)} จาก RR เดิม` : '', 'ok') +
     card('RR หลัง Improve', fmt(rr1), `${u}`, ft ? `ขาด / เกินเป้า ${rr1 - ft >= 0 ? '+' : ''}${fmt(rr1 - ft)}` : '') +
-    card('RR %ACH หลัง Improve', `<span class="${achCls(ach1)}">${pct(ach1)}</span>`, ach0 != null ? `จาก ${pct(ach0)} → ${ach1 - ach0 >= 0 ? '+' : ''}${fmt((ach1 - ach0) * 100, 2)} pt` : 'ไม่มีเป้า', '');
-  let run = rr;
-  $('anSumT').innerHTML = `<thead><tr><th class="l">เรื่องที่ Improve</th><th class="l">ที่มา</th><th>ส่วนเพิ่ม (${u})</th><th>RR สะสม</th><th>RR %ACH สะสม</th><th>% ของส่วนเพิ่ม</th></tr></thead><tbody>` +
-    `<tr class="grp"><td class="l">RR ตอนนี้</td><td class="l mut">ยอด ${fmt(X.a)} ÷ ${ks.length} วัน × ${full.length} วัน</td><td>–</td><td>${fmt(rr)}</td><td>${ft ? `<span class="pill ${achCls(ach0)}">${pct(ach0)}</span>` : '–'}</td><td></td></tr>` +
-    rows.map(r => { run += r.add; const a = ft ? run / ft : null; return `<tr><td class="l">${esc(r.lab)}</td><td class="l" style="font-size:12.5px">${esc(r.how)}</td><td class="${r.add > 0 ? 'ok' : 'mut'}">${r.add > 0 ? '+' + fmt(r.add) : '0'}</td><td>${fmt(run)}</td><td>${a != null ? `<span class="pill ${achCls(a)}">${pct(a)}</span>` : '–'}</td><td>${tot ? pct(r.add / tot) : '–'}</td></tr>`; }).join('') +
-    `<tr class="tot"><td class="l">รวมหลัง Improve</td><td class="l"></td><td>+${fmt(tot)}</td><td>${fmt(rr1)}</td><td>${ft ? `<span class="pill ${achCls(ach1)}">${pct(ach1)}</span>` : '–'}</td><td>${tot ? '100.00%' : '–'}</td></tr></tbody>`;
+    card(wk ? 'ปิด Week นี้ · %ACH หลัง Improve' : 'RR %ACH หลัง Improve', `<span class="${achCls(ach1)}">${pct(ach1)}</span>`, ach0 != null ? `จาก ${pct(ach0)} → ${ach1 - ach0 >= 0 ? '+' : ''}${fmt((ach1 - ach0) * 100, 2)} pt` : 'ไม่มีเป้า', wk && ft ? `เทียบ Target Week ${fmt(ft)}` : '') +
+    (wk ? card(`MTD ${mLab(mo)} (1–${kDay(kE)})`, fmt(XM.a), `${u} · เป้าเดือน ${fmt(ftM)} · %ACH MTD <b class="${achCls(ftM ? XM.a / ftM : null)}">${pct(ftM ? XM.a / ftM : null)}</b>`, `RR เดือน ${fmt(rrM)} · RR %ACH <b class="${achCls(achM0)}">${pct(achM0)}</b>`) +
+      card('สิ้นเดือนหลัง Improve', `<span class="${achCls(achM1)}">${pct(achM1)}</span>`, `RR เดือน ${fmt(rrM)} + ${fmt(totM)} = ${fmt(rrM1)} ${u}`, achM0 != null ? `จาก ${pct(achM0)} → ${achM1 - achM0 >= 0 ? '+' : ''}${fmt((achM1 - achM0) * 100, 2)} pt · อีก ${mLeft} วัน` : 'ไม่มีเป้าเดือน', 'ok') : '');
+  let run = rr, runM = rrM;
+  $('anSumT').innerHTML = `<thead><tr><th class="l">เรื่องที่ Improve</th><th class="l">ที่มา</th><th>ส่วนเพิ่ม (${u})</th><th>RR สะสม</th><th>RR %ACH สะสม</th><th>% ของส่วนเพิ่ม</th>${wk ? '<th>ส่วนเพิ่มทั้งเดือน</th><th>%ACH เดือน สะสม</th>' : ''}</tr></thead><tbody>` +
+    `<tr class="grp"><td class="l">RR ตอนนี้</td><td class="l mut">ยอด ${fmt(X.a)} ÷ ${ks.length} วัน × ${full.length} วัน</td><td>–</td><td>${fmt(rr)}</td><td>${ft ? `<span class="pill ${achCls(ach0)}">${pct(ach0)}</span>` : '–'}</td><td></td>${wk ? `<td class="mut">RR เดือน ${fmt(rrM)}</td><td>${ftM ? `<span class="pill ${achCls(achM0)}">${pct(achM0)}</span>` : '–'}</td>` : ''}</tr>` +
+    rows.map(r => { run += r.add; runM += r.mAdd || 0; const a = ft ? run / ft : null, aM = ftM ? runM / ftM : null; return `<tr><td class="l">${esc(r.lab)}</td><td class="l" style="font-size:12.5px">${esc(r.how)}</td><td class="${r.add > 0 ? 'ok' : 'mut'}">${r.add > 0 ? '+' + fmt(r.add) : '0'}</td><td>${fmt(run)}</td><td>${a != null ? `<span class="pill ${achCls(a)}">${pct(a)}</span>` : '–'}</td><td>${tot ? pct(r.add / tot) : '–'}</td>` +
+      (wk ? `<td class="${r.mAdd > 0 ? 'ok' : 'mut'}">${r.mAdd > 0 ? '+' + fmt(r.mAdd) : '0'}</td><td>${aM != null ? `<span class="pill ${achCls(aM)}">${pct(aM)}</span>` : '–'}</td>` : '') + '</tr>'; }).join('') +
+    `<tr class="tot"><td class="l">รวมหลัง Improve</td><td class="l"></td><td>+${fmt(tot)}</td><td>${fmt(rr1)}</td><td>${ft ? `<span class="pill ${achCls(ach1)}">${pct(ach1)}</span>` : '–'}</td><td>${tot ? '100.00%' : '–'}</td>${wk ? `<td>+${fmt(totM)}</td><td>${ftM ? `<span class="pill ${achCls(achM1)}">${pct(achM1)}</span>` : '–'}</td>` : ''}</tr></tbody>`;
   $('anSumTitle').textContent = `14 · สรุป: ถ้า Improve ได้ตามแผน · ${P.t} (${u})`;
   $('anSumNote').textContent = `RR = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · 1 = ยอดที่เพิ่มจากแผนรายคนใน "จัดกลุ่มพนักงาน" (คนที่ PDT ต่ำกว่าค่าเฉลี่ยตำแหน่งเดียวกัน ขายรุ่นขายดีตามจำนวนที่คำนวณไว้) · ` +
     `2 = รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0: อัตราขายต่อวันก่อนของหมด × ${left || full.length} วัน × ราคาขายจริง (เมื่อเติมของได้ทันที) · ` +
     (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × Net Amount เฉลี่ยต่อเครื่องที่ขายได้จริงใน Lower North เดือนนี้ · 5 = Section 13 (เพิ่มจาก RR เดิม) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
-    `แต่ละข้ออาจซ้อนกันบางส่วน (เช่น คนที่ต้องพัฒนาขายเครื่องโหลเพิ่ม) จึงเป็นเพดานบนของการ Improve · %ACH = RR ÷ เป้าทั้ง${per}`;
+    `แต่ละข้ออาจซ้อนกันบางส่วน (เช่น คนที่ต้องพัฒนาขายเครื่องโหลเพิ่ม) จึงเป็นเพดานบนของการ Improve · %ACH = RR ÷ เป้าทั้ง${per}` +
+    (wk ? ` · WoW: ข้อ 3–5 เป็นเป้ารายเดือน จึงนับในสัปดาห์นี้ตามสัดส่วนวันที่เหลือของสัปดาห์ ÷ วันที่เหลือของเดือน (${left}/${mLeft}) · การ์ด MTD = ยอด 1–${kDay(kE)} ${mLab(mo)} · สิ้นเดือนหลัง Improve = RR เดือน + ส่วนเพิ่มทั้งเดือน (ข้อ 1–2 ต่อวัน × ${mLeft} วันที่เหลือ, ข้อ 3–5 เต็มเดือน)` : '');
 }
 // ---------- 3. Suggest Action: what the model shop (or the benchmark average of the same Shop Type) does better, top 5
 function renderSuggest(p, ks, G, BM) {
