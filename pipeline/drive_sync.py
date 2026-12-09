@@ -29,6 +29,7 @@ Every run (new files or not) also re-reads the Lower North schedule Google Sheet
   *All Product*Raw*                    -> Shop Performance: all products with SALE_ID (latest 2 months)
   *Postpaid*Raw* / *TrueOnline*Raw* / *TrueVision*Raw*  -> Shop Performance: Postpay / TOL / TVS actuals (Self Refresh Rawdata, sheet Rawdata)
   *Device*Raw* / *Prepaid*Raw*         -> Self Refresh Device / Prepaid (whole year, all channels) -> Reconcile page ln/recon/ (selfrefresh.py)
+  Trade_In_Shops_<yyyy-mm-dd>.csv / Trade_In_Sales_<yyyy-mm-dd>.csv -> Lower North Summary: Trade-in per shop / staff (tradein.merge_file)
   ไม่มีสินเชื่อ_<Ufund|SG Finance|SF Finance|S-Leasing>_<yyyymm>.xlsx -> Lower North Summary: loans per shop / staff (loan.merge_file)
 Processed files are moved to the sub-folder "Done" (or "Error" if the update failed) and remembered in
 pipeline/state/drive_done.json, so a file is never processed twice. Raw files never leave Drive / the runner.
@@ -90,6 +91,7 @@ def kind(name):
     n = name.lower()
     if n.startswith('daily_sales'): return 'sales'
     if 'สินเชื่อ' in n and n.endswith(('.xlsx', '.xlsm', '.zip')): return 'loan'
+    if re.search(r'trade[ _-]?in', n) and n.endswith(('.csv', '.xlsx', '.zip')): return 'tradein'
     if '877x' in n and n.endswith('.xlsx'): return 'lnsplit'
     if re.search(r'war[ _-]?room', n) and n.endswith(('.xlsx', '.csv')): return 'lnwar'
     if 'ตารางงาน' in n and (n.endswith(('.xlsx', '.xlsm', '.xls', '.zip')) or not re.search(r'\.[a-z0-9]{2,4}$', n)): return 'lnsched'  # no extension = Google Sheet (exported as .xlsx)
@@ -137,7 +139,7 @@ def unpack(fp, k):
         xs = [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.lower().endswith(('.xlsx', '.xlsm', '.xls')) and not f.startswith(('.', '__', '~$'))]
         if not xs: raise RuntimeError('no Excel file inside ' + os.path.basename(fp))
         return xs
-    if k in ('retention', 'service', 'longevity', 'mixtarget', 'mongkol', 'loan'):  # zip of one or more files (csv / xlsx), each routed by its own name
+    if k in ('retention', 'service', 'longevity', 'mixtarget', 'mongkol', 'loan', 'tradein'):  # zip of one or more files (csv / xlsx), each routed by its own name
         d = fp + '_x'; zipfile.ZipFile(fp).extractall(d)
         return [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.lower().endswith(('.csv', '.xlsx')) and not f.startswith(('.', '__', '~$'))]
     d = fp + '_x'; zipfile.ZipFile(fp).extractall(d)
@@ -194,8 +196,9 @@ def main():
                 elif kx == 'mixtarget': args += ['--mix-target', x]
                 elif kx == 'mongkol': args += ['--mongkol', x]
                 elif kx == 'loan': args += ['--loan', x + '::' + os.path.basename(x)]
+                elif kx == 'tradein': args += ['--tradein', x + '::' + os.path.basename(x)]
             continue
-        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp + '::' + f['name']], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'lnsched': ['--ln-schedule', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp], 'loan': ['--loan', fp + '::' + f['name']]}[k]
+        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp + '::' + f['name']], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'lnsched': ['--ln-schedule', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp], 'loan': ['--loan', fp + '::' + f['name']], 'tradein': ['--tradein', fp + '::' + f['name']]}[k]
     # update.py takes several --sales / --target values as one list each
     merged, lists = [], {'--loan': [], '--ln-schedule': [], '--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': [], '--xtarget': []}
     for i in range(0, len(args), 2):

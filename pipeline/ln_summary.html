@@ -216,24 +216,34 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <div class="tw"><table id="anLoanStaff"></table></div>
         <p class="note" id="anLoanNote"></p>
       </div>
+      <div class="sec" id="anTinSec">
+        <h2 id="anTinTitle">7 · Trade-in</h2>
+        <div class="flt"><label class="fld">เดือน</label><div class="seg" id="anTinM"></div><label class="fld">แสดง</label><div class="seg" id="anTinF"><button data-v="below">เฉพาะคนที่ต่ำกว่าค่าเฉลี่ย</button><button data-v="all">ทุกคน</button></div></div>
+        <div class="cards" id="anTinCards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
+        <h2 style="font-size:15px;margin-top:6px">รายสาขา เทียบค่าเฉลี่ย</h2>
+        <div class="tw"><table id="anTinShop"></table></div>
+        <h2 style="font-size:15px;margin-top:6px">รายพนักงาน: ใครต่ำกว่าค่าเฉลี่ยของสาขา พื้นที่ และ UPC</h2>
+        <div class="tw"><table id="anTinStaff"></table></div>
+        <p class="note" id="anTinNote"></p>
+      </div>
       <div class="sec">
-        <h2>7 · สินค้า: % ACH สาขา → พนักงาน</h2>
+        <h2>8 · สินค้า: % ACH สาขา → พนักงาน</h2>
         <div id="anDrill" style="display:grid;gap:8px"></div>
       </div>
       <div class="sec">
-        <h2>8 · สูญเสียโอกาสการขายจาก Stock หมด</h2>
+        <h2>9 · สูญเสียโอกาสการขายจาก Stock หมด</h2>
         <div class="tw"><table id="anStock"></table></div><p class="note" id="anStockNote"></p>
       </div>
       <div class="sec">
-        <h2>9 · วางแผน Stock: โอนสินค้าในพื้นที่</h2>
+        <h2>10 · วางแผน Stock: โอนสินค้าในพื้นที่</h2>
         <div class="tw"><table id="anXfer"></table></div><p class="note" id="anXferNote"></p>
       </div>
       <div class="sec">
-        <h2>10 · วางแผน Stock: สั่งสินค้าจากส่วนกลาง</h2>
+        <h2>11 · วางแผน Stock: สั่งสินค้าจากส่วนกลาง</h2>
         <div class="tw"><table id="anOrder"></table></div><p class="note" id="anOrderNote"></p>
       </div>
       <div class="sec">
-        <h2>11 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
+        <h2>12 · Suggest Action: ถอดแบบจากสาขาที่ทำได้ดี</h2>
         <div id="anSuggest" style="display:grid;gap:10px"></div>
         <p class="note" id="anSuggestNote"></p>
       </div>
@@ -910,6 +920,8 @@ function setAnProds(list) {
 $('anGrp').innerHTML = AN_GROUPS.map(([k, t]) => `<button data-v="${k}">${esc(t)}</button>`).join('');
 $('anXlsx').addEventListener('click', () => anExport());
 $('anLoanM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.loanM = b.dataset.v; render(); });
+$('anTinM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tinM = b.dataset.v; render(); });
+$('anTinF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tinF = b.dataset.v; render(); });
 $('anProd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.v; setAnProds(S.anPs.includes(k) ? S.anPs.filter(x => x !== k) : [...S.anPs, k]); render(); });
 bindSeg('anGrp', 'anG'); bindSeg('anBm', 'anB');
 const grpShops = g => g === 'all' ? SHOPS : FRM.some(f => f.k === g) ? SHOPS.filter(s => FRM.find(f => f.k === g).shops[s.c]) : SHOPS.filter(s => s.type === g);
@@ -1164,6 +1176,70 @@ function anExport() {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   return sheets;
 }
+// ---------- Trade-in (Nami 9 Dec 2026): HQ "Trade_In_Shops" / "Trade_In_Sales" exports, Rate = Trade-in ÷ Handset.
+// A person is compared with the own shop, the Lower North (Area) and UPC averages of the same position in the same Shop Type
+// (fewer than 2 people -> same position, every type); a shop with the Lower North and the UPC average of the same Shop Type.
+const TIN = DATA.tin && DATA.tin.months && Object.keys(DATA.tin.months).length ? DATA.tin : null;
+const tinRate = x => x && x[0] > 0 ? x[1] / x[0] : null;
+const tinMonth = ks => { if (!TIN) return null; const MS = Object.keys(TIN.months).sort(), mE = kMonth(ks[ks.length - 1]); return MS.includes(mE) ? mE : MS[MS.length - 1]; };
+function tinPerson(m, s) {
+  const o = TIN && TIN.months[m]; if (!o) return null;
+  const r = o.staff.find(x => x[0] === s.e); if (!r) return null;
+  const [, role, c, h, t] = r, ty = o.stype[c] || '', R = o.role;
+  const grp = sc => { const a = R[`${sc}|${ty}|${role}`]; return a && a[2] >= 2 ? { v: tinRate(a), n: a[2], lab: `${role} · ${ty}` } : R[`${sc}|${role}`] ? { v: tinRate(R[`${sc}|${role}`]), n: R[`${sc}|${role}`][2], lab: `${role} · ทุก Type` } : null; };
+  return { role, c, h, t, v: h > 0 ? t / h : null, shop: o.shops[c] ? { v: tinRate(o.shops[c]), lab: SNAME[c] || c } : null, area: grp('LN'), upc: grp('UPC') };
+}
+const tinBelow = p => p ? ['shop', 'area', 'upc'].filter(k => p[k] && p[k].v != null && (p.v == null ? p.h > 0 : p.v < p[k].v)) : [];
+function tinCell(p) {  // short cell for a person (Quadrant tables)
+  if (!p) return '<span class="mut">–</span>';
+  const b = tinBelow(p), cls = p.v == null ? 'mut' : b.length ? (b.length >= 2 ? 'bad' : 'warn') : 'ok';
+  const tip = `Trade-in ${fmt(p.t)} จาก Handset ${fmt(p.h)} (${pct(p.v)})` + ['shop', 'area', 'upc'].map(k => p[k] && p[k].v != null ? `\n${{ shop: 'สาขา', area: 'Area', upc: 'UPC' }[k]} ${p[k].lab}: ${pct(p[k].v)}${p.v != null ? ` (${p.v >= p[k].v ? 'สูงกว่า' : 'ต่ำกว่า'} ${fmt(Math.abs(p.v - p[k].v) * 100, 2)} pt)` : ''}` : '').join('');
+  return `<span class="pill ${cls}" title="${esc(tip)}">${fmt(p.t)}/${fmt(p.h)} · ${p.v == null ? '–' : pct(p.v)}</span>`;
+}
+function renderTin(staff, codes, ks) {
+  const sec = $('anTinSec'); if (!TIN) { sec.hidden = true; return; } sec.hidden = false;
+  const MS = Object.keys(TIN.months).sort();
+  if (!S.tinM || !MS.includes(S.tinM)) S.tinM = tinMonth(ks); if (!S.tinF) S.tinF = 'below';
+  const m = S.tinM, o = TIN.months[m], pm = MS[MS.indexOf(m) - 1], po = pm ? TIN.months[pm] : null, dimM = dim(m);
+  $('anTinM').innerHTML = MS.map(x => `<button data-v="${x}" class="${x === m ? 'on' : ''}">${mLab(x)}${TIN.months[x].day ? ` (1–${TIN.months[x].day})` : ''}</button>`).join(''); setSeg('anTinF', S.tinF);
+  const pp = v => v == null ? '–' : (v > 0 ? '+' : '') + fmt(v * 100, 2) + ' pt';
+  const cls = (v, ref) => v == null || ref == null ? '' : v >= ref ? 'ok' : v >= ref * .8 ? 'warn' : 'bad';
+  const rr = t => o.day ? t / o.day * dimM : t;
+  const ln = o.area.LN, sel = codes.reduce((a, c) => { const x = o.shops[c]; if (x) { a[0] += x[0]; a[1] += x[1]; } return a; }, [0, 0]);
+  const card = (k, x, ref, sub) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls(tinRate(x), ref)}">${pct(tinRate(x))}</span><span class="s">Trade-in ${fmt(x ? x[1] : null)} / Handset ${fmt(x ? x[0] : null)}</span>${sub ? `<span class="s">${sub}</span>` : ''}</div>`;
+  const ppl = staff.map(s => ({ s, p: tinPerson(m, s) })), below = k => ppl.filter(r => tinBelow(r.p).includes(k)).length;
+  $('anTinCards').innerHTML = [
+    card(`กลุ่มที่เลือก (${codes.length} สาขา)`, sel, tinRate(o.area.UPC), o.day ? `RR Trade-in ${fmt(rr(sel[1]), 1)} (${o.day} วัน × ${dimM})` : ''),
+    card('Lower North', ln, tinRate(o.area.UPC), po && po.area.LN ? `${mLab(pm)} ${pct(tinRate(po.area.LN))} → ${pp(tinRate(ln) - tinRate(po.area.LN))}` : ''),
+    card('UPC I', o.area['UPC I'], null, ''), card('UPC', o.area.UPC, null, `ทั้งประเทศ ${pct(tinRate(o.area.WW))}`),
+    `<div class="card kpi"><span class="k">พนักงานต่ำกว่าค่าเฉลี่ย</span><span class="v bad">${ppl.filter(r => tinBelow(r.p).length).length}</span><span class="s">จาก ${ppl.filter(r => r.p).length} คนที่มีข้อมูล</span><span class="s">ต่ำกว่า สาขา ${below('shop')} · Area ${below('area')} · UPC ${below('upc')} คน</span></div>`,
+  ].join('');
+  // ---- shops
+  const rowsS = codes.filter(c => o.shops[c]).map(c => { const x = o.shops[c], ty = o.stype[c] || '', v = tinRate(x), a = tinRate(ln), u = tinRate(o.type[`UPC|${ty}`]), lt = tinRate(o.type[`LN|${ty}`]), q = po && po.shops[c] ? tinRate(po.shops[c]) : null;
+    return { c, x, ty, v, a, u, lt, q }; }).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || b.x[1] - a.x[1]);
+  const cmp = (v, ref, lab) => `<td class="${cls(v, ref)}" title="${esc(`${lab} ${pct(ref)}${v != null && ref != null ? ` · ${v >= ref ? 'สูงกว่า' : 'ต่ำกว่า'} ${fmt(Math.abs(v - ref) * 100, 2)} pt` : ''}`)}">${v == null || ref == null ? '–' : pp(v - ref)}</td>`;
+  $('anTinShop').innerHTML = `<thead><tr><th class="l">สาขา</th><th class="l">Type</th><th>Handset</th><th>Trade-in</th><th>Rate %</th>${o.day ? '<th>RR Trade-in</th>' : ''}<th>ส่วนลดเฉลี่ย/เครื่อง</th><th>vs Lower North</th><th>vs Type เดียวกัน LN</th><th>vs Type เดียวกัน UPC</th><th>${pm ? mLab(pm) : 'เดือนก่อน'}</th></tr></thead><tbody>` +
+    rowsS.map(r => `<tr><td class="l">${esc(SNAME[r.c] || r.c)}</td><td class="l">${esc(r.ty)}</td><td>${fmt(r.x[0])}</td><td>${fmt(r.x[1])}</td><td><b>${pct(r.v)}</b></td>${o.day ? `<td>${fmt(rr(r.x[1]), 1)}</td>` : ''}<td>${r.x[2] ? fmt(r.x[2]) : '–'}</td>` +
+      cmp(r.v, r.a, 'Lower North') + cmp(r.v, r.lt, `${r.ty} ใน Lower North`) + cmp(r.v, r.u, `${r.ty} ใน UPC`) + `<td>${pct(r.q)}</td></tr>`).join('') + '</tbody>';
+  // ---- staff: below the shop / Area / UPC average first
+  const RLn = r => ROLE_LAB[r] || r;
+  const rowsP = ppl.filter(r => r.p && !/^dummy/i.test(r.s.name)).map(r => ({ ...r, b: tinBelow(r.p), q: pm ? tinPerson(pm, r.s) : null }))
+    .filter(r => S.tinF === 'all' || r.b.length).sort((a, b) => b.b.length - a.b.length || (a.p.v ?? -1) - (b.p.v ?? -1) || b.p.h - a.p.h);
+  const miss = staff.filter(s => !/^dummy/i.test(s.name) && !tinPerson(m, s)).map(s => s.name.split(' ')[0]);
+  const pc = (p, k) => { const ref = p[k]; if (!ref || ref.v == null) return '<td>–</td>';
+    const lab = { shop: 'สาขา', area: 'Area', upc: 'UPC' }[k], bad = p.v == null ? p.h > 0 : p.v < ref.v;
+    return `<td class="${p.v == null ? (bad ? 'bad' : '') : cls(p.v, ref.v)}" title="${esc(`${lab}: ${ref.lab}${ref.n ? ` (${ref.n} คน)` : ''} ${pct(ref.v)}`)}">${pct(ref.v)} ${bad ? '<span class="pill bad">ต่ำกว่า</span>' : p.v != null && ref.v > 0 ? '<span class="pill ok">ถึง</span>' : ''}</td>`; };
+  $('anTinStaff').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>Handset</th><th>Trade-in</th><th>Rate %</th><th>เฉลี่ยสาขา</th><th>เฉลี่ย Area<br><span class="mut" style="font-weight:400">ตำแหน่ง+Type</span></th><th>เฉลี่ย UPC<br><span class="mut" style="font-weight:400">ตำแหน่ง+Type</span></th><th>ต้องเพิ่ม (เครื่อง)</th><th>${pm ? mLab(pm) : 'เดือนก่อน'}</th></tr></thead><tbody>` +
+    (rowsP.length ? rowsP.map(({ s, p, q }) => { const ref = Math.max(...['shop', 'area', 'upc'].map(k => p[k] && p[k].v != null ? p[k].v : 0)), need = p.h > 0 ? Math.max(0, Math.ceil(ref * p.h - p.t - 1e-9)) : 0;
+      return `<tr><td class="l">${esc(s.name)}${mpTag(s.e)}</td><td class="l">${esc(SNAME[s.sh])}</td><td class="l">${esc(RLn(s.role))}</td><td>${fmt(p.h)}</td><td>${fmt(p.t)}</td><td><b>${p.v == null ? '–' : pct(p.v)}</b></td>${pc(p, 'shop')}${pc(p, 'area')}${pc(p, 'upc')}` +
+        `<td title="${esc('Trade-in ที่ต้องเพิ่มจาก Handset ที่ขายแล้ว เพื่อให้ Rate ถึงค่าเฉลี่ยที่สูงสุดของ 3 ระดับ')}">${need ? `<span class="bad">+${fmt(need)}</span>` : '–'}</td><td>${q ? `${fmt(q.t)}/${fmt(q.h)} · ${pct(q.v)}` : '–'}</td></tr>`; }).join('')
+      : `<tr><td class="l" colspan="11">${S.tinF === 'all' ? 'ไม่มีข้อมูลพนักงาน' : 'ไม่มีพนักงานที่ต่ำกว่าค่าเฉลี่ย'}</td></tr>`) + '</tbody>';
+  $('anTinTitle').textContent = `7 · Trade-in ${mLab(m)}${o.day ? ` (1–${o.day})` : ''}`;
+  $('anTinNote').textContent = `ที่มา: ไฟล์ HQ ${Object.values(o.files || {}).join(', ')} · Rate % = Trade-in ÷ Handset · ค่าเฉลี่ย = Trade-in รวม ÷ Handset รวม ของกลุ่ม · ` +
+    `พนักงานเทียบ สาขาตัวเอง / Lower North / UPC ของตำแหน่งเดียวกันใน Type Shop เดียวกัน (กลุ่มที่ไม่ถึง 2 คนใช้ตำแหน่งเดียวกันทุก Type) · ต่ำกว่า = Rate ต่ำกว่าค่าเฉลี่ยนั้น หรือขายเครื่องแล้วแต่ไม่มี Trade-in · ` +
+    `ต้องเพิ่ม = Trade-in ที่ขาดจาก Handset ที่ขายแล้ว ให้ถึงค่าเฉลี่ยสูงสุดของ 3 ระดับ` + (o.day ? ` · RR = Trade-in ÷ ${o.day} วัน × ${dimM} วัน` : '') +
+    (miss.length ? ` · ไม่อยู่ในไฟล์ HQ: ${miss.join(', ')}` : '') + ` · อัปเดต: วางไฟล์ Trade_In_Shops / Trade_In_Sales ในโฟลเดอร์ Drive ที่ใช้อัปโหลดยอดขาย (เดือนดูจาก Runrate: เท่ากับ Trade-in = เดือนที่ปิดแล้ว)`;
+}
 // ---------- สินเชื่อ (Nami 9 Dec 2026): HQ "ไม่มีสินเชื่อ_<type>_<yyyymm>" files list only who did NOT do the loan (sold but no loan / no sale);
 // a shop or person in no list did it. Shop = staff doing the loan ÷ staff, vs the Lower North and same-Shop-Type averages; staff = loan types done
 // vs the average of the same position. Area rows of every Area give the UPC I and nationwide averages.
@@ -1273,6 +1349,28 @@ function renderPop(staff, ks) {
   $('anPopNote').textContent = `ช่วง MTD ${mLab(kMonth(kE))} วันที่ 1–${el} (เดือนของวันสุดท้ายที่เลือก) · พนักงานตามสาขาที่เลือก ${N} คน · รุ่นและเป้ารายคนเดียวกับ Tracking เครื่องโหล หน้า /ln/: POP 20 = ${POP_F.n} เป้า ${POP_F.t}/คน, Entry = A07S, A08, A6C, Y05, Y11D 4/128, Redmi A7 Pro, Infinix Smart 20 4/128 และ 4/64, Honor Play 20A รวมกัน เป้า ${POP_E.t}/คน · ` +
     `ยอดเพิ่ม = เครื่องที่ยังขาด × ราคาเฉลี่ยจริง (Net Amount ÷ เครื่อง ของ Lower North เดือนนี้: POP ${fmt(F.asp)} · Entry ${fmt(E.asp)} บาท) · ค่าเฉลี่ยจริงต่อคน = เครื่องทั้ง Lower North ÷ พนักงาน ${lnHeads} คน`;
 }
+// Loans of one person for the Quadrant tables (Nami 9 Dec 2026): the month of the period end (or the latest), types done of the month's files
+const LSC = new Map();
+function loanPerson(ks, e) {
+  const L = DATA.loan; if (!L || !L.months || !Object.keys(L.months).length) return null;
+  const MS = Object.keys(L.months).sort(), mE = kMonth(ks[ks.length - 1]), m = MS.includes(mE) ? mE : MS[MS.length - 1], T = (L.types || []).filter(t => L.months[m][t]);
+  const st = T.map(t => { const k = m + '|' + t; if (!LSC.has(k)) LSC.set(k, loanStat(m, t)); const o = LSC.get(k); return [t, o ? ((o.emp[e] || {}).st || 'na') : 'na', o && o.emp[e]]; });
+  return { m, T, st, d: st.filter(x => x[1] === 'yes').length, inHQ: st.some(x => x[1] !== 'na') };
+}
+function loanCell(x) {
+  if (!x || !x.inHQ) return '<span class="mut" title="ไม่อยู่ในไฟล์สินเชื่อ HQ เดือนนี้">–</span>';
+  const L = { yes: '✓ ทำ', no: 'ขายได้แต่ไม่ทำ', none: 'ขายไม่ได้', na: 'ไม่อยู่ในไฟล์' };
+  const tip = `สินเชื่อ ${mLab(x.m)}\n` + x.st.map(([t, s2, o]) => `${t}: ${L[s2]}${s2 === 'no' && o && o.trans ? ` (ขายได้ ${fmt(o.trans)} Transactions)` : ''}`).join('\n');
+  return `<span class="pill ${x.d === 0 ? 'bad' : x.d < x.T.length / 2 ? 'warn' : 'ok'}" title="${esc(tip)}">${x.d}/${x.T.length} ประเภท</span>`;
+}
+function quadExtra(l, ks) {  // loans + Trade-in of a quadrant's people (Nami 9 Dec 2026)
+  if (!l.length) return '';
+  const lp = l.map(q => loanPerson(ks, q.r.s.e)).filter(x => x && x.inHQ), tm = TIN ? tinMonth(ks) : null, tp = tm ? l.map(q => tinPerson(tm, q.r.s)).filter(Boolean) : [];
+  const parts = [];
+  if (lp.length) parts.push(`สินเชื่อ ${mLab(lp[0].m)}: ทำเฉลี่ย ${fmt(lp.reduce((a, x) => a + x.d, 0) / lp.length, 2)}/${lp[0].T.length} ประเภท · ไม่ทำเลย ${lp.filter(x => !x.d).length} คน`);
+  if (tp.length) { const h = tp.reduce((a, p) => a + p.h, 0), t = tp.reduce((a, p) => a + p.t, 0); parts.push(`Trade-in ${mLab(tm)}: ${fmt(t)}/${fmt(h)} (${pct(h ? t / h : null)}) · ต่ำกว่าค่าเฉลี่ย ${tp.filter(p => tinBelow(p).length).length} คน`); }
+  return parts.length ? `<div style="margin-top:6px;font-size:12.5px"><b>สินเชื่อ / Trade-in:</b> ${parts.join(' · ')}</div>` : '';
+}
 function renderQuad(groups, noPrev, ks, BM, u, dd, i, ppl) {
   const full = fullDays(ks), left = full.filter(k => k > ks[ks.length - 1]).length, hz = left || full.length;
   const hzl = left ? `อีก ${left} วันถึงสิ้น${S.mode === 'm' ? 'เดือน' : 'สัปดาห์'}` : `ต่อ${S.mode === 'm' ? 'เดือน' : 'สัปดาห์'} (${hz} วัน)`;
@@ -1328,12 +1426,12 @@ function renderQuad(groups, noPrev, ks, BM, u, dd, i, ppl) {
     const sumTxt = G.sum.length ? G.sum.map(([k, x]) => `<span class="pill bad" title="${esc(`${k}: ${x.n} คน · ประมาณ ${fmt(x.v)} ${u}`)}">${esc(cut(k))} × ${fmt(x.u)}</span>`).join(' ') : '<span class="mut">ไม่ต้องขายเพิ่ม (ถึงค่าเฉลี่ยแล้ว)</span>';
     return `<details class="dr" ${G.l.length ? 'open' : ''}><summary><b><span class="pill ${gcls[G.g]}">${G.g}</span> ${G.l.length} คน</b><span class="mut" style="font-size:12.5px">${G.add ? `Improve +${fmt(G.add)} ${u}` : 'รักษาระดับ'}</span><span style="font-size:12.5px">${esc(act)}</span><span></span></summary>` +
       `<div style="padding:0 12px 10px"><p class="note" style="margin:4px 0 6px"><b>Input ที่ต้องการ:</b> ${esc(inp)}</p>` +
-      (G.rows.length ? `<div class="tw"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>PDT/วัน</th><th>vs ${esc(BM)}</th><th>เทียบตัวเอง</th><th>PDT เป้าหมาย</th><th>ยอดที่เพิ่ม (${u})</th><th class="l">ต้องขายเพิ่ม (รุ่น × Unit ${hzl})</th></tr></thead><tbody>` +
-        G.rows.map(({ q, pl }) => `<tr><td class="l">${esc(q.r.s.name)}${mpTag(q.r.s.e)}</td><td class="l">${esc(SNAME[q.r.s.sh])}</td><td class="l">${esc(ROLE_LAB[q.r.s.role] || q.r.s.role)}</td><td>${fmt(q.r.a, dd)}</td><td class="${q.x >= 1 ? 'ok' : q.x >= .8 ? 'warn' : 'bad'}">${pct(q.x)}</td><td class="${chgCls(q.y)}">${sgn(q.y)}</td>` +
+      (G.rows.length ? `<div class="tw"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>สินเชื่อ</th><th>Trade-in<br><span class="mut" style="font-weight:400">Trade-in/Handset · Rate</span></th><th>PDT/วัน</th><th>vs ${esc(BM)}</th><th>เทียบตัวเอง</th><th>PDT เป้าหมาย</th><th>ยอดที่เพิ่ม (${u})</th><th class="l">ต้องขายเพิ่ม (รุ่น × Unit ${hzl})</th></tr></thead><tbody>` +
+        G.rows.map(({ q, pl }) => `<tr><td class="l">${esc(q.r.s.name)}${mpTag(q.r.s.e)}</td><td class="l">${esc(SNAME[q.r.s.sh])}</td><td class="l">${esc(ROLE_LAB[q.r.s.role] || q.r.s.role)}</td><td>${loanCell(loanPerson(ks, q.r.s.e))}</td><td>${tinCell(TIN ? tinPerson(tinMonth(ks), q.r.s) : null)}</td><td>${fmt(q.r.a, dd)}</td><td class="${q.x >= 1 ? 'ok' : q.x >= .8 ? 'warn' : 'bad'}">${pct(q.x)}</td><td class="${chgCls(q.y)}">${sgn(q.y)}</td>` +
           `<td>${pl ? fmt(q.r.b[BM], dd) : '<span class="ok">ถึงแล้ว</span>'}</td><td>${pl ? '+' + fmt(pl.add) : '–'}</td>` +
           `<td class="l">${pl ? (pl.items.map(it => `<span class="pill bad" title="${esc(`${it.key}: ${fmt(it.units)} unit ≈ ${fmt(it.val)} ${u}`)}">${esc(cut(it.key))} × ${fmt(it.units)}</span>`).join(' ') || '<span class="mut">ขายรุ่นขายดีได้ครบแล้ว</span>') + (pl.short > 0.5 ? ` <span class="mut">ยังขาด ${fmt(pl.short)} ${u}</span>` : '') : '<span class="mut">–</span>'}</td></tr>`).join('') +
         '</tbody></table></div>' : '<p class="note">ไม่มีพนักงานในกลุ่มนี้</p>') +
-      `<div style="margin-top:8px;font-size:12.5px"><b>สรุป ${G.g}:</b> ${G.need ? `${G.need} คนต้อง Improve รวม +${fmt(G.add)} ${u} · รุ่นที่ต้องขายเพิ่มรวม ` : ''}${sumTxt}</div></div></details>`;
+      quadExtra(G.l, ks) + `<div style="margin-top:8px;font-size:12.5px"><b>สรุป ${G.g}:</b> ${G.need ? `${G.need} คนต้อง Improve รวม +${fmt(G.add)} ${u} · รุ่นที่ต้องขายเพิ่มรวม ` : ''}${sumTxt}</div></div></details>`;
   }).join('');
   $('anQuadNote').textContent = `PDT เป้าหมาย = ค่าเฉลี่ย ${BM} ของตำแหน่งเดียวกันใน Type Shop เดียวกัน (เปลี่ยนได้ที่ "เทียบกับ" ด้านบน) · รุ่นที่ต้องขาย = 10 อันดับขายดีของ${LV} (ถอดแบบจาก) ที่คนนั้นขายได้น้อยกว่าค่าเฉลี่ยต่อคน เรียงจากรุ่นขายดีที่สุด ` +
     `แล้วนับ Unit ที่ต้องขายเพิ่มจนถึงเป้า (ราคาเฉลี่ยต่อ Unit จากยอดจริง) · ยอดที่เพิ่ม = (PDT เป้าหมาย − PDT ตอนนี้) × ${hz} วัน · RR = PDT × ${full.length} วัน · ` +
@@ -1621,6 +1719,7 @@ function renderAn(ks, pk) {
   renderQuad(groups, noPrev, ks, BM, u, dd, i, pplR);
   renderPop(staff, ks);
   renderLoan(staff, codes, ks);
+  renderTin(staff, codes, ks);
   renderNoSale(p, ks, mk, staff, ns, u, i);
   renderStockPlan(P, codes);
   renderSuggest(p, ks, G, BM);
