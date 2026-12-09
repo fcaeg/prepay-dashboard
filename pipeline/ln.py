@@ -623,6 +623,21 @@ def build():
     try:
         import dayoff; data['dayoff'] = dayoff.for_page(mon['y0'])
     except Exception as e: print('ln: days off skipped', repr(e)); data['dayoff'] = None
+    # staff status from HQ's monthly manpower report (Nami 9 Dec 2026, mpstatus.py): leave / resigned / not started yet = days off
+    # (the schedule sheet's own code wins on a day it has); people who resigned before this month leave the roster; a tag per person
+    data['mps'] = None
+    try:
+        import mpstatus; ms = mpstatus.for_page(mon['y0'], [pm, month], list(ros))
+        if ms:
+            for e in ms['gone']: ros.pop(e, None)
+            do = data['dayoff'] or {'asof': '', 'types': {}, 'off': {}, 'staff': {}}
+            for k, o in ms['off'].items():
+                day = do['off'].setdefault(k, {})
+                for e, c in o.items(): day.setdefault(e, c)
+            for c, t in ms['types'].items(): do['types'].setdefault(c, t)
+            data['dayoff'] = do
+            data['mps'] = {'asof': ms['asof'], 'file': ms['file'], 'month': ms['month'], 'tag': {e: v for e, v in ms['tag'].items() if e in ros or e in ms['gone']}}
+    except Exception as e: print('ln: manpower status skipped', repr(e))
     # PDT per staff vs Lower North / UPC I / UPC / Retail (Nami 5 Dec 2026, pdt.py)
     try:
         import pdt; data['pdt'] = pdt.build(month, shops)

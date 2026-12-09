@@ -10,7 +10,7 @@ def main():
     fp = os.path.join(HERE, 'out', 'ln_data.json')
     if not os.path.exists(fp): print('ln page: no data'); return
     full = json.load(open(fp, encoding='utf-8'))
-    new_keys = ('y0', 'ds', 'ss', 'tgm', 'itg', 'tl', 'split', 'psrc', 'stk', 'fc', 'war', 'm1', 'mp', 'mp_asof', 'mp_hide', 'xt', 'battle', 'tins', 'pdt', 'ptg', 'dayoff')
+    new_keys = ('y0', 'ds', 'ss', 'tgm', 'itg', 'tl', 'split', 'psrc', 'stk', 'fc', 'war', 'm1', 'mp', 'mp_asof', 'mp_hide', 'xt', 'battle', 'tins', 'pdt', 'ptg', 'dayoff', 'mps')
     common = {k: full[k] for k in ('asof', 'forms_asof', 'forms_fetched', 'names', 'shops') if k in full}
     pages = [('ln_monitor.html', 'ln', {**common, **{k: full[k] for k in new_keys}})]
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
@@ -46,7 +46,7 @@ def main():
 # gzipped and the page checks the password against PW_HASH (sha256 of 'ln-summary:' + password): a screen in front of the page, not protection.
 PW_SALT = 'ln-summary:'
 PW_HASH = 'a8d48722f0fc363589fa46b39ff17c6675589453a0843a9148581df1d964143b'
-SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', 'mp', 'mp_hide', 'mp_asof', 'pdt', 'fc', 'dayoff')
+SUM_KEYS = ('y0', 'asof', 'shops', 'names', 'ds', 'ss', 'tgm', 'itg', 'split', 'mp', 'mp_hide', 'mp_asof', 'pdt', 'fc', 'dayoff', 'mps')
 
 SR_UPC1 = {'Central Northeast', 'Lower North', 'Lower Northeast', 'Upper North', 'Upper Northeast'}
 SR_BUNDLE = ('POSTPAID NEW', 'POSTPAID MIGRATE', 'POSTPAID MNP', 'POSTPAID P2P', 'POST NEW')

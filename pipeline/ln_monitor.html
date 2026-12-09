@@ -807,7 +807,7 @@ function dailyTrendStaff(list) {
   const out = []; let prev = null;
   for (const r of rows) {
     if (r.s !== prev) out.push({ sec: shopName(r.s) }); prev = r.s;
-    out.push({ lab: `<span class="nm" style="max-width:190px" title="${esc(r.name || r.e)} · ${esc(r.e)}">${esc(r.name || r.e)}</span>`, name: r.name || r.e, src: staffSrc(r.e) });
+    out.push({ lab: `<span class="nm" style="max-width:190px" title="${esc(r.name || r.e)} · ${esc(r.e)}">${esc(r.name || r.e)}</span>${mpTag(r.e)}`, name: r.name || r.e, src: staffSrc(r.e) });
   }
   dailyTrend('E', out);
 }
@@ -894,6 +894,10 @@ function saleList() {
 // ---------- staff roster (HR headcount, Nami 3 Dec 2026): DATA.mp[e] = [shop on this page or '', role, 1 = Lower North staff of a page shop]
 // roles in DATA.mp_hide (RM, Assist Sale, Retention Master, FRM, Rescue) are not shown as Staff
 const MP = DATA.mp || {}, MP_HIDE = new Set(DATA.mp_hide || []);
+// staff status from HQ's monthly manpower report (Nami 9 Dec 2026, mpstatus.py): ลาคลอด / ลาป่วย / ลาออก / ใหม่ next to the name
+const MPS = (DATA.mps || {}).tag || {};
+const mpTag = e => { const t = MPS[e]; if (!t) return ''; const c = t[0] === 'ใหม่' ? '#1f7a4d' : t[0] === 'ลาออก' ? '#b42318' : '#9a6700';
+  return ` <span title="${esc(t[1] + ((DATA.mps || {}).asof ? ` (Manpower HQ ส่ง ${DATA.mps.asof})` : ''))}" style="font-size:11px;font-weight:600;color:${c};border:1px solid ${c};border-radius:9px;padding:0 6px;white-space:nowrap">${esc(t[0])}</span>`; };
 const mpHidden = e => !!(MP[e] && MP_HIDE.has(MP[e][1]));
 const MP_HIDE_LAB = 'RM, Assist Sale, Retention Master, FRM, Rescue';
 // ---------- days off (Nami 6 Dec 2026): DATA.dayoff from Nami's schedule Google Sheet (one tab per shop, branches edit their own tab;
@@ -1017,7 +1021,7 @@ function staffTable() {
   for (const r of rows) {
     if (!S.sfSort && r.s !== prevShop) h += `<tr class="sec"><td colspan="${cols.length}">${esc(shopName(r.s))}</td></tr>`; prevShop = r.s;
     const ix = avg ? r.rev / avg : null;
-    h += `<tr><td><span class="nm" style="max-width:200px">${esc(r.name || r.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(r.e)}</span></td><td class="l">${esc(shopName(r.s))}</td><td class="l" style="color:var(--muted)">${esc(r.role || '—')}</td>` +
+    h += `<tr><td><span class="nm" style="max-width:200px">${esc(r.name || r.e)}</span>${mpTag(r.e)} <span style="color:var(--muted);font-size:11.5px">${esc(r.e)}</span></td><td class="l">${esc(shopName(r.s))}</td><td class="l" style="color:var(--muted)">${esc(r.role || '—')}</td>` +
       PK.map(p => `<td class="sep">${vP(r[p].a, p)}</td><td>${r[p].t == null ? '—' : vP(r[p].t, p)}</td><td>${pill(r[p].ach)}</td>`).join('') +
       `<td class="sep">${big(r.rev)}</td><td class="${ix >= 1 ? 'up' : 'down'}">${ix == null ? '—' : pct(ix)}</td></tr>`;
   }
@@ -1058,7 +1062,7 @@ function closingStaff() {
   const top = a => { const r = Object.entries(a.rs).sort((x, y) => y[1] - x[1]).slice(0, 2); return r.length ? r.map(([k, n]) => `${esc(k)} (${n})`).join(', ') : '—'; };
   let h = `<thead><tr class="grp"><th colspan="2"></th>${FCK.map(p => `<th colspan="4" class="sep" style="border-bottom-color:${PR[p].color}">${PR[p].name}</th>`).join('')}<th colspan="2" class="sep">รวม</th></tr><tr><th class="l">พนักงาน</th><th class="l">สาขา</th>` +
     FCK.map(() => '<th class="sep">เสนอขาย</th><th>ปิดได้</th><th>ปิดไม่ได้</th><th>%ปิด</th>').join('') + '<th class="sep">%ปิด</th><th class="l">สาเหตุหลักที่ปิดไม่ได้</th></tr></thead><tbody>';
-  for (const o of list) h += `<tr><td><span class="nm" style="max-width:180px">${esc(DATA.names[o.e] || o.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(o.e)}</span></td><td class="l">${esc(shopName(o.s))}</td>${cell(o.P)}${cell(o.T)}<td class="sep ${fcCls(o.all.cv)}">${pct(o.all.cv)}</td><td class="l" style="color:var(--muted);white-space:normal;min-width:180px">${top(o.all)}</td></tr>`;
+  for (const o of list) h += `<tr><td><span class="nm" style="max-width:180px">${esc(DATA.names[o.e] || o.e)}</span>${mpTag(o.e)} <span style="color:var(--muted);font-size:11.5px">${esc(o.e)}</span></td><td class="l">${esc(shopName(o.s))}</td>${cell(o.P)}${cell(o.T)}<td class="sep ${fcCls(o.all.cv)}">${pct(o.all.cv)}</td><td class="l" style="color:var(--muted);white-space:normal;min-width:180px">${top(o.all)}</td></tr>`;
   if (list.length) { const P = fcAgg(rows.filter(r => r[0] === 'P')), T = fcAgg(rows.filter(r => r[0] === 'T')), A = fcAgg(rows); h += `<tr class="tot"><td>รวม Lower North</td><td></td>${cell(P)}${cell(T)}<td class="sep">${pct(A.cv)}</td><td></td></tr>`; }
   else h += `<tr><td colspan="12"><div class="empty">ไม่มีรายการเสนอขายในช่วงนี้</div></td></tr>`;
   $('fs').innerHTML = h + '</tbody>';
@@ -1718,7 +1722,7 @@ function xtTab() {
     .filter(([e, o]) => !q || (e + ' ' + (DATA.names[e] || '') + ' ' + shopName(o.s)).toLowerCase().includes(q))
     .sort((a, b) => shops.findIndex(s => s.c === a[1].s) - shops.findIndex(s => s.c === b[1].s) || (DATA.names[a[0]] || a[0]).localeCompare(DATA.names[b[0]] || b[0], 'th'));
   let e = head(['พนักงาน', 'สาขา']);
-  for (const [id, o] of emps) e += `<tr><td class="l"><span class="nm" style="max-width:180px">${esc(DATA.names[id] || id)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(id)}</span>${MP[id] ? ` <span style="color:var(--muted);font-size:11.5px">· ${esc(MP[id][1])}</span>` : ''}</td><td class="l">${esc(shopName(o.s))}</td>${cells(o, null, null)}</tr>`;
+  for (const [id, o] of emps) e += `<tr><td class="l"><span class="nm" style="max-width:180px">${esc(DATA.names[id] || id)}</span>${mpTag(id)} <span style="color:var(--muted);font-size:11.5px">${esc(id)}</span>${MP[id] ? ` <span style="color:var(--muted);font-size:11.5px">· ${esc(MP[id][1])}</span>` : ''}</td><td class="l">${esc(shopName(o.s))}</td>${cells(o, null, null)}</tr>`;
   const et = {}; for (const p of ['AS', 'EXT', 'TMC', 'CHURN', 'DSELL']) { const x = xtSum(emps.map(r => r[1]), p); if (x) et[p] = x; }
   e += emps.length ? `<tr class="tot"><td class="l" colspan="2">รวม ${emps.length} คน</td>${cells(et, null, null)}</tr>` : `<tr><td colspan="18" class="l" style="color:var(--muted)">ไม่พบพนักงาน</td></tr>`;
   $('xtEmp').innerHTML = e;
@@ -1814,7 +1818,7 @@ function tsTab() {
     h += `<tr class="sub"><td class="l" colspan="2">${esc(short(s.name))} <span style="font-weight:400">· ${g.length} คน · ${hit}</span></td>${cellsF(gf, g.length * TS_FOCUS.t, noF)}${cellsE(ge, g.length * TS_ET, gm.filter(v => v > 0).length)}${mcells(gm, s.c)}</tr>`;
     for (const x of g.filter(pass).sort((a, b) => selQ(b) - selQ(a) || (DATA.names[a.e] || a.e).localeCompare(DATA.names[b.e] || b.e, 'th'))) {
       shown++;
-      h += `<tr><td class="l"><span class="nm" style="max-width:190px">${esc(DATA.names[x.e] || x.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(x.e)}</span></td><td class="l" style="color:var(--muted)">${esc((MP[x.e] && MP[x.e][1]) || (MP[x.e] ? '' : 'ไม่อยู่ในรายชื่อ HR'))}</td>` +
+      h += `<tr><td class="l"><span class="nm" style="max-width:190px">${esc(DATA.names[x.e] || x.e)}</span>${mpTag(x.e)} <span style="color:var(--muted);font-size:11.5px">${esc(x.e)}</span></td><td class="l" style="color:var(--muted)">${esc((MP[x.e] && MP[x.e][1]) || (MP[x.e] ? '' : 'ไม่อยู่ในรายชื่อ HR'))}</td>` +
         `${cellsF(`<b>${fmt(x.f)}</b>`, TS_FOCUS.t)}${cellsE(`<b>${fmt(x.en)}</b>`, TS_ET, x.cov)}${mcells(x.m, '')}</tr>`;
     }
   }
@@ -1908,7 +1912,7 @@ function tsStaffDay() {
     if (!z.length) continue;
     h += `<tr class="sec"><td colspan="${3 + G.reduce((t, g) => t + (g.t ? 3 : 2), 0)}">${esc(short(s.name))} · ${z.length} คน</td></tr>`;
     for (const x of z) { n++;
-      h += `<tr><td class="l"><span class="nm" style="max-width:200px">${esc(DATA.names[x.e] || x.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(x.e)}</span></td><td class="l" style="color:var(--muted)">${esc((MP[x.e] && MP[x.e][1]) || '')}</td><td class="l">${tag(x)}</td>` +
+      h += `<tr><td class="l"><span class="nm" style="max-width:200px">${esc(DATA.names[x.e] || x.e)}</span>${mpTag(x.e)} <span style="color:var(--muted);font-size:11.5px">${esc(x.e)}</span></td><td class="l" style="color:var(--muted)">${esc((MP[x.e] && MP[x.e][1]) || '')}</td><td class="l">${tag(x)}</td>` +
         G.map(g => `<td class="sep ${g.d(x) ? '' : 'down'}"><b>${fmt(g.d(x))}</b></td><td>${fmt(g.m(x))}</td>${g.t ? `<td class="${g.m(x) >= g.t ? 'up' : ''}">${g.t}</td>` : ''}`).join('') + '</tr>'; }
   }
   $('tsDS').innerHTML = n ? h + '</tbody>' : '<tbody><tr><td><div class="empty">ไม่มีพนักงานตามตัวกรอง</div></td></tr></tbody>';
@@ -2156,7 +2160,7 @@ function mpNoSale() {
   h += `<div style="font-weight:700;margin:14px 0 6px;color:${N.nStaff ? 'var(--bad)' : 'var(--ok)'}">${N.nStaff ? '✕' : '✓'} พนักงานที่ยังไม่ขาย ${N.nStaff} จาก ${N.allStaff} คน${N.nOff ? `<span style="font-weight:400;color:var(--muted)"> · หยุด / ลา ${N.nOff} คน (ไม่นับ)</span>` : ''}</div>`;
   const rows = [...N.by.entries()].filter(([, o]) => o.none.length || o.off.length);
   h += rows.length ? `<div class="tblwrap"><table><thead><tr><th class="l">สาขา</th><th>No Sale / คน</th><th class="l">พนักงานที่ยังไม่ขาย</th><th class="l">หยุด / ลา (ไม่นับ)</th></tr></thead><tbody>` +
-    rows.map(([c, o]) => `<tr><td class="l"><span class="nm" title="${esc(shopName(c))}">${esc(short(shopName(c)))}</span></td><td>${o.none.length} / ${o.all}</td><td class="l" style="white-space:normal">${o.none.map(r => `${esc(r.name)}${r.role ? ` <span style="color:var(--muted);font-size:11.5px">${esc(r.role)}</span>` : ''}`).join(' · ') || '<span class="up">✓ ครบ</span>'}</td><td class="l" style="white-space:normal;color:var(--muted)">${o.off.map(r => `${esc(r.name)} (${esc(offLab(r.code))})`).join(' · ')}</td></tr>`).join('') + '</tbody></table></div>'
+    rows.map(([c, o]) => `<tr><td class="l"><span class="nm" title="${esc(shopName(c))}">${esc(short(shopName(c)))}</span></td><td>${o.none.length} / ${o.all}</td><td class="l" style="white-space:normal">${o.none.map(r => `${esc(r.name)}${mpTag(r.e)}${r.role ? ` <span style="color:var(--muted);font-size:11.5px">${esc(r.role)}</span>` : ''}`).join(' · ') || '<span class="up">✓ ครบ</span>'}</td><td class="l" style="white-space:normal;color:var(--muted)">${o.off.map(r => `${esc(r.name)} (${esc(offLab(r.code))})`).join(' · ')}</td></tr>`).join('') + '</tbody></table></div>'
     : '<div class="sub">ทุกคนมียอดขายแล้ว</div>';
   $('mpNs').innerHTML = h;
   $('mpNsSub').textContent = `${PR[p].name}${mpSel() ? ' · ' + subLab(mpSel()) : ''} · ${PERNAME[S.per]} · ${perLab()} · No Sale = ยอดขาย (จำนวน) เป็น 0 ในช่วงที่เลือก · พนักงาน = ตามรายชื่อหน้าพนักงาน (ไม่แสดง ${MP_HIDE_LAB}) · ${offNote()}${S.per === 'today' ? '' : ' (คนที่หยุดทุกวันในช่วงนั้น)'}${p === 'P' || p === 'T' ? ' · ยอดรายคนจากฟอร์ม' : ' · ยอดรอไฟล์ TSM ของวันนั้น'}`;
@@ -2317,7 +2321,7 @@ function mpStaff() {
   for (const r of rows) {
     if (!S.mpSort && r.s !== prev) h += `<tr class="sec"><td colspan="${cols.length}">${esc(shopName(r.s))}</td></tr>`; prev = r.s;
     const ix = avg ? r.st.a / avg : null;
-    h += `<tr><td><span class="nm" style="max-width:200px">${esc(r.name || r.e)}</span> <span style="color:var(--muted);font-size:11.5px">${esc(r.e)}</span></td><td class="l">${esc(shopName(r.s))}</td><td class="l" style="color:var(--muted)">${esc(r.role || '—')}</td>
+    h += `<tr><td><span class="nm" style="max-width:200px">${esc(r.name || r.e)}</span>${mpTag(r.e)} <span style="color:var(--muted);font-size:11.5px">${esc(r.e)}</span></td><td class="l">${esc(shopName(r.s))}</td><td class="l" style="color:var(--muted)">${esc(r.role || '—')}</td>
       <td class="sep">${r.st.t == null ? '—' : vP(r.st.t, p)}</td><td>${vP(r.st.a, p)}</td><td>${pill(r.st.ach)}</td><td>${gapTxt(r.st, p)}</td>
       <td class="sep">${r.rr.M == null ? '—' : vP(r.rr.M, p)}</td><td>${r.rr.rr == null ? '—' : vP(r.rr.rr, p)}</td><td>${pill(r.rr.r)}</td><td class="sep ${ix >= 1 ? 'up' : 'down'}">${ix == null ? '—' : pct(ix)}</td></tr>`;
     tot.a += r.st.a; if (r.st.t != null) { tot.t += r.st.t; tot.aT += r.st.aT; tot.hasT = true; } if (r.rr.rr != null) tot.rr += r.rr.rr; if (r.rr.M != null) { tot.M += r.rr.M; tot.hasM = true; }
