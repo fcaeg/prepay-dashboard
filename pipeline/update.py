@@ -402,8 +402,10 @@ def build():
     if lastm < f.date.max()[:7]: print(f'  WARNING: no target file for {f.date.max()[:7]} yet (latest target month {lastm}); attach Target_of_<Mon>_26 to update % target')
 
 MP_SALES_ROLES = {'RR_Sales_OS', 'RR_Multi', 'Ret_chpn_1', 'Ret_chpn_1_OS', 'ITF', 'ITF_Apple', 'ITF_OS', 'ITF_Apple_OS', 'RR_Sales'}  # ASST_Sales excluded: assistants rarely sell SIM
-def merge_manpower(fp):
+def merge_manpower(fp, name=None):
     """Manpower roster (current staff) -> state/manpower.csv (only the columns the dashboard needs; no personal details)"""
+    import mpstatus  # HQ's monthly REPORT_MANPOWER_WW (Nami 9 Dec 2026): leave / resign / new-staff status only, the roster stays
+    if mpstatus.is_report(fp): mpstatus.merge(fp, name); return
     # the roster is the first sheet of Manpower_Update_*.xlsx, or sheet 'Name list_Retail' of HR's headcount workbook (Headcount vs Existing_data, Nami 3 Dec 2026)
     xl = pd.ExcelFile(fp); norm = lambda c: re.sub(r'\s+', ' ', str(c)).strip()
     def is_roster(sh): cs = [norm(c) for c in xl.parse(sh, nrows=0).columns]; return 'Employee ID' in cs and any(c.startswith('Role Report') for c in cs)
@@ -418,7 +420,7 @@ def merge_manpower(fp):
     out = out[out.emp.notna() & (out.emp != '')].drop_duplicates('emp')
     out['sales_role'] = out.role.isin(MP_SALES_ROLES).map({True: 1, False: 0})
     save(out, 'manpower.csv')
-    m = re.search(r'(\d{1,2})[ _-]?([A-Za-z]{3})[a-z]*[ _-]?(\d{4}|\d{2})(?!\d)', os.path.basename(fp)); meta = json.load(open(os.path.join(ST, 'meta.json')))
+    m = re.search(r'(\d{1,2})[ _-]?([A-Za-z]{3})[a-z]*[ _-]?(\d{4}|\d{2})(?!\d)', os.path.basename(name or fp)); meta = json.load(open(os.path.join(ST, 'meta.json')))
     MON = {k: i + 1 for i, k in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])}
     m = m if m and m.group(2).title() in MON else None; y = m and (int(m.group(3)) + 2000 if len(m.group(3)) == 2 else int(m.group(3)))
     meta['manpower_asof'] = f"{y}-{MON[m.group(2).title()]:02d}-{int(m.group(1)):02d}" if m else ''
@@ -447,7 +449,7 @@ if __name__ == '__main__':
     if a.watch: add_watch(a.watch, a.watch_label)
     if a.snexpiry: load_snexpiry(a.snexpiry)
     if a.mom2750: import mom2750; mom2750.load(a.mom2750)
-    if a.manpower: merge_manpower(a.manpower)
+    if a.manpower: mp_fp, _, mp_name = a.manpower.partition('::'); merge_manpower(mp_fp, mp_name or None)
     if a.indtarget: merge_indtarget(a.indtarget)
     if a.indtarget: _vivo(perf.merge_indtarget, a.indtarget)
     if a.postpay: _vivo(perf.merge_postpay, a.postpay)

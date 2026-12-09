@@ -10,6 +10,7 @@ Files are recognised by name (zip, csv or xlsx; zips are unpacked):
   *Individual Target of <Mon> <yy>*    -> individual targets
   *Target of <Mon> <yy>*               -> shop targets
   Manpower* / *Headcount*              -> staff roster (Headcount workbook: sheet 'Name list_Retail')
+  *Manpower* with sheet REPORT_MANPOWER_WW -> staff status for the Lower North pages: leave / resigned / new (mpstatus.py)
   *Serial*Expire* / SN sim* / แจ้งเตือนซิม*  -> expiring-SIM watch lists (SN expiry snapshot from HQ)
   Master Prepaid*                      -> matcode master
   Summary_877X* / *877X*.xlsx          -> Lower North Sale Monitoring: 8779 target split per product (ln.merge_split)
@@ -113,7 +114,7 @@ def kind(name):
     if re.search(r'retail[ _]ww', n) and re.search(r'apple ?sheep|extended service|mobile care|churn cap', n): return 'xtarget'
     if re.search(r'individual[ _]target[ _]of', n): return 'indtarget'
     if re.search(r'target[ _]of[ _][a-z]{3}', n): return 'target'
-    if n.startswith('manpower') or 'headcount' in n: return 'manpower'
+    if 'manpower' in n or 'headcount' in n: return 'manpower'  # Manpower_Update / Headcount workbook / HQ 'Final Manpower_<mmyyyy>' status report
     if re.search(r'serial.*expir|expir.*serial|^sn[ _]?sim|แจ้งเตือนซิม|ซิม.*หมดอายุ|exp[ _]prepaid[ _]sim', n): return 'snexpiry'
     if re.match(r'^prepaid[ _]sales[ _]by[ _]store', n): return 'mom2750'
     if n.startswith('master prepaid') or n.startswith('master_prepaid'): return 'master'
@@ -194,7 +195,7 @@ def main():
                 elif kx == 'mongkol': args += ['--mongkol', x]
                 elif kx == 'loan': args += ['--loan', x + '::' + os.path.basename(x)]
             continue
-        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'lnsched': ['--ln-schedule', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp], 'loan': ['--loan', fp + '::' + f['name']]}[k]
+        args += {'sales': ['--sales', fp], 'stock': ['--stock', fp], 'indtarget': ['--indtarget', fp], 'target': ['--target', fp], 'manpower': ['--manpower', fp + '::' + f['name']], 'snexpiry': ['--snexpiry', fp], 'master': ['--master', fp], 'vivotarget': ['--vivo-target', fp], 'vivohist': ['--vivo-hist', fp], 'pc': ['--pc', fp], 'vivorrp': ['--vivo-rrp', fp], 'giatarget': ['--gia-target', fp], 'postpay': ['--postpay', fp], 'tolraw': ['--tol-raw', fp], 'tvsraw': ['--tvs-raw', fp], 'allprod': ['--allprod', fp], 'pl': ['--pl', fp], 'retention': ['--retention', fp], 'service': ['--service', fp], 'longevity': ['--longevity', fp], 'mixtarget': ['--mix-target', fp], 'mongkol': ['--mongkol', fp], 'mom2750': ['--mom2750', fp], 'lnsplit': ['--ln-split', fp], 'lnwar': ['--ln-warroom', fp], 'lnsched': ['--ln-schedule', fp], 'xtarget': ['--xtarget', fp], 'srdev': ['--sr-device', fp], 'srpre': ['--sr-prepaid', fp], 'loan': ['--loan', fp + '::' + f['name']]}[k]
     # update.py takes several --sales / --target values as one list each
     merged, lists = [], {'--loan': [], '--ln-schedule': [], '--sales': [], '--target': [], '--vivo-target': [], '--vivo-hist': [], '--retention': [], '--service': [], '--longevity': [], '--mix-target': [], '--mongkol': [], '--xtarget': []}
     for i in range(0, len(args), 2):

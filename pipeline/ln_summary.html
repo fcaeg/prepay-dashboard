@@ -426,6 +426,10 @@ const HIDE = new Set(DATA.mp_hide || []);
 // Nami 8 Dec 2026: RR Sales and RR Multi are one position group, named RR Multi (outsource _OS = the same position)
 const RMERGE = { RR_Multi: ['RR_Multi', 'RR_Sales'] };
 const roleG = r => { r = String(r || '').replace(/_OS$/, ''); return r === 'RR_Sales' ? 'RR_Multi' : r; };
+// staff status from HQ's monthly manpower report (Nami 9 Dec 2026, mpstatus.py): ลาคลอด / ลาป่วย / ลาออก / ใหม่ next to the name
+const MPS = (DATA.mps || {}).tag || {};
+const mpTag = e => { const t = MPS[e]; if (!t) return ''; const c = t[0] === 'ใหม่' ? '#1f7a4d' : t[0] === 'ลาออก' ? '#b42318' : '#9a6700';
+  return ` <span title="${esc(t[1] + ((DATA.mps || {}).asof ? ` (Manpower HQ ส่ง ${DATA.mps.asof})` : ''))}" style="font-size:11px;font-weight:600;color:${c};border:1px solid ${c};border-radius:9px;padding:0 6px;white-space:nowrap">${esc(t[0])}</span>`; };
 const ALLSTAFF = Object.entries(DATA.mp || {}).filter(([e, [sh, role, ln]]) => ln === 1 && sh && !HIDE.has(role)).map(([e, [sh, role]]) => ({ e, sh, role: roleG(role), name: (DATA.names || {})[e] || e }));
 let STAFF = ALLSTAFF;
 const TYOF = Object.fromEntries(ALLSHOPS.map(x => [x.c, x.type]));
@@ -770,7 +774,7 @@ function renderProd(p, ks, pk) {
   }).filter(r => !S.stNs || r.q <= 0)
     .sort((x, y) => SHOPS.findIndex(s => s.c === x.s.sh) - SHOPS.findIndex(s => s.c === y.s.sh) || y.pd - x.pd);
   h = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>ยอด</th><th>เป้า</th><th>% Ach</th><th>PDT/วัน</th><th>vs Area</th><th>vs UPC I</th><th>vs Retail</th><th>ช่วงก่อน</th><th>${S.mode === 'm' ? '% MoM' : '% WoW'}</th><th class="l">สถานะ</th></tr></thead><tbody>`;
-  h += rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.st.a)}</td><td>${fmt(r.st.t)}</td>` +
+  h += rows.map(r => `<tr><td class="l">${esc(r.s.name)}${mpTag(r.s.e)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.st.a)}</td><td>${fmt(r.st.t)}</td>` +
     `<td>${r.st.ach != null ? `<span class="pill ${achCls(r.st.ach)}">${pct(r.st.ach)}</span>` : '–'}</td><td>${fmt(r.pd, dd)}</td>` +
     ['Area', 'UPC I', 'Retail'].map(l => cmpCell(r.pd, r.bg, l, pGrp(r.s), u, dd)).join('') +
     `<td>${prevOk ? fmt(r.pv.a) : '–'}</td><td class="${chgCls(r.c)}">${sgn(r.c)}</td>` +
@@ -806,7 +810,7 @@ function subMongkol(ks, pk) {
   const t = `<thead><tr><th class="l">สาขา</th><th>คน</th><th>เบอร์มงคล</th><th>Postpay ทั้งหมด</th><th>% ของ Postpay</th><th>ช่วงก่อน</th><th>${S.mode === 'm' ? '% MoM' : '% WoW'}</th><th>PDT/คน/วัน</th><th>vs Area</th><th>vs UPC I</th><th>vs Retail</th><th>No Sale (คน)</th></tr></thead><tbody>${groupRows(row)}</tbody>`;
   const top = STAFF.map(s => ({ s, a: staffStats('M', s.e, ks).a, po: staffStats('P', s.e, ks).a })).filter(r => r.a > 0).sort((x, y) => y.a - x.a).slice(0, 10);
   const tt = `<thead><tr><th class="l">พนักงานที่ขายเบอร์มงคลได้มากสุด</th><th class="l">สาขา</th><th>เบอร์มงคล</th><th>% ของ Postpay ตัวเอง</th><th>PDT/วัน</th></tr></thead><tbody>` +
-    top.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.a)}</td><td>${pct(share(r.a, r.po))}</td><td>${fmt(r.a / ks.length, dd)}</td></tr>`).join('') + '</tbody>';
+    top.map(r => `<tr><td class="l">${esc(r.s.name)}${mpTag(r.s.e)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.a)}</td><td>${pct(share(r.a, r.po))}</td><td>${fmt(r.a / ks.length, dd)}</td></tr>`).join('') + '</tbody>';
   return head + `<div class="tw"><table>${t}</table></div><p class="note">หน่วย ${u} · PDT เบอร์มงคลต่อคนต่อวัน: Area ${fmt(b.Area, dd)} · UPC I ${fmt(bm['UPC I'], dd)} · Retail ${fmt(bm.Retail, dd)} (UPC I / Retail = Type Shop เดียวกัน, MTD ${b.month ? mLab(b.month) : ''} ถึงวันที่ ${b.day || '–'})</p>` +
     (top.length ? `<div class="tw" style="margin-top:12px"><table>${tt}</table></div>` : '') + '</div>';
 }
@@ -850,7 +854,7 @@ function subBundle(ks, pk) {
   const rows = STAFF.filter(s => !S.stShop || s.sh === S.stShop).map(s => ({ s, dv: staffStats('D', s.e, ks, 0).a, bu: staffStats('B', s.e, ks, 0).a }))
     .sort((x, y) => SHOPS.findIndex(s => s.c === x.s.sh) - SHOPS.findIndex(s => s.c === y.s.sh) || (share(y.bu, y.dv) ?? -1) - (share(x.bu, x.dv) ?? -1));
   h += `<div class="tw" style="margin-top:12px"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th>Device</th><th>Device Bundle</th><th>% Contribute</th><th class="l">สถานะ</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.dv)}</td><td>${fmt(r.bu)}</td><td>${pct(share(r.bu, r.dv))}</td><td class="l">${r.dv > 0 && r.bu <= 0 ? '<span class="pill warn">ขายเครื่องแต่ไม่มี Bundle</span>' : r.dv <= 0 && r.bu <= 0 ? '<span class="pill bad">No Sale</span>' : ''}</td></tr>`).join('') +
+    rows.map(r => `<tr><td class="l">${esc(r.s.name)}${mpTag(r.s.e)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td>${fmt(r.dv)}</td><td>${fmt(r.bu)}</td><td>${pct(share(r.bu, r.dv))}</td><td class="l">${r.dv > 0 && r.bu <= 0 ? '<span class="pill warn">ขายเครื่องแต่ไม่มี Bundle</span>' : r.dv <= 0 && r.bu <= 0 ? '<span class="pill bad">No Sale</span>' : ''}</td></tr>`).join('') +
     `</tbody></table></div><p class="note">${SR_STAFF ? 'รายพนักงาน: Bundle จาก Self Refresh (SALE_ID) · Device จาก TSM' : 'รายพนักงานใช้ฟอร์มบันทึกการขาย + TSM (Self Refresh ยังไม่มีรหัสพนักงาน)'} ในช่วงที่เลือก · ตัวกรองสาขาใช้ร่วมกับตาราง PDT รายพนักงานด้านบน</p>`;
   return h + '</div>';
 }
@@ -1189,7 +1193,7 @@ function renderLoan(staff, codes, ks) {
   const rowsP = staff.filter(x => !/^dummy/i.test(x.name)).map(x => ({ x, d: done(st, x.e), dp: pm ? done(sp, x.e) : null, pa: posAvg[x.role] })).sort((a, b) => b.d - a.d || (b.dp ?? 0) - (a.dp ?? 0) || a.x.name.localeCompare(b.x.name));
   $('anLoanStaff').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th>${T.map(t => `<th>${esc(t)}</th>`).join('')}<th>ทำได้ (ประเภท)</th><th>เฉลี่ยตำแหน่งเดียวกัน</th><th>vs เฉลี่ย</th><th>เดือนก่อน</th></tr></thead><tbody>` +
     rowsP.map(r => { const avg = r.pa && r.pa.n ? r.pa.d / r.pa.n : null;
-      return `<tr><td class="l">${esc(r.x.name)}</td><td class="l">${esc(SNAME[r.x.sh])}</td><td class="l">${esc(RLn(r.x.role))}</td>` +
+      return `<tr><td class="l">${esc(r.x.name)}${mpTag(r.x.e)}</td><td class="l">${esc(SNAME[r.x.sh])}</td><td class="l">${esc(RLn(r.x.role))}</td>` +
         T.map(t => { const o = st[t].emp[r.x.e], s2 = o ? o.st : 'na', [pc, pl] = SL[s2], pa = r.pa && r.pa.n ? r.pa.t[t] / r.pa.n : null, prev = sOf(sp[t], r.x.e);
           return `<td title="${esc(`${t}: ${pl}${o && o.trans ? ` (ขายได้ ${fmt(o.trans)} Transactions, ใช้สินเชื่อ 0)` : ''}\n${RLn(r.x.role)} ใน Lower North ทำ ${pct(pa)}${prev ? `\nเดือนก่อน: ${SL[prev][1]}` : ''}`)}"><span class="pill ${pc}">${s2 === 'yes' ? '✓ ทำ' : s2 === 'no' ? `ไม่ทำ${o.trans ? ' · ' + fmt(o.trans) : ''}` : s2 === 'none' ? 'ขายไม่ได้' : '–'}</span></td>`; }).join('') +
         `<td><b>${r.d}/${T.length}</b></td><td>${fmt(avg, 2)}</td><td class="${cls(r.d, avg)}">${avg ? pct(r.d / avg) : '–'}</td><td>${r.dp == null ? '–' : `${r.dp}/${T.length}`}</td></tr>`; }).join('') + '</tbody>';
@@ -1231,7 +1235,7 @@ function renderPop(staff, ks) {
   const medal = j => j < 3 ? ['🥇', '🥈', '🥉'][j] : j + 1;
   const board = g => { const c = G[g].t, rows = L.slice().sort((a, b) => b[g][0] - a[g][0] || b[g][1] - a[g][1] || a.s.name.localeCompare(b.s.name));
     return `<thead><tr><th>#</th><th class="l">พนักงาน</th><th class="l">สาขา</th><th>ขาย</th><th>เป้า</th><th>%ACH</th><th>Net Amount</th><th>ขาดอีก</th><th>ยอดเพิ่มถ้าถึงเป้า</th></tr></thead><tbody>` +
-      rows.map((x, j) => { const q = x[g][0], gap = Math.max(0, c - q); return `<tr><td>${x[g][0] ? medal(j) : ''}</td><td class="l">${esc(x.s.name)}</td><td class="l">${esc(SNAME[x.s.sh])}</td><td>${fmt(q)}</td><td>${c}</td><td><span class="pill ${achCls(q / c)}">${q ? pct(q / c) : 'No Sale'}</span></td><td>${fmt(x[g][1])}</td><td>${gap ? fmt(gap) : '<span class="ok">ถึงแล้ว</span>'}</td><td>${gap ? '+' + fmt(gap * asp(g)) : '–'}</td></tr>`; }).join('') + '</tbody>'; };
+      rows.map((x, j) => { const q = x[g][0], gap = Math.max(0, c - q); return `<tr><td>${x[g][0] ? medal(j) : ''}</td><td class="l">${esc(x.s.name)}${mpTag(x.s.e)}</td><td class="l">${esc(SNAME[x.s.sh])}</td><td>${fmt(q)}</td><td>${c}</td><td><span class="pill ${achCls(q / c)}">${q ? pct(q / c) : 'No Sale'}</span></td><td>${fmt(x[g][1])}</td><td>${gap ? fmt(gap) : '<span class="ok">ถึงแล้ว</span>'}</td><td>${gap ? '+' + fmt(gap * asp(g)) : '–'}</td></tr>`; }).join('') + '</tbody>'; };
   $('anPopF').innerHTML = board('f'); $('anPopE').innerHTML = board('e');
   $('anPopTitle').textContent = `5 · กระดานไล่เครื่องโหล · ${mLab(kMonth(kE))} (1–${el})`;
   $('anPopNote').textContent = `ช่วง MTD ${mLab(kMonth(kE))} วันที่ 1–${el} (เดือนของวันสุดท้ายที่เลือก) · พนักงานตามสาขาที่เลือก ${N} คน · รุ่นและเป้ารายคนเดียวกับ Tracking เครื่องโหล หน้า /ln/: POP 20 = ${POP_F.n} เป้า ${POP_F.t}/คน, Entry = A07S, A08, A6C, Y05, Y11D 4/128, Redmi A7 Pro, Infinix Smart 20 4/128 และ 4/64, Honor Play 20A รวมกัน เป้า ${POP_E.t}/คน · ` +
@@ -1293,7 +1297,7 @@ function renderQuad(groups, noPrev, ks, BM, u, dd, i, ppl) {
     return `<details class="dr" ${G.l.length ? 'open' : ''}><summary><b><span class="pill ${gcls[G.g]}">${G.g}</span> ${G.l.length} คน</b><span class="mut" style="font-size:12.5px">${G.add ? `Improve +${fmt(G.add)} ${u}` : 'รักษาระดับ'}</span><span style="font-size:12.5px">${esc(act)}</span><span></span></summary>` +
       `<div style="padding:0 12px 10px"><p class="note" style="margin:4px 0 6px"><b>Input ที่ต้องการ:</b> ${esc(inp)}</p>` +
       (G.rows.length ? `<div class="tw"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>PDT/วัน</th><th>vs ${esc(BM)}</th><th>เทียบตัวเอง</th><th>PDT เป้าหมาย</th><th>ยอดที่เพิ่ม (${u})</th><th class="l">ต้องขายเพิ่ม (รุ่น × Unit ${hzl})</th></tr></thead><tbody>` +
-        G.rows.map(({ q, pl }) => `<tr><td class="l">${esc(q.r.s.name)}</td><td class="l">${esc(SNAME[q.r.s.sh])}</td><td class="l">${esc(ROLE_LAB[q.r.s.role] || q.r.s.role)}</td><td>${fmt(q.r.a, dd)}</td><td class="${q.x >= 1 ? 'ok' : q.x >= .8 ? 'warn' : 'bad'}">${pct(q.x)}</td><td class="${chgCls(q.y)}">${sgn(q.y)}</td>` +
+        G.rows.map(({ q, pl }) => `<tr><td class="l">${esc(q.r.s.name)}${mpTag(q.r.s.e)}</td><td class="l">${esc(SNAME[q.r.s.sh])}</td><td class="l">${esc(ROLE_LAB[q.r.s.role] || q.r.s.role)}</td><td>${fmt(q.r.a, dd)}</td><td class="${q.x >= 1 ? 'ok' : q.x >= .8 ? 'warn' : 'bad'}">${pct(q.x)}</td><td class="${chgCls(q.y)}">${sgn(q.y)}</td>` +
           `<td>${pl ? fmt(q.r.b[BM], dd) : '<span class="ok">ถึงแล้ว</span>'}</td><td>${pl ? '+' + fmt(pl.add) : '–'}</td>` +
           `<td class="l">${pl ? (pl.items.map(it => `<span class="pill bad" title="${esc(`${it.key}: ${fmt(it.units)} unit ≈ ${fmt(it.val)} ${u}`)}">${esc(cut(it.key))} × ${fmt(it.units)}</span>`).join(' ') || '<span class="mut">ขายรุ่นขายดีได้ครบแล้ว</span>') + (pl.short > 0.5 ? ` <span class="mut">ยังขาด ${fmt(pl.short)} ${u}</span>` : '') : '<span class="mut">–</span>'}</td></tr>`).join('') +
         '</tbody></table></div>' : '<p class="note">ไม่มีพนักงานในกลุ่มนี้</p>') +
@@ -1322,7 +1326,7 @@ function renderNoSale(p, ks, mk, staff, ns, u, i) {
   }).sort((a, b) => b.sev - a.sev || SNAME[a.s.sh].localeCompare(SNAME[b.s.sh]));
   $('anNsTitle').textContent = `3 · พนักงาน No Sale ${P.t} · ${ns.length} จาก ${staff.length} คน`;
   $('anNs').innerHTML = rows.length ? `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>วันทำงาน</th><th class="l">ขายสินค้าอื่นได้</th><th>ช่วงก่อน</th><th>ยอดสาขา</th><th class="l">วิเคราะห์</th><th class="l">สิ่งที่ต้องทำ</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${r.w == null ? '–' : `${r.w}/${ks.length}`}</td>` +
+    rows.map(r => `<tr><td class="l">${esc(r.s.name)}${mpTag(r.s.e)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${r.w == null ? '–' : `${r.w}/${ks.length}`}</td>` +
       `<td class="l">${r.other.length ? r.other.map(([q, v]) => `${esc(q.t)} ${fmt(v)}`).join(' · ') : '<span class="bad">ไม่มี</span>'}</td><td>${fmt(r.pv)}</td><td>${fmt(r.shopQ)}</td>` +
       `<td class="l ${r.w === 0 ? 'mut' : 'bad'}">${esc(r.why)}</td><td class="l">${esc(r.todo)}</td></tr>`).join('') + '</tbody>'
     : `<tbody><tr><td class="l ok">ทุกคนมียอด ${esc(P.t)} ในช่วงนี้</td></tr></tbody>`;
@@ -1528,7 +1532,7 @@ function renderAn(ks, pk) {
   }).sort((x, y) => (y.ix ?? -1) - (x.ix ?? -1));
   const tag = (x, cls) => `<span class="pill ${cls}" title="${esc(`${x.q.t}: ${pct(x.ix)} ของค่าเฉลี่ย ${BM} ตำแหน่งเดียวกัน`)}">${esc(x.q.t)} ${x.zero ? 'No Sale' : pct(x.ix)}</span>`;
   $('anPeople').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>PDT ${esc(P.t)}/วัน</th><th>vs ${esc(BM)} ตำแหน่ง+Type เดียวกัน</th><th>เดือนก่อน (วันเดียวกัน)</th><th>เทียบตัวเอง MoM</th><th class="l">${hasItems ? `ทำได้ดี (2 อันดับ Revenue · 2 อันดับ QTY)` : 'ทำได้ดี'}</th><th class="l">${hasItems ? `ยังต้องเพิ่ม (2 ${IKN}ขายดี ถอดแบบจาก${{ shop: 'สาขา', area: 'Area', upc: 'UPC' }[S.anL]} ตำแหน่งเดียวกัน · ${i ? 'Net Amount' : 'QTY'})` : 'ต้องปรับ'}</th></tr></thead><tbody>` +
-    ppl.map(r => `<tr><td class="l">${esc(r.s.name)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.a, dd)}</td>${cmpCell(r.a, r.b, BM, pGrp(r.s), u, dd)}<td>${fmt(r.m, dd)}</td><td class="${chgCls(r.mom)}">${sgn(r.mom)}</td>` +
+    ppl.map(r => `<tr><td class="l">${esc(r.s.name)}${mpTag(r.s.e)}</td><td class="l">${esc(SNAME[r.s.sh])}</td><td class="l">${esc(r.s.role)}</td><td>${fmt(r.a, dd)}</td>${cmpCell(r.a, r.b, BM, pGrp(r.s), u, dd)}<td>${fmt(r.m, dd)}</td><td class="${chgCls(r.mom)}">${sgn(r.mom)}</td>` +
       (hasItems ? `<td class="l">${goodCell(r.it.good, r.s.role)}</td><td class="l">${r.it.bad.map(x => btag(x, r.s.role)).join(' ') || '<span class="mut">ถึงค่าเฉลี่ยแล้ว</span>'}</td>`
         : `<td class="l">${r.good.map(x => tag(x, 'ok')).join(' ') || '<span class="mut">–</span>'}</td><td class="l">${r.bad.map(x => tag(x, 'bad')).join(' ') || '<span class="mut">–</span>'}</td>`) + `</tr>`).join('') + '</tbody>';
   $('anPeopleNote').textContent = `เรียงตาม PDT ${P.t} เทียบค่าเฉลี่ย ${BM} ของตำแหน่งเดียวกันใน Type Shop เดียวกัน · เดือนก่อน = วันที่เดียวกันของเดือนก่อนหน้า · ` + (hasItems
@@ -1575,7 +1579,7 @@ function renderAn(ks, pk) {
     const w = x.ach != null ? Math.min(100, x.ach * 100) : 0;
     return `<details class="dr"><summary><b>${esc(SNAME[s.c])}</b><span class="pill ${achCls(x.ach)}">${pct(x.ach)}</span><span class="meter"><i style="width:${w}%;background:var(--${achCls(x.ach)})"></i></span><span class="mut" style="font-size:12px">${fmt(x.a)} / ${fmt(x.t)} ${u} · ${esc(s.type)}</span></summary>` +
       `<div class="tw"><table><thead><tr><th class="l">พนักงาน</th><th class="l">ตำแหน่ง</th><th>ยอด</th><th>เป้า</th><th>% ACH</th><th>PDT/วัน</th><th>vs ${esc(BM)} ตำแหน่ง+Type เดียวกัน</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><td class="l">${esc(r.t.name)}</td><td class="l">${esc(r.t.role)}</td><td>${fmt(r.y.a)}</td><td>${fmt(r.y.t)}</td><td>${r.y.ach != null ? `<span class="pill ${achCls(r.y.ach)}">${pct(r.y.ach)}</span>` : '–'}</td><td>${fmt(r.y.a / ks.length, dd)}</td>${cmpCell(r.y.a / ks.length, r.b, BM, pGrp(r.t), u, dd)}</tr>`).join('') + '</tbody></table></div></details>';
+      rows.map(r => `<tr><td class="l">${esc(r.t.name)}${mpTag(r.t.e)}</td><td class="l">${esc(r.t.role)}</td><td>${fmt(r.y.a)}</td><td>${fmt(r.y.t)}</td><td>${r.y.ach != null ? `<span class="pill ${achCls(r.y.ach)}">${pct(r.y.ach)}</span>` : '–'}</td><td>${fmt(r.y.a / ks.length, dd)}</td>${cmpCell(r.y.a / ks.length, r.b, BM, pGrp(r.t), u, dd)}</tr>`).join('') + '</tbody></table></div></details>';
   }).join('');
   const lostR = lost.slice().sort((a, b) => (b[11] || 0) - (a[11] || 0)).slice(0, 20);
   $('anStock').innerHTML = lostR.length ? `<thead><tr><th class="l">สาขา</th><th class="l">รุ่น</th><th>ขายได้ 28 วัน</th><th>ขายล่าสุด</th><th>Stock</th><th>เสียโอกาส (ชิ้น)</th><th>เสียโอกาส (บาท)</th></tr></thead><tbody>` +
