@@ -261,7 +261,7 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <div class="cards" id="anLdCards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
         <h2 style="font-size:15px;margin-top:6px">รุ่นที่มีโอกาสขาย (ราคา RRP 10,000–20,000 บาท)</h2>
         <div class="tw"><table id="anLdM"></table></div>
-        <h2 style="font-size:15px;margin-top:6px">รายพนักงาน</h2>
+        <h2 style="font-size:15px;margin-top:6px">รายสาขา <span class="mut" style="font-size:12.5px;font-weight:400">· กดชื่อสาขาเพื่อดูรายพนักงาน</span></h2>
         <div class="tw"><table id="anLdP"></table></div>
         <p class="note" id="anLdNote"></p>
       </div>
@@ -1706,7 +1706,10 @@ function renderAn(ks, pk) {
   const cut26 = k2 => k2.length > 26 ? k2.slice(0, 25) + '…' : k2, RL = r => ROLE_LAB[r] || r;
   const gtag = (x, role) => `<span class="pill ok" title="${esc(`${x.key}\n${x.j ? 'Net Amount' : 'QTY'} ในช่วง: ${fmt(x.v)} ${x.j ? 'บาท' : 'เครื่อง/ชิ้น'} · ค่าเฉลี่ย ${RL(role)} ใน Area ${x.ref == null ? '–' : fmt(x.ref)} /คน`)}">${esc(cut26(x.key))} ${fmt(x.v)}</span>`;
   const btag = (x, role) => `<span class="pill bad" title="${esc(`${x.key}\nพนักงานนี้ ${fmt(x.v, dd)} ${u}/วัน · ค่าเฉลี่ย ${x.lab} ${fmt(x.ref, dd)} ${u}/คน/วัน`)}">${esc(cut26(x.key))}${x.v > 0 ? ' ' + pct(x.v / x.ref) : ' ยังไม่ขาย'}</span>`;
-  const goodCell = (g, role) => { const parts = []; if (g.n.length) parts.push(`<span class="mut">Revenue</span> ${g.n.map(x => gtag(x, role)).join(' ')}`); if (g.q.length) parts.push(`<span class="mut">QTY</span> ${g.q.map(x => gtag(x, role)).join(' ')}`); return parts.join('<br>') || '<span class="mut">ยังไม่มียอด</span>'; };
+  // Nami 9 Dec 2026: the ทำได้ดี items sit behind a button to keep the table short
+  const goodCell = (g, role) => { const parts = []; if (g.n.length) parts.push(`<span class="mut">Revenue</span> ${g.n.map(x => gtag(x, role)).join(' ')}`); if (g.q.length) parts.push(`<span class="mut">QTY</span> ${g.q.map(x => gtag(x, role)).join(' ')}`);
+    if (!parts.length) return '<span class="mut">ยังไม่มียอด</span>';
+    const top = (g.n[0] || g.q[0]).key; return `<details class="chips"><summary title="${esc(top)}">ดู ${g.n.length + g.q.length} รายการ · ${esc(cut26(top))}</summary><div style="display:block;line-height:1.9">${parts.join('<br>')}</div></details>`; };
   const ppl = staff.map(s => {
     const a = staffStats(p, s.e, ks).a / ks.length, m = mk.length ? staffStats(p, s.e, mk).a / mk.length : null, b = benchP(p, ks, s);
     const all = AN_PRODS.filter(q => S.anPs.includes(q.k)).map(q => ({ q, ix: idxOf(q.k, s, ks), zero: staffStats(q.k, s.e, ks, 0).a <= 0 })).filter(x => x.ix != null);
@@ -1823,13 +1826,25 @@ function renderLoanDev(staff, ks) {
   $('anLdM').innerHTML = `<thead><tr><th>#</th><th class="l">รุ่น</th><th class="l">Brand</th><th>RRP</th><th>UPC ${mLab(mo)} (เครื่อง)</th><th>UPC เดือนก่อน</th><th>Lower North MTD</th><th>Net เฉลี่ยจริง LN</th><th>คนที่ขายได้ (LN)</th></tr></thead><tbody>` +
     (L.length ? L.map(([m, x], j) => `<tr><td>${j + 1}</td><td class="l">${esc(m)}${isTo(m) ? ` <span class="pill ok" title="${esc(`Guideline: แทน ${LD_GL[0].lf} · มี Stock ${[...new Set(ppl.map(s => s.sh))].filter(c => shopHas(c, LD_GL[0].to)).length}/${new Set(ppl.map(s => s.sh)).size} สาขา`)}">Guideline แทน ${LD_GL[0].lf}</span>` : ''}</td><td class="l">${esc(x.b)}</td><td>${fmt(RM[m])}</td><td>${fmt(x.upc)}</td><td>${fmt(x.upcP)}</td><td>${fmt(x.ln)}</td><td>${x.ln ? fmt(x.lnN / x.ln) : '–'}</td><td>${fmt(x.who.size)}</td></tr>`).join('') +
       `<tr class="tot"><td></td><td class="l">RRP เฉลี่ย ${L.length} รุ่น</td><td></td><td>${fmt(rrp)}</td><td colspan="5"></td></tr>` : '<tr><td colspan="9" class="l">ไม่มีรุ่นในช่วงราคานี้</td></tr>') + '</tbody>';
-  const rows = [...inSc.values()].sort((a, b) => a.q - b.q || a.s.name.localeCompare(b.s.name));
-  $('anLdP').innerHTML = `<thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th><th>สินเชื่อ (ประเภทที่ทำ)</th><th>ขายรุ่น 10–20k MTD</th><th class="l">รุ่นที่ขายแล้ว</th><th>เป้าสินเชื่อเพิ่ม</th><th>ส่วนเพิ่ม (บาท)</th><th class="l">รุ่นแนะนำ</th></tr></thead><tbody>` +
-    rows.map(x => { const keep = noTo.includes(x.s.sh);  // no A57 in stock: the A27 stays
-      const sug = L.filter(([m]) => !x.m[m]).map(([m]) => isTo(m) && keep ? (fromBest.find(f => !x.m[f]) || null) : m).filter(Boolean).filter((m, j, a) => a.indexOf(m) === j).slice(0, 3);
-      return `<tr><td class="l">${esc(x.s.name)}${mpTag(x.s.e)}</td><td class="l">${esc(SNAME[x.s.sh])}</td><td class="l">${esc(ROLE_LAB[x.s.role] || x.s.role)}</td><td>${loanCell(lp(x.s))}</td><td>${x.q ? fmt(x.q) : '<span class="bad">0</span>'}</td>` +
-        `<td class="l" style="font-size:12px">${(E2 => E2.length ? `<span title="${esc(E2.map(([m, q]) => `${m} × ${fmt(q)}`).join('\n'))}">${E2.slice(0, 2).map(([m, q]) => `${esc(m)} × ${fmt(q)}`).join(', ')}${E2.length > 2 ? ` +${E2.length - 2} รุ่น` : ''}</span>` : '<span class="mut">–</span>')(Object.entries(x.m).sort((a, b) => b[1] - a[1]))}</td><td>${LD.t}</td><td class="ok">+${fmt(rrp ? LD.t * rrp : 0)}</td>` +
-        `<td class="l">${sug.map(m => `<span class="pill ${isFrom(m) ? 'warn' : ''}" title="${esc(`RRP ${fmt(RM[m])} บาท${isFrom(m) ? ` · สาขานี้ไม่มี Stock ${LD_GL[0].lt} จึงใช้ ${LD_GL[0].lf}` : ''}`)}">${esc(m)}</span>`).join(' ')}</td></tr>`; }).join('') + '</tbody>';
+  // Nami 9 Dec 2026: shops first; click a shop to open its staff
+  const sug = x => { const keep = noTo.includes(x.s.sh);  // no A57 in stock: the A27 stays
+    return L.filter(([m]) => !x.m[m]).map(([m]) => isTo(m) && keep ? (fromBest.find(f => !x.m[f]) || null) : m).filter(Boolean).filter((m, j, a) => a.indexOf(m) === j).slice(0, 3); };
+  const sugPill = m => `<span class="pill ${isFrom(m) ? 'warn' : ''}" title="${esc(`RRP ${fmt(RM[m])} บาท${isFrom(m) ? ` · สาขานี้ไม่มี Stock ${LD_GL[0].lt} จึงใช้ ${LD_GL[0].lf}` : ''}`)}">${esc(m)}</span>`;
+  const soldCell = mp => (E2 => E2.length ? `<span title="${esc(E2.map(([m, q]) => `${m} × ${fmt(q)}`).join('\n'))}">${E2.slice(0, 2).map(([m, q]) => `${esc(m)} × ${fmt(q)}`).join(', ')}${E2.length > 2 ? ` +${E2.length - 2} รุ่น` : ''}</span>` : '<span class="mut">–</span>')(Object.entries(mp).sort((a, b) => b[1] - a[1]));
+  const SH = new Map(); for (const x of inSc.values()) { const o = SH.get(x.s.sh) || { c: x.s.sh, p: [], q: 0, m: {}, d: 0 }; o.p.push(x); o.q += x.q; for (const [m, q] of Object.entries(x.m)) o.m[m] = (o.m[m] || 0) + q; const l = lp(x.s); if (l && l.d > 0) o.d++; SH.set(x.s.sh, o); }
+  const shops = [...SH.values()].sort((a, b) => a.q / a.p.length - b.q / b.p.length || SNAME[a.c].localeCompare(SNAME[b.c]));
+  $('anLdP').innerHTML = `<thead><tr><th class="l">สาขา / พนักงาน</th><th class="l">คน · ตำแหน่ง</th><th>สินเชื่อ</th><th>ขายรุ่น 10–20k MTD</th><th class="l">รุ่นที่ขายแล้ว</th><th>เป้าสินเชื่อเพิ่ม</th><th>ส่วนเพิ่ม (บาท)</th><th class="l">รุ่นแนะนำ</th></tr></thead><tbody>` +
+    shops.map(o => { const n = o.p.length, has = !noTo.includes(o.c), ss = [...new Set(o.p.flatMap(sug))].slice(0, 3);
+      const head = `<tr class="ldsh" data-c="${o.c}" style="cursor:pointer;background:var(--bg,#f7f6f3)"><td class="l"><b><span class="ldar">▸</span> ${esc(SNAME[o.c])}</b></td><td class="l">${n} คน</td>` +
+        `<td><span class="pill ${o.d ? (o.d === n ? 'ok' : 'warn') : 'bad'}" title="พนักงานที่ทำสินเชื่อแล้วอย่างน้อย 1 ประเภท">${o.d}/${n} คน</span></td><td>${o.q ? fmt(o.q) : '<span class="bad">0</span>'} <span class="mut" style="font-size:11.5px">(${fmt(o.q / n, 2)}/คน)</span></td>` +
+        `<td class="l" style="font-size:12px">${soldCell(o.m)}</td><td><b>${fmt(n * LD.t)}</b></td><td class="ok"><b>+${fmt(rrp ? n * LD.t * rrp : 0)}</b></td>` +
+        `<td class="l">${ss.map(sugPill).join(' ')} <span class="pill ${has ? 'ok' : 'warn'}" style="font-size:11px">${has ? `มี Stock ${LD_GL[0].lt}` : `ไม่มี Stock ${LD_GL[0].lt}`}</span></td></tr>`;
+      const sub = o.p.sort((a, b) => a.q - b.q || a.s.name.localeCompare(b.s.name)).map(x => `<tr class="ldst" data-c="${o.c}" hidden><td class="l" style="padding-left:28px">${esc(x.s.name)}${mpTag(x.s.e)}</td><td class="l">${esc(ROLE_LAB[x.s.role] || x.s.role)}</td><td>${loanCell(lp(x.s))}</td><td>${x.q ? fmt(x.q) : '<span class="bad">0</span>'}</td>` +
+        `<td class="l" style="font-size:12px">${soldCell(x.m)}</td><td>${LD.t}</td><td class="ok">+${fmt(rrp ? LD.t * rrp : 0)}</td><td class="l">${sug(x).map(sugPill).join(' ')}</td></tr>`).join('');
+      return head + sub; }).join('') +
+    `<tr class="tot"><td class="l">รวม ${shops.length} สาขา</td><td class="l">${N} คน</td><td>${doers}/${N} คน</td><td>${fmt(sold)}</td><td></td><td>${fmt(units)}</td><td class="ok">+${fmt(add)}</td><td></td></tr></tbody>`;
+  $('anLdP').onclick = e => { const tr = e.target.closest('tr.ldsh'); if (!tr) return; const c = tr.dataset.c, rs = $('anLdP').querySelectorAll(`tr.ldst[data-c="${c}"]`), open = rs.length && rs[0].hidden;
+    rs.forEach(r => { r.hidden = !open; }); tr.querySelector('.ldar').textContent = open ? '▾' : '▸'; };
   $('anLdTitle').textContent = `13 · Target สินเชื่อ Device ${fmt(LD.lo)}–${fmt(LD.hi)} บาท · ${LD.t} เครื่อง/คน · ${mLab(mo)}`;
   $('anLdNote').textContent = `เป้า = พนักงานทุกคนในสาขาที่เลือก (${N} คน) ทำสินเชื่อขาย Device ราคา RRP ${fmt(LD.lo)}–${fmt(LD.hi)} บาท เพิ่มคนละ ${LD.t} เครื่องในเดือนนี้ นับเป็นยอดเพิ่มจาก RR เดิม · ` +
     `รุ่นที่มีโอกาส = ${LD.top} รุ่นในช่วงราคานี้ที่ UPC ขายได้มากที่สุด (HQ Self Refresh เดือนนี้ แล้วเดือนก่อน) และ Lower North ขายได้ · RRP = ราคาเต็มเฉลี่ยจาก HQ Self Refresh${DATA.rrp ? ` ถึง ${DATA.rrp.asof}` : ''} · ` +
