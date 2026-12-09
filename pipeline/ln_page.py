@@ -127,6 +127,9 @@ def summary(full, now):
     try:
         import loan; data['loan'] = loan.for_page(full.get('shops') or [])  # สินเชื่อ 4 types per shop / staff (Nami 9 Dec 2026)
     except Exception as e: print('summary loan: WARNING', repr(e)); data['loan'] = None
+    try:
+        import tradein; data['tin'] = tradein.for_page(full.get('shops') or [])  # Trade-in per shop / staff (Nami 9 Dec 2026)
+    except Exception as e: print('summary tradein: WARNING', repr(e)); data['tin'] = None
     data['srb'] = sr_bundle([s['c'] for s in full.get('shops') or []])
     stk = full.get('stk') or {}
     # every Device / GIA stock row with stock or 28-day sales (Nami 8 Dec 2026: transfers between shops and the HQ order plan work per Matcode)
