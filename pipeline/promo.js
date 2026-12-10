@@ -2,9 +2,22 @@
    อัปเดตทุกเดือน: แก้เฉพาะ PROMO ด้านล่าง (เดือน, ประกาศ, โปรเด่น, การ์ดแคมเปญ และ Matcode ของแต่ละรายการ)
    ยอดขายเดือนนี้และสต็อกในแต่ละรายการคำนวณจากข้อมูลจริงตามตัวกรอง Region / ภาค / ประเภทสาขา / สาขา */
 window.PROMO = {
-  month: '2026-11',
-  title: 'พฤศจิกายนนี้ โปรดี PREPAY',
-  sub: 'แคมเปญ / ซิมแนะนำ สำหรับการขาย Prepaid · NOV’26',
+  month: '2026-12',
+  title: 'ธันวาคมนี้ โปรดี PREPAY',
+  sub: 'แคมเปญ / ซิมแนะนำ สำหรับการขาย Prepaid · DEC’26',
+  // Festive Campaign (HQ, Dec 2026): ซิมรายปี 2,750 ได้เน็ต 127GB/รอบ; ซิมรายปีหมด -> ซิม Mass 49 + แพ็กรายปีราคาเดียวกัน
+  festive: {
+    tag: 'FESTIVE CAMPAIGN', head: 'ซิมทรูรายปี รับเน็ตเพิ่มเดือนละ 27GB', channel: 'Branded Retail / Official Store',
+    period: '4 ธ.ค. 2569 – 15 ม.ค. 2570', from: '2026-12-04', to: '2027-01-15', img: 'festive',
+    deal: 'เน็ตรวม 127GB/รอบ (จากเดิม 100GB + เพิ่ม 27GB) · 15Mbps · 12 รอบ (รอบละ 30 วัน) · ราคาเดิม 2,750 บาท',
+    perks: 'เน็ต 15Mbps 127GB/รอบ (FUP 128 Kbps) · โทรในเครือข่ายไม่อั้น* · โทรต่างเครือข่าย 60 นาที/รอบ · WiFi',
+    yearly: { true: ['3000122199', '3000122191', '3000122169'], dtac: ['3000143085'] },
+    mass: { true: ['3000090449', '3000104161', '3000090450', '3000104162', '3000098016', '3000104164'], dtac: ['3000142906'] },
+    guides: [
+      { img: 'true', title: 'ซิมรายปีหมด · ทรู', steps: ['เลือกซิม Mass ที่มีในช้อป: ฮัลโหล / โซเชียล / ทรูไอดี (49 บาท)', 'ขายแพ็กผ่าน Campaign Code JN785 · LVD 15Mbps 127GB/30D 12 Rounds = แพ็ก 2,701 + ซิม 49 = 2,750 บาท', 'ลูกค้าได้รับแพ็กวันถัดไป พร้อม SMS ยืนยัน'] },
+      { img: 'dtac', title: 'ซิมรายปีหมด · ดีแทค', steps: ['ใช้ซิม Happy Net 49 บาท ที่มีในช้อป', 'ยกเลิก Additional แพ็กของซิม 49 บาท บน OMX: 21233677 MOT_Net5GB', 'เติมเงิน แล้วเลือกแพ็ก 21234586 · 15Mbps 100GB 30D 12 Rounds = 2,701 + 49 = 2,750 บาท (ได้แพ็กทันทีหลังสมัคร พร้อม SMS)'] },
+    ],
+  },
   notice: {
     tag: 'IMPORTANT NOTICE',
     head: 'ห้ามช้อปดำเนินการ Return SIM',
@@ -17,7 +30,7 @@ window.PROMO = {
     ],
     rule: 'หลักการเดียวกันทุกช้อป : “ส่วนกลางไม่เรียก = ห้าม Return”',
   },
-  hero: {
+  heroNov: {   // พ.ย. 69 เท่านั้น (Travel World 1,499) - ไม่แสดงในเดือนอื่น
     name: 'Travel World SIM', tagline: 'เที่ยวทั่วโลก เชื่อมต่อทุกเส้นทาง', period: '1–30 พ.ย. 2569',
     pack: 'SIM GO TRAVEL Worldwide · 15 GB | 30 วัน', was: 1599, now: 1499, off: 100, esim: true,
     matcodes: ['3000106115'],
@@ -29,7 +42,7 @@ window.PROMO = {
       { label: '299 บ. · 10Mbps 80GB · 30 วัน', note: 'FUP 1Mbps', hot: true, matcodes: ['3000143640', '3000143639'] },
       { label: '790 บ. · 15Mbps 100GB/รอบ · 3 รอบ', matcodes: ['3000122197', '3000121749', '3000122167', '3000143083'] },
       { label: '1,450 บ. · 15Mbps 100GB/รอบ · 6 รอบ', matcodes: ['3000122198', '3000121750', '3000122168', '3000143084'] },
-      { label: '2,750 บ. · 15Mbps 100GB/รอบ · 12 รอบ', matcodes: ['3000122199', '3000122191', '3000122169', '3000143085'] },
+      { label: '2,750 บ. · 15Mbps 100GB/รอบ · 12 รอบ', note: 'Festive ทรู: 127GB/รอบ ถึง 15 ม.ค.', hot: true, matcodes: ['3000122199', '3000122191', '3000122169', '3000143085'] },
     ], foot: 'อายุแพ็ก 3 / 6 / 12 รอบ · WiFi ไม่จำกัด' },
     { key: 'mass', color: '#d42a2a', title: 'ซิม Mass 49 บาท (เติม VAS)', fit: 'ENTRY SIM · เน้นลูกค้าเริ่มต้น / เติมแพ็กต่อ', items: [
       { label: '49 บ. · ใช้งานเริ่มต้น 5 วัน', note: 'Max speed 3GB + WiFi', hot: true, matcodes: ['3000104161', '3000142906'] },
@@ -43,7 +56,7 @@ window.PROMO = {
       { label: '399 บ. · 6GB / 10 วัน · Asia–Australia', matcodes: ['3000106113', '6000017531'] },
       { label: '549 บ. · 12GB / 10 วัน · Asia–Australia', matcodes: ['3000114724'] },
       { label: '899 บ. · 6GB / 15 วัน · Worldwide', matcodes: ['3000106114'] },
-      { label: '1,499 บ. · 15GB / 30 วัน · Worldwide', note: 'โปรลด 100 บาท (ปกติ 1,599)', hot: true, matcodes: ['3000106115'] },
+      { label: '1,599 บ. · 15GB / 30 วัน · Worldwide', matcodes: ['3000106115'] },
     ], foot: '' },
   ],
   // รายละเอียดซิมแต่ละแพ็ก (จาก Monthly Business Steering) — Stock / ขายต่อสัปดาห์ / Cover Week คำนวณจากข้อมูลจริง
@@ -53,7 +66,7 @@ window.PROMO = {
       { price: 299, mat: '3000143640', desc: 'SIM,PRE,TMH2 NET READY2 _VAS MUL', tag: 'ใหม่ แทน 200 บ.', life: '30 วัน', net: '10 Mbps 80GB (FUP 1 Mbps)', call: 'โทรทุกเครือข่าย (ฟรี 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT)', perk: 'WiFi ไม่จำกัด · ต่อแพ็กสำเร็จในเดือน 2–6 รับเน็ต 10Mbps เพิ่มอีก 20GB' },
       { price: 790, mat: '3000122197', desc: 'SIM,PRE,TMH2 15MBPS100G3M SW_VAS MULTI', life: '3 รอบ (รอบละ 30 วัน)', net: '15Mbps 100 GB ต่อรอบ (FUP 128 Kbps)', call: 'โทรในเครือข่าย (ฟรีสูงสุด 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT) · โทรนอกเครือข่าย 60 นาทีต่อรอบ', perk: 'WiFi ไม่จำกัด' },
       { price: 1450, mat: '3000122198', desc: 'SIM,PRE,TMH2 15MBPS100G6M SW_VAS MULTI', life: '6 รอบ (รอบละ 30 วัน)', net: '15Mbps 100 GB ต่อรอบ (FUP 128 Kbps)', call: 'โทรในเครือข่าย (ฟรีสูงสุด 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT) · โทรนอกเครือข่าย 60 นาทีต่อรอบ', perk: 'WiFi ไม่จำกัด' },
-      { price: 2750, mat: '3000122199', desc: 'SIM,PRE,TMH2 15MBPS100G12M SW_VAS MULTI', life: '12 รอบ (รอบละ 30 วัน)', net: '15Mbps 100 GB ต่อรอบ (FUP 128 Kbps)', call: 'โทรในเครือข่าย (ฟรีสูงสุด 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT) · โทรนอกเครือข่าย 60 นาทีต่อรอบ', perk: 'WiFi ไม่จำกัด' } ] },
+      { price: 2750, mat: '3000122199', tag: 'Festive 4 ธ.ค.–15 ม.ค. 127GB/รอบ', desc: 'SIM,PRE,TMH2 15MBPS100G12M SW_VAS MULTI', life: '12 รอบ (รอบละ 30 วัน)', net: '15Mbps 100 GB ต่อรอบ (FUP 128 Kbps)', call: 'โทรในเครือข่าย (ฟรีสูงสุด 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT) · โทรนอกเครือข่าย 60 นาทีต่อรอบ', perk: 'WiFi ไม่จำกัด' } ] },
     { title: 'รวมซิมดีแทคพร้อมใช้ (คงกระพัน+)', color: '#7a3fa8', packs: [
       { price: 790, mat: '3000143083', desc: 'SIM,PRE,TMH3 KKP 15MB 3M 790 TSHOP_VAS', life: '3 รอบ (รอบละ 30 วัน)', net: '15Mbps 100 GB ต่อรอบ (FUP 128 Kbps)', call: 'โทรในเครือข่าย (ฟรีสูงสุด 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT) · โทรนอกเครือข่าย 60 นาทีต่อรอบ', perk: 'WiFi ไม่จำกัด' },
       { price: 1450, mat: '3000143084', desc: 'SIM,PRE,TMH3 KKP 15MB 6M 1450 TSHOP_VAS', life: '6 รอบ (รอบละ 30 วัน)', net: '15Mbps 100 GB ต่อรอบ (FUP 128 Kbps)', call: 'โทรในเครือข่าย (ฟรีสูงสุด 15 นาที/ครั้ง โทรเกินนาทีละ 99 สต. ไม่รวม VAT) · โทรนอกเครือข่าย 60 นาทีต่อรอบ', perk: 'WiFi ไม่จำกัด' },
@@ -69,12 +82,28 @@ window.PROMO = {
       { price: 399, mat: '3000106113', desc: 'SIM,PRE,TMH2 GOTRAVEL ASIA_VAS MULTI', zone: 'Asia · Australia', life: '6 GB | 10 วัน' },
       { price: 549, mat: '3000114724', desc: 'SIM,PRE,TMH2 GOTRAVEL ASIA V1_VAS MULTI', zone: 'Asia · Australia', life: '12 GB | 10 วัน' },
       { price: 899, mat: '3000106114', desc: 'SIM,PRE,TMH2 GOTRAVEL W 15D_VAS MULTI', zone: 'Worldwide', life: '6 GB | 15 วัน' },
-      { price: 1599, mat: '3000106115', desc: 'SIM,PRE,TMH2 GOTRAVEL W 30D_VAS MULTI', zone: 'Worldwide', life: '15 GB | 30 วัน', tag: 'พ.ย. ลดเหลือ 1,499' } ] },
+      { price: 1599, mat: '3000106115', desc: 'SIM,PRE,TMH2 GOTRAVEL W 30D_VAS MULTI', zone: 'Worldwide', life: '15 GB | 30 วัน' } ] },
   ],
 };
 
 (() => {
   const css = `
+.pm-fest { border-top: 6px solid #e31b23; display: grid; gap: var(--cds-gap-md); }
+.pm-fh { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; }
+.pm-fh h3 { margin: 2px 0 4px; font-size: 22px; font-weight: 700; } .pm-fh p { margin: 0; font-size: 14px; }
+.pm-ftag { color: #e31b23; font-weight: 700; font-size: 13px; letter-spacing: .04em; }
+.pm-fch { background: #fbd96a; color: #1a1a1a; border-radius: 10px; padding: 8px 14px; text-align: center; } .pm-fch b { display: block; font-size: 13px; } .pm-fch span { font-weight: 700; font-size: 16px; }
+.pm-fimg { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--color-border-line); }
+.pm-ftiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--cds-gap-sm); }
+.pm-ft { border: 1px solid var(--color-border-line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; } .pm-ft span { font-size: 12.5px; color: var(--color-fg-muted); } .pm-ft b { font-size: 24px; font-variant-numeric: tabular-nums; } .pm-ft small { font-size: 12px; color: var(--color-fg-muted); }
+.pm-fnote { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-fg-muted); } .pm-fnote b { color: var(--color-fg); }
+.pm-fh4 { margin: 4px 0 0; font-size: 17px; color: #0a4f8a; }
+.pm-fg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--cds-gap-md); }
+.pm-fgd { margin: 0; border: 1px solid var(--color-border-line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.pm-fimg, .pm-fgd img { cursor: zoom-in; }
+.pm-zoom { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 12px; cursor: zoom-out; overflow: auto; } .pm-zoom img { max-width: none; width: min(1500px, 200vw); height: auto; }
+@media (min-width: 900px) { .pm-zoom img { width: min(1500px, 96vw); } }
+.pm-fgd ol { margin: 4px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.55; } .pm-fgd img { width: 100%; height: auto; border-radius: 8px; }
 .pm-notice { border: 1px solid #e9a3a8; background: color-mix(in srgb, #d42a2a 7%, var(--color-panel)); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-md); }
 .pm-tag { justify-self: start; background: var(--color-fg); color: var(--color-bg); font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 3px 10px; border-radius: 6px; }
 .pm-notice h3 { margin: 0; font-size: 20px; font-weight: 600; }
@@ -97,7 +126,7 @@ window.PROMO = {
 .pm-badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, #d42a2a 14%, transparent); color: var(--color-bad); margin-left: 4px; vertical-align: 1px; }
 .pm-badge.w { background: color-mix(in srgb, #b7791f 16%, transparent); color: var(--color-warn); }
 .pm-badge.g { background: color-mix(in srgb, #2a5fd4 14%, transparent); color: #2a5fd4; }
-.pm-card { border-left: 5px solid var(--pm-c); }
+.pm-card { border-left: 5px solid var(--pm-c); min-width: 0; overflow-x: auto; }
 .pm-card h3 { color: var(--pm-c); }
 .pm-fit { font-size: 12.5px; font-weight: 600; color: #fff; background: var(--pm-c); border-radius: 6px; padding: 4px 10px; justify-self: start; }
 .pm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: var(--cds-gap-md); }
@@ -140,13 +169,15 @@ window.PROMO = {
 @media (max-width: 560px) { .pm-hero { grid-template-columns: 1fr; } .pm-price { text-align: left; } }
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  document.addEventListener('click', (e) => { const im = e.target.closest && e.target.closest('.pm-fimg, .pm-fgd img'); if (!im) return;   // tap a campaign picture -> full size
+    const z = document.createElement('div'); z.className = 'pm-zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'ภาพขยาย · แตะเพื่อปิด'); const i = new Image(); i.src = im.src; i.alt = im.alt; z.append(i); z.onclick = () => z.remove(); document.body.append(z); });
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const nf = (v) => Math.round(v).toLocaleString('en-US');
   const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const monTH = (m) => TH[+m.slice(5, 7) - 1] + ' ' + (+m.slice(0, 4) + 543);
 
   dash.draw('promo_board', (el) => {
-    const P = window.PROMO, N = P.notice, H = P.hero;
+    const P = window.PROMO, N = P.notice, H = P.hero || null;
     const p = window.PC ? PC.P() : { area: 'ALL', stype: 'ALL', shop: 'ALL' };
     const shops = (window.PC && PC.rows('shops')) || [];
     const sm = new Map(shops.map((r) => [String(r.shop), r]));
@@ -162,8 +193,8 @@ window.PROMO = {
     const sum = (m, codes) => codes.reduce((a, c) => a + (m.get(c) || 0), 0);
     const scope = p.shop !== 'ALL' ? 'สาขา ' + esc((sm.get(String(p.shop)) || {}).name || p.shop) : (p.area === 'ALL' ? 'ทุกภาค' : esc(p.area)) + (p.stype === 'ALL' ? '' : ' · ' + esc(p.stype));
     const asof = lastDate ? 'ยอดขาย ' + monTH(month) + ' ถึง ' + (+lastDate.slice(8, 10)) + ' ' + TH[+lastDate.slice(5, 7) - 1] : 'ยังไม่มียอดขายเดือน ' + monTH(month);
-    const hq = sum(q, H.matcodes), hs = sum(stock, H.matcodes);
-    let hcU = 0, hnU = 0; if (H.code) for (const r of sales) { const d = String(r.date); if (d < H.codeFrom || d > H.codeTo || !okShop(r.shop) || !H.matcodes.includes(String(r.matcode))) continue; const u = +r.units; if (!u) continue; if ((+r.disc || 0) / u >= H.codeOff * 0.9) hcU += u; else hnU += u; }
+    const hq = H ? sum(q, H.matcodes) : 0, hs = H ? sum(stock, H.matcodes) : 0;
+    let hcU = 0, hnU = 0; if (H && H.code) for (const r of sales) { const d = String(r.date); if (d < H.codeFrom || d > H.codeTo || !okShop(r.shop) || !H.matcodes.includes(String(r.matcode))) continue; const u = +r.units; if (!u) continue; if ((+r.disc || 0) / u >= H.codeOff * 0.9) hcU += u; else hnU += u; }
     const row = (it) => { const a = sum(q, it.matcodes), b = sum(n, it.matcodes), s = sum(stock, it.matcodes);
       const badge = it.note ? ' <span class="pm-badge' + (it.warn ? ' w' : it.hot ? '' : ' g') + '">' + esc(it.note) + '</span>' : '';
       return '<tr><td class="wrap">' + esc(it.label) + badge + '<small>Matcode ' + it.matcodes.map(esc).join(', ') + '</small></td><td>' + nf(a) + '</td><td>' + nf(b) + '</td><td class="' + (s === 0 ? 'pm-zero' : '') + '">' + nf(s) + '</td></tr>'; };
@@ -191,16 +222,46 @@ window.PROMO = {
         + '<tr class="live"><td>Sales per Week<small>เฉลี่ย 28 วันล่าสุด</small></td>' + live.map((x) => '<td>' + (x.w ? (x.w < 10 ? x.w.toFixed(1) : nf(x.w)) : '0') + ' unit</td>').join('') + '</tr>'
         + '<tr class="live"><td>Cover Week<small>Stock ÷ ขาย/สัปดาห์ (28 วัน)</small></td>' + live.map((x) => '<td class="' + (x.cv == null ? '' : x.cv < 2 ? 'pm-cv-low' : x.cv > 26 ? 'pm-cv-high' : '') + '">' + (x.cv == null ? (x.s ? 'ยังไม่มียอด' : '–') : x.cv.toFixed(2)) + '</td>').join('') + '</tr>'
         + '</tbody></table></div><div class="pm-dbox" hidden></div><button type="button" class="pm-all">ดูรายละเอียดทุกแพ็ก</button></article>'; };
+
+    // ---- Festive campaign block: artwork + live numbers since the campaign start + the "ซิมรายปีหมด" guides
+    const festiveHtml = () => { const F = P.festive; if (!F) return ''; const B = window.PROMO_BANNER || {};
+      const fTo = F.to < maxD ? F.to : maxD, inF = (d) => d >= F.from && d <= fTo;
+      const qF = new Map(), sh = new Map(); for (const r of sales) { const d = String(r.date); if (!inF(d) || !okShop(r.shop)) continue; qF.set(String(r.matcode), (qF.get(String(r.matcode)) || 0) + +r.units); }
+      for (const r of ((window.PC && PC.rows('stock_by_shop')) || [])) { if (!okShop(r.shop)) continue; const o = sh.get(String(r.shop)) || sh.set(String(r.shop), new Map()).get(String(r.shop)); o.set(String(r.matcode), (o.get(String(r.matcode)) || 0) + +r.qty); }
+      const yA = [...F.yearly.true, ...F.yearly.dtac], st = (codes) => sum(stock, codes), so = (codes) => codes.reduce((a, c) => a + (qF.get(c) || 0), 0);
+      const tile = (lab, v, sub, cls) => '<div class="pm-ft"><span>' + lab + '</span><b class="' + (cls || '') + '">' + v + '</b><small>' + sub + '</small></div>';
+      // shops out of yearly SIMs: which still hold Mass SIMs to sell the yearly pack with
+      const out = []; for (const [c, m] of sh) { const g = (codes) => codes.reduce((a, k) => a + (m.get(k) || 0), 0); const isD = /dtac/i.test((sm.get(c) || {}).stype || '');
+        const yr = g(yA); if (yr > 0) continue; const ms = g(F.mass.true) + g(F.mass.dtac); out.push({ c, n: (sm.get(c) || {}).name || c, ms, isD }); }
+      out.sort((a, b) => (a.ms > 0) - (b.ms > 0) || a.n.localeCompare(b.n));
+      const noMass = out.filter((x) => x.ms <= 0), withMass = out.filter((x) => x.ms > 0);
+      const lst = (a) => a.slice(0, 40).map((x) => esc(x.n) + (x.ms ? ' (' + nf(x.ms) + ')' : '')).join(' · ') + (a.length > 40 ? ' …' : '');
+      return '<article class="pc-card pm-fest"><div class="pm-fh"><div><span class="pm-ftag">' + esc(F.tag) + '</span><h3>' + esc(F.head) + '</h3><p>' + esc(F.deal) + '</p></div><div class="pm-fch"><b>' + esc(F.channel) + '</b><span>' + esc(F.period) + '</span></div></div>'
+        + (B[F.img] ? '<img class="pm-fimg" loading="lazy" src="' + B[F.img] + '" alt="' + esc(F.head + ' · ' + F.deal) + '">' : '')
+        + '<div class="pm-ftiles">'
+        + tile('ขายซิมทรูรายปี 2,750', nf(so(F.yearly.true)), 'ชิ้น ตั้งแต่ 4 ธ.ค. · Stock ' + nf(st(F.yearly.true)))
+        + tile('ขายซิมดีแทคคงกระพัน 2,750', nf(so(F.yearly.dtac)), 'ชิ้น ตั้งแต่ 4 ธ.ค. · Stock ' + nf(st(F.yearly.dtac)))
+        + tile('Stock ซิม Mass ทรู 49', nf(st(F.mass.true)), 'ฮัลโหล / โซเชียล / ทรูไอดี · ใช้คู่ JN785', st(F.mass.true) ? '' : 'pm-zero')
+        + tile('Stock ซิม Happy Net 49', nf(st(F.mass.dtac)), 'ใช้คู่แพ็ก 21234586', st(F.mass.dtac) ? '' : 'pm-zero')
+        + tile('สาขาที่ซิมรายปีหมด', nf(out.length), 'มีซิม Mass ขายแทนได้ ' + nf(withMass.length) + ' · ไม่มีทั้งคู่ ' + nf(noMass.length), noMass.length ? 'pm-zero' : '') + '</div>'
+        + (out.length ? '<p class="pm-fnote">' + (noMass.length ? '<b class="pm-zero">ไม่มีทั้งซิมรายปีและซิม Mass:</b> ' + lst(noMass) + '<br>' : '') + (withMass.length ? '<b>ซิมรายปีหมด → ใช้ซิม Mass + แพ็กรายปีแทน</b> (Stock ซิม Mass): ' + lst(withMass) : '') + '</p>' : '')
+        + '<p class="pm-fnote">สิทธิประโยชน์: ' + esc(F.perks) + ' · นับยอดตั้งแต่ ' + esc(dTH(F.from)) + ' ถึง ' + esc(salesTo) + ' · ' + scope + ' · ยอดแพ็กที่ขายผ่านซิม Mass ไม่แยกในไฟล์ TSM</p>'
+        + '<h4 class="pm-fh4">ซิมรายปีหมด? ใช้ซิมกลุ่ม 49 บาท ซื้อแพ็กรายปีได้ ราคาเท่ากัน 2,750 บาท</h4><div class="pm-fg">'
+        + F.guides.map((g) => '<figure class="pm-fgd"><figcaption><b>' + esc(g.title) + '</b><ol>' + g.steps.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ol></figcaption>' + (B[g.img] ? '<img loading="lazy" src="' + B[g.img] + '" alt="' + esc(g.title + ': ' + g.steps.join(' · ')) + '">' : '') + '</figure>').join('')
+        + '</div></article>'; };
     el.innerHTML = '<div class="pc-head"><h2 class="pc-title">' + esc(P.title) + '</h2><p class="pc-take">' + esc(P.sub) + ' · ตัวเลขในตาราง: ' + asof + ' · ' + scope + ' · Stock ณ ไฟล์ล่าสุด</p></div>'
       + '<div class="pm-notice" role="note"><span class="pm-tag">' + esc(N.tag) + '</span><h3>' + esc(N.head) + '<span>' + esc(N.lead) + '</span></h3>'
       + '<div class="pm-alert"><i aria-hidden="true">!</i><div><b>' + esc(N.box[0]) + '</b><small>' + esc(N.box[1]) + '</small></div></div>'
       + '<div class="pm-steps">' + N.steps.map((s, i) => '<div class="pm-step"><em>' + (i + 1) + '</em><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>').join('') + '</div>'
       + '<div class="pm-rule">' + esc(N.rule) + '</div></div>'
+      + festiveHtml()
+      + (H ? ''
       + '<div class="pm-hero"><div><h3>' + esc(H.name) + '<small>' + esc(H.tagline) + '</small></h3><p>' + esc(H.pack) + (H.esim ? ' · รองรับ eSIM' : '') + ' · Period ' + esc(H.period) + ' · Matcode ' + H.matcodes.map(esc).join(', ')
       + '<br>เดือนนี้ขายได้ <b>' + nf(hq) + '</b> ชิ้น · Stock คงเหลือ <b class="' + (hs === 0 ? 'pm-zero' : '') + '">' + nf(hs) + '</b> ชิ้น (' + scope + ')</p>'
       + (H.code ? '<p class="pm-code">🏷️ Discount Code <b>' + esc(H.code) + '</b> · ' + esc(H.codeName) + ' · ลด ' + nf(H.codeOff) + ' บาท/ชิ้น (ซื้อขั้นต่ำ 1) · ' + esc(H.period)
         + '<br>เดือนนี้: ใช้โค้ดแล้ว <b class="pm-ok">' + nf(hcU) + '</b> ชิ้น · ขายราคาเต็มไม่ได้ใช้โค้ด <b class="' + (hnU ? 'pm-zero' : '') + '">' + nf(hnU) + '</b> ชิ้น' + (hnU ? ' → ย้ำทีมขายให้ใส่โค้ด ' + esc(H.code) + ' ทุกครั้ง' : '') + '</p>' : '') + '</div>'
       + '<div class="pm-price"><s>' + nf(H.was) + ' บาท</s><b>' + nf(H.now) + ' บาท</b><span class="pm-badge">ลด ' + nf(H.off) + ' บาท</span></div></div>'
+      : '')
       + '<div class="pm-grid">' + P.cards.map(card).join('') + '</div>'
       + '<h2 class="pc-title" style="font-size:20px;margin-top:8px">รายละเอียดซิมแต่ละแพ็ก</h2><p class="pc-take">ข้อมูลแพ็กจาก Monthly Business Steering · Stock / ขายเฉลี่ยต่อสัปดาห์ (28 วันล่าสุด) / Cover Week คำนวณจากข้อมูลจริงตามตัวกรอง (' + scope + ')</p>'
       + (P.sheets || []).map((S, si) => sheet(S, si)).join('')
