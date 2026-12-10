@@ -1,0 +1,29 @@
+[
+ {
+  "key": "a08",
+  "title": "Game Plan A08 4/64",
+  "models": [
+   "GALAXY A08 4G 4/64GB"
+  ],
+  "desc": "\\bA08\\b.*\\b4/64\\b",
+  "from": "2026-12-10",
+  "to": "2026-12-13",
+  "targets": {
+   "BMA I (North West)": 19,
+   "Lower South": 6,
+   "Upper Northeast": 14,
+   "Upper South": 8,
+   "BMA II (South West)": 13,
+   "East": 10,
+   "Lower North": 5,
+   "Lower Northeast": 15,
+   "BMA IV (South East)": 14,
+   "BMA V (Central)": 15,
+   "Central Northeast": 10,
+   "BMA III (North East)": 14,
+   "Central": 7,
+   "Upper North": 10,
+   "West": 9
+  }
+ }
+]
