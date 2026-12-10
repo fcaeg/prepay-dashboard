@@ -89,7 +89,7 @@ def for_page(shops):
         for t, x in by.items():
             fix = lambda L, i: [r[:i] + [code.get(_key(r[i]), r[i])] + r[i + 1:] for r in L]
             o[t] = {'areas': x['areas'], 'shop_no': fix(x['shop_no'], 0), 'shop_none': fix(x['shop_none'], 0),
-                    'staff_no': fix(x['staff_no'], 3), 'staff_none': fix(x['staff_none'], 3), 'file': x.get('file')}
+                    'staff_no': fix(x['staff_no'], 3), 'staff_none': fix(x['staff_none'], 3), 'file': x.get('file'), 'at': x.get('at')}
     return out
 
 if __name__ == '__main__':
