@@ -1708,7 +1708,9 @@ function gpModel(g) {
   const top = rows.filter(r => r.kind !== 'sub'), tT = top.reduce((a, r) => a + r.t, 0);
   const tot = { name: 'รวม Lower North', kind: 'tot', t: tT, d: days.map((k, i) => k > kData ? null : top.reduce((a, r) => a + r.d[i], 0)), st: Object.entries(stk).filter(([c]) => codes.has(c)).reduce((a, [, v]) => a + v, 0) };
   tot.a = tot.d.reduce((x, y) => x + (y || 0), 0); tot.tt = tT * nD; tot.ach = tot.tt ? tot.a / tot.tt : null; tot.gap = nD ? tot.a - tot.tt : null; tot.td = nD ? tot.d[nD - 1] : null;
-  return { g, k0, k1, days, kData, nD, rows, tot, left: k1 > kData ? Math.max(0, tT * days.length - tot.a) / (k1 - kData) : null };
+  // days not reached yet are not shown (Nami 10 Dec 2026): columns up to the latest day with data (the first day before any data)
+  const vd = Math.max(1, nD); for (const r of [...rows, tot]) r.d = r.d.slice(0, vd);
+  return { g, k0, k1, days: days.slice(0, vd), nAll: days.length, kData, nD, rows, tot, left: k1 > kData ? Math.max(0, tT * days.length - tot.a) / (k1 - kData) : null };
 }
 const gpCls = (v, t) => v == null || t == null ? '' : v >= t ? 'ok' : v > 0 ? 'warn' : 'bad';
 const gpGap = v => v == null ? '' : v >= 0 ? `<span class="up">+${fmt(v)}</span>` : `<span class="down">${fmt(v)}</span>`;
@@ -1727,7 +1729,7 @@ function gplanCard(g, gi) {
     <h3><span>📱 ${esc(g.title)} · ${dl(M.k0)} – ${dl(M.k1)}</span><span style="margin-left:auto;display:flex;gap:6px">${hasRank ? `<button class="btn png" data-gprank="${gi}">🏆 Area Rank</button>` : ''}<button class="btn png" data-gppng="${gi}">⬇ PNG</button></span></h3>
     <div class="bhead"><span>เรียงตาม %ACH สะสม · นับ Device คำค้น "${esc(g.match)}"</span><span>ยอดขายถึง ${dl(TSM_LAST)} (อัปเดตตามไฟล์ TSM)${DATA.stk && DATA.stk.asof ? ' · Stock ' + esc(DATA.stk.asof) : ''}</span></div>
     <div class="bhead">${days.map((k, i) => `<span class="${i === tdI ? 'tdyl' : ''}">${dl(k)}${i === tdI ? ' (วันนี้)' : ''}: LN <b style="color:var(--fg)">${T.d[i] == null ? '—' : fmt(T.d[i])}</b> / ${fmt(T.t)} เครื่อง ${T.d[i] == null ? '<span class="pill na">ยังไม่มียอด</span>' : T.d[i] >= T.t ? '<span class="pill ok">✓ ถึงเป้า</span>' : '<span class="pill bad">✕ ไม่ถึง</span>'}</span>`).join('')}
-      <span>เป้าทั้งช่วง <b style="color:var(--fg)">${fmt(T.t * days.length)}</b> เครื่อง${M.left != null && nD ? ` · ต้องขายอีก <b style="color:var(--fg)">${fmt(M.left, 1)}</b> เครื่อง/วัน` : ''}</span></div>
+      <span>เป้าทั้งช่วง ${M.nAll} วัน <b style="color:var(--fg)">${fmt(T.t * M.nAll)}</b> เครื่อง${M.left != null && nD ? ` · ต้องขายอีก <b style="color:var(--fg)">${fmt(M.left, 1)}</b> เครื่อง/วัน` : ''}</span></div>
     <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">สาขา</th><th>เป้า/วัน</th>${days.map((k, j) => `<th class="${tdc(j)}">${dl(k)}${j === tdI ? '<br>วันนี้' : ''}</th>`).join('')}<th class="tdy">%ACH ${td ? 'Today' : 'วันล่าสุด'}</th><th>สะสม / เป้า</th><th>%ACH</th><th>Gap</th><th>Stock</th></tr></thead>
     <tbody>${M.rows.map(tr).join('')}${tr(T)}</tbody></table></div>
     <div class="wnote">เป้า: ${esc(g.rule)} · ตัวเลขรายวันสีเขียว = ถึงเป้าของวันนั้น · แดง = ไม่ถึง · — = ยังไม่มีไฟล์ TSM · แถวสีม่วง = กลุ่ม FRM (เป้ารวมของสาขาในกลุ่ม) · %ACH = สะสม ÷ เป้าของวันที่มียอด</div></div></div></section>`;
