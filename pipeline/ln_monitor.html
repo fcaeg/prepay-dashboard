@@ -373,6 +373,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <!-- ===== Tracking Staff (Nami 5 Dec 2026): first section = Tracking เครื่องโหล (HQ December campaign) ===== -->
   <div id="pTs" hidden>
     <p class="sub" id="tsSub" style="margin-top:-4px"></p>
+    <div id="ldtBox"></div>
     <div class="tssec"><span class="tstag">TODAY</span><b id="tsDayH"></b>
       <div class="tools" style="margin:0 0 0 auto"><div class="fld"><span>วันที่</span><select id="tsDay"></select></div><div class="fld"><span>รุ่น</span><select id="tsMod"></select></div>
         <button id="tsPng" class="linebtn" style="background:var(--accent);align-self:end">🖼️ ดาวน์โหลดรูปรอบนี้</button></div></div>
@@ -1872,7 +1873,7 @@ function ldtPng(gi, mode) {
 }
 function ldtWire() {
   ldtLoadLine();
-  const w = $('war');
+  const w = $('ldtBox');
   w.querySelectorAll('[data-ldtpng]').forEach(b => b.onclick = () => { const [gi, md] = b.dataset.ldtpng.split('|'); ldtPng(+gi, md).catch(e => console.error(e)); });
   w.querySelectorAll('[data-ldtall]').forEach(b => b.onclick = () => { const gi = +b.dataset.ldtall, M = ldtModel(LDT[gi]), o = LDTX[gi] || (LDTX[gi] = new Set()), all = M.shops.every(x => o.has(x.c));
     M.shops.forEach(x => all ? o.delete(x.c) : o.add(x.c)); const sec = $('ldt' + gi); sec.outerHTML = ldtCard(LDT[gi], gi); ldtWire(); });
@@ -1956,7 +1957,7 @@ function gpRankPng() {
 function warTab() {
   const W = DATA.war, codes = new Set(selShops().map(s => s.c)), items = (W && W.items) || [];
   $('warSub').textContent = `กระดาน Focus ของ Lower North · ยอด Battle นับถึงวันที่ ${kLab(S.k)} ตามสาขาที่เลือก` + (W ? ` · ไฟล์ ${W.file} อัปเดต ${W.asof} น.` : '');
-  let h = ldtBoards() + gplans() + battleMain();
+  let h = gplans() + battleMain();
   const boards = [...new Set(items.map(i => i.board))].sort((a, b) => { const i = x => { const j = WB.findIndex(w => x.toLowerCase().startsWith(w[0].toLowerCase())); return j < 0 ? 9 : j; }; return i(a) - i(b); });
   for (const b of boards) { const g = items.filter(i => i.board === b); h += `<section class="card"><h2>${wIcon(b)} ${esc(b)} <span style="font-weight:400;color:var(--muted);font-size:13px">${g.length} รายการ</span></h2><div class="wgrid">${g.map(i => warCard(i, codes)).join('')}</div></section>`; }
   if (!items.length) {
@@ -1970,7 +1971,6 @@ function warTab() {
     Battle ที่ใส่สินค้า + คำค้นรุ่น จะนับยอดขาย Stock และสาขาที่ยังไม่ขายให้อัตโนมัติ<br>
     Battle หลัก: Postpay / TOL อ่านจาก Sheet ของ HQ ทุก 30 นาที · iPhone Game Plan นับจากไฟล์ daily_sales เป้าต่อวันแก้ได้ที่ <code>pipeline/state/ln_battle_iphone.json</code></section>`;
   $('war').innerHTML = h; btTips();
-  ldtWire();
   $('war').querySelectorAll('[data-gppng]').forEach(b => b.onclick = () => gpPng(+b.dataset.gppng).catch(e => console.error(e)));
   $('war').querySelectorAll('[data-gprank]').forEach(b => b.onclick = () => { GPR.i = +b.dataset.gprank; gpRankShow(); $('gprBox').hidden = false; });
   $('war').querySelectorAll('[data-png]').forEach(b => b.onclick = () => warPng(b.dataset.png).catch(e => console.error(e)));
@@ -2034,6 +2034,7 @@ const TS_ET = 9;
 const tsKey = l => (l || '').toUpperCase().replace(/[^0-9A-Z/]/g, '');
 const tsIdx = l => { const k = tsKey(l); if (TS_FOCUS.re.test(k)) return -1; for (let j = 0; j < TS_ENTRY.length; j++) if (TS_ENTRY[j][1].test(k)) return j; return null; };
 function tsTab() {
+  $('ldtBox').innerHTML = ldtBoards(); ldtWire();  // Tracking เครื่อง 10,000–20,000 (Nami 10 Dec 2026: on this tab)
   const m = kMonth(S.k), k1 = S.k - kDay(S.k) + 1, k2 = Math.min(S.k, LAST), shops = selShops(), codes = new Set(shops.map(s => s.c));
   const dummy = e => /^dummy/i.test(DATA.names[e] || '');
   const st = new Map(), row = (e, s) => { if (!st.has(e)) st.set(e, { e, s, f: 0, m: Array(TS_ENTRY.length).fill(0), tf: 0, te: 0, tm: Array(TS_ENTRY.length).fill(0) }); return st.get(e); };
