@@ -359,11 +359,15 @@ def parse_file(fp, name='', info=None):
     return types, out
 
 
-def roster():
-    """HR roster: emp -> (shop code, area)"""
+def roster(names=None):
+    """HR roster: emp -> (shop code, area); names (a dict) gets Lower North 'name' -> emp"""
     fp = os.path.join(HERE, 'state', 'manpower.csv')
     if not os.path.exists(fp): return {}
-    return {r['emp']: (r.get('shop', ''), r.get('area', '')) for r in csv.DictReader(open(fp, encoding='utf-8-sig'))}
+    out = {}
+    for r in csv.DictReader(open(fp, encoding='utf-8-sig')):
+        out[r['emp']] = (r.get('shop', ''), r.get('area', ''))
+        if names is not None and r.get('area') == LN_AREA and r.get('name'): names.setdefault(norm(r['name']), r['emp'])
+    return out
 
 
 def merge_file(fp):
@@ -371,12 +375,15 @@ def merge_file(fp):
     Shift codes are changed to the template's codes (normalize); the Apps Script "LN Auto Run" then writes the file's
     schedules into the branch tabs of the Google Sheet (state "files", newer than its last import)."""
     name = os.path.basename(fp); info = {}; types, sched = parse_file(fp, name, info)
-    st = load(); hr = roster(); t = now(); ln = st.get('lncodes', {})
+    names = {}; st = load(); hr = roster(names); t = now(); ln = st.get('lncodes', {})
     for c, ty in types.items(): info.setdefault(c, ['', '', ty]); info[c][2] = info[c][2] or ty
     onsheet = {e for v in st.get('sheet', {}).values() for e in v}
     files = st.setdefault('files', {}); kept = skipped = 0; cmap = {}; left = {}
     for month, emps in sched.items():
         for emp, (shop, codes, role, nm, nick) in emps.items():
+            k = norm(re.sub(r'[\d()]+', '', nm)); hid = names.get(k) or next((v for n, v in names.items() if len(n) > 5 and k.startswith(n)), None) if k else None
+            if emp not in hr and hid:  # ID not on the HR roster: the HR ID of the same name wins (Nami 6 Dec 2026)
+                print(f'dayoff: {name}: ID {emp} not on the HR roster -> {hid} ({nm})'); emp = hid
             sh, area = hr.get(emp, ('', ''))
             if emp not in onsheet and area != LN_AREA: skipped += 1; continue
             fixed = {}
