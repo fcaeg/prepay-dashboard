@@ -170,6 +170,9 @@ tr.shop.sel td { background: var(--accent-soft); }
 .mvt b { line-height: 1.15; padding: 1px 4px; }
 .tdyl { color: var(--warn); font-weight: 600; }
 .btbl .tdy { background: var(--warn-soft); font-weight: 600; }
+.btbl tr.frm td { background: rgba(138, 92, 216, .13); } .btbl tr.frm2 td { background: rgba(138, 92, 216, .05); font-size: 12.5px; }
+.btbl tr.frm td.tdy, .btbl tr.frm2 td.tdy { background: rgba(214, 160, 60, .2); }
+.frmtag { display: inline-block; padding: 0 6px; border-radius: 5px; background: #8a5cd8; color: #fff; font-size: 11px; font-weight: 700; }
 .bhead { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
 .wcard h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: flex-start; }
 .wcard h3 .pill { margin-left: auto; } .wcard h3 .btn.png { margin-left: auto; font-size: 12px; padding: 3px 10px; white-space: nowrap; }
@@ -1694,12 +1697,14 @@ function gpModel(g) {
     const tt = t == null ? null : t * nD;
     return { name, kind, t, d, a, tt, ach: tt ? a / tt : null, gap: tt == null || !nD ? null : a - tt, st: cs.reduce((x, c) => x + (stk[c] || 0), 0), td: nD ? d[nD - 1] : null };
   };
-  for (const s of SHOPS.filter(s => !inG.has(s.c)).sort((a, b) => (g.shop[b.c] || g.def) - (g.shop[a.c] || g.def))) rows.push(mk(shopName(s.c), [s.c], g.shop[s.c] ?? g.def, 'shop'));
+  const units = SHOPS.filter(s => !inG.has(s.c)).map(s => [mk(shopName(s.c), [s.c], g.shop[s.c] ?? g.def, 'shop')]);
   for (const x of g.groups) {
-    const cs = x.shops.filter(c => codes.has(c));
-    rows.push(mk(x.t, cs, x.target, 'grp')); rows.at(-1).n = cs.length;
-    for (const c of cs) rows.push(mk(shopName(c), [c], null, 'sub'));
+    const cs = x.shops.filter(c => codes.has(c)), gr = mk(x.t, cs, x.target, 'grp'); gr.n = cs.length;
+    units.push([gr, ...cs.map(c => mk(shopName(c), [c], null, 'sub')).sort((a, b) => b.a - a.a)]);
   }
+  // ranking like the iPhone battle (Nami 10 Dec 2026): cumulative %ACH, then units, then the bigger target
+  units.sort(([a], [b]) => (b.ach ?? -1) - (a.ach ?? -1) || b.a - a.a || b.t - a.t).forEach(([u], i) => u.rank = i + 1);
+  for (const u of units) rows.push(...u);
   const top = rows.filter(r => r.kind !== 'sub'), tT = top.reduce((a, r) => a + r.t, 0);
   const tot = { name: 'รวม Lower North', kind: 'tot', t: tT, d: days.map((k, i) => k > kData ? null : top.reduce((a, r) => a + r.d[i], 0)), st: Object.entries(stk).filter(([c]) => codes.has(c)).reduce((a, [, v]) => a + v, 0) };
   tot.a = tot.d.reduce((x, y) => x + (y || 0), 0); tot.tt = tT * nD; tot.ach = tot.tt ? tot.a / tot.tt : null; tot.gap = nD ? tot.a - tot.tt : null; tot.td = nD ? tot.d[nD - 1] : null;
@@ -1708,23 +1713,25 @@ function gpModel(g) {
 const gpCls = (v, t) => v == null || t == null ? '' : v >= t ? 'ok' : v > 0 ? 'warn' : 'bad';
 const gpGap = v => v == null ? '' : v >= 0 ? `<span class="up">+${fmt(v)}</span>` : `<span class="down">${fmt(v)}</span>`;
 function gplanCard(g, gi) {
-  const M = gpModel(g), { days, kData, nD } = M, hasRank = !!gpArea(g);
+  const M = gpModel(g), { days, kData, nD } = M, hasRank = !!gpArea(g), kT = kOf(bkk().iso), tdI = days.indexOf(kT), td = tdI >= 0 && kT <= kData;
+  const tdc = j => j === tdI ? ' tdy' : '', iT = td ? tdI : nD - 1;
   const tr = r => {
-    const cells = r.d.map(v => v == null ? `<td class="sep" style="color:var(--muted)">${r.kind === 'tot' ? '' : 'รอข้อมูล'}</td>` : r.t == null ? `<td class="sep">${fmt(v)}</td>`
-      : `<td class="sep"><span class="pill ${gpCls(v, r.t)}">${fmt(v)} / ${fmt(r.t)}</span></td>`).join('');
-    const nm = r.kind === 'grp' ? `<b>${esc(r.name)}</b> <span style="color:var(--muted);font-size:12px">(${r.n} สาขา รวมกัน)</span>` : r.kind === 'sub' ? '&nbsp;&nbsp;&nbsp;' + esc(r.name) : esc(r.name);
-    return `<tr${{ grp: ' class="sec"', sub: ' class="sub2"', tot: ' class="tot"' }[r.kind] || ''}><td class="l">${nm}</td><td>${r.t == null ? '' : fmt(r.t)}</td>${cells}<td class="sep"><b>${nD ? fmt(r.a) : '—'}</b></td><td>${r.tt == null || !nD ? '' : fmt(r.tt)}</td><td>${r.ach == null ? '' : `<span class="pill ${status(r.ach)[0]}">${pct(r.ach)}</span>`}</td><td>${gpGap(r.gap)}</td><td class="sep">${fmt(r.st)}</td></tr>`;
+    const cls = { grp: 'frm', sub: 'frm2', tot: 'tot' }[r.kind] || '';
+    const nm = r.kind === 'grp' ? `<span class="frmtag">FRM</span> <b>${esc(r.name.replace(/^FRM\s*/, ''))}</b> <span style="color:var(--muted);font-size:12px">${r.n} สาขา รวมกัน</span>` : r.kind === 'sub' ? '<span style="color:var(--muted)">└</span> ' + esc(r.name) : r.kind === 'tot' ? 'รวม Lower North' : esc(r.name);
+    const cells = r.d.map((v, j) => `<td class="${v == null || r.t == null ? '' : v >= r.t ? 'up' : 'down'}${tdc(j)}"${r.t != null ? ` title="เป้า ${fmt(r.t)}"` : ''}>${v == null ? '—' : fmt(v)}</td>`).join('');
+    const tA = r.t && iT >= 0 && r.d[iT] != null ? r.d[iT] / r.t : null;
+    return `<tr class="${cls}"><td>${r.rank ?? ''}</td><td class="l">${nm}</td><td>${r.t == null ? '' : fmt(r.t)}</td>${cells}<td class="tdy">${r.t == null ? '' : tA == null ? '—' : pill(tA)}</td><td><b>${nD ? fmt(r.a) : '—'}</b>${r.tt ? `<span style="color:var(--muted)"> / ${fmt(r.tt)}</span>` : ''}</td><td>${r.ach == null ? (r.t == null ? '' : '—') : pill(r.ach)}</td><td>${gpGap(r.gap)}</td><td>${fmt(r.st)}</td></tr>`;
   };
-  const kpi = [['เป้า Lower North / วัน', fmt(M.tot.t) + ' เครื่อง'], [nD ? `Today (${kLab(kData)})` : 'Today', nD ? `${fmt(M.tot.td)} / ${fmt(M.tot.t)} เครื่อง` : 'รอข้อมูล'],
-    [nD ? `สะสม ${kLab(M.k0)}${nD > 1 ? ' – ' + kLab(kData) : ''}` : 'สะสม', nD ? `${fmt(M.tot.a)} / ${fmt(M.tot.tt)} เครื่อง` : 'รอข้อมูล'], ['%ACH สะสม', M.tot.ach == null ? '—' : pct(M.tot.ach)],
-    ['เป้าทั้งช่วง ' + days.length + ' วัน', fmt(M.tot.t * days.length) + ' เครื่อง'], ['ต้องขายต่อวันที่เหลือ', M.left == null ? '—' : fmt(M.left, 1) + ' เครื่อง']];
-  return `<section class="card"><h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px">🎯 ${esc(g.title)} · ${kLab(M.k0)} – ${kLab(M.k1)} <span style="font-weight:400;color:var(--muted);font-size:13px">นับ Device คำค้น "${esc(g.match)}" · ยอด TSM ถึง ${kLab(TSM_LAST)}${DATA.stk && DATA.stk.asof ? ' · Stock ' + esc(DATA.stk.asof) : ''}</span>
-      <span style="margin-left:auto;display:flex;gap:6px">${hasRank ? `<button class="btn" data-gprank="${gi}">🏆 Area Rank</button>` : ''}<button class="btn" data-gppng="${gi}">⬇️ PNG</button></span></h2>
-    <div class="wmeta">เป้า: ${esc(g.rule)}</div>
-    <div class="fcn" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kpi.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
-    <div class="tblwrap"><table><thead><tr><th class="l">สาขา</th><th>เป้า/วัน</th>${days.map(k => `<th class="sep">${kLab(k)}${k === kData && nD ? ' · Today' : ''}</th>`).join('')}<th class="sep">สะสม</th><th>เป้าสะสม</th><th>%ACH</th><th>Gap</th><th class="sep">Stock</th></tr></thead>
-    <tbody>${M.rows.map(tr).join('')}${tr(M.tot)}</tbody></table></div>
-    <div class="wmeta" style="margin-top:6px">ช่องวัน = ขายได้ / เป้า (เขียว = ถึงเป้า · เหลือง = ขายได้แต่ยังไม่ถึง · แดง = ยังไม่ขาย) · Today = วันล่าสุดที่มีไฟล์ TSM · วันที่ยังไม่มีไฟล์แสดง "รอข้อมูล" · สะสม / %ACH นับเฉพาะวันที่มีข้อมูลแล้ว</div></section>`;
+  const T = M.tot, dl = k => kLab(k);
+  let h = `<section class="card"><h2>🎯 Game Plan <span style="font-weight:400;color:var(--muted);font-size:13px">Lower North รายสาขา · FRM รวมเป็นกลุ่ม</span></h2><div class="bgrid"><div class="wcard">
+    <h3><span>📱 ${esc(g.title)} · ${dl(M.k0)} – ${dl(M.k1)}</span><span style="margin-left:auto;display:flex;gap:6px">${hasRank ? `<button class="btn png" data-gprank="${gi}">🏆 Area Rank</button>` : ''}<button class="btn png" data-gppng="${gi}">⬇ PNG</button></span></h3>
+    <div class="bhead"><span>เรียงตาม %ACH สะสม · นับ Device คำค้น "${esc(g.match)}"</span><span>ยอดขายถึง ${dl(TSM_LAST)} (อัปเดตตามไฟล์ TSM)${DATA.stk && DATA.stk.asof ? ' · Stock ' + esc(DATA.stk.asof) : ''}</span></div>
+    <div class="bhead">${days.map((k, i) => `<span class="${i === tdI ? 'tdyl' : ''}">${dl(k)}${i === tdI ? ' (วันนี้)' : ''}: LN <b style="color:var(--fg)">${T.d[i] == null ? '—' : fmt(T.d[i])}</b> / ${fmt(T.t)} เครื่อง ${T.d[i] == null ? '<span class="pill na">ยังไม่มียอด</span>' : T.d[i] >= T.t ? '<span class="pill ok">✓ ถึงเป้า</span>' : '<span class="pill bad">✕ ไม่ถึง</span>'}</span>`).join('')}
+      <span>เป้าทั้งช่วง <b style="color:var(--fg)">${fmt(T.t * days.length)}</b> เครื่อง${M.left != null && nD ? ` · ต้องขายอีก <b style="color:var(--fg)">${fmt(M.left, 1)}</b> เครื่อง/วัน` : ''}</span></div>
+    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">สาขา</th><th>เป้า/วัน</th>${days.map((k, j) => `<th class="${tdc(j)}">${dl(k)}${j === tdI ? '<br>วันนี้' : ''}</th>`).join('')}<th class="tdy">%ACH ${td ? 'Today' : 'วันล่าสุด'}</th><th>สะสม / เป้า</th><th>%ACH</th><th>Gap</th><th>Stock</th></tr></thead>
+    <tbody>${M.rows.map(tr).join('')}${tr(T)}</tbody></table></div>
+    <div class="wnote">เป้า: ${esc(g.rule)} · ตัวเลขรายวันสีเขียว = ถึงเป้าของวันนั้น · แดง = ไม่ถึง · — = ยังไม่มีไฟล์ TSM · แถวสีม่วง = กลุ่ม FRM (เป้ารวมของสาขาในกลุ่ม) · %ACH = สะสม ÷ เป้าของวันที่มียอด</div></div></div></section>`;
+  return h;
 }
 const GPS = () => GPLANS.filter(g => TSM_LAST >= isoK(g.from) - 3 && TSM_LAST <= isoK(g.to) + 14);
 const gplans = () => GPS().map(g => gplanCard(g, GPLANS.indexOf(g))).join('');
@@ -1759,7 +1766,7 @@ function gpRankShow() {
 async function gpTablePng(title, sub, cols, rows, foot, name) {
   try { await Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 20px "Noto Sans Thai"`, 'ทดสอบ'))); await document.fonts.ready; } catch (e) {}
   const FX = '"Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif', C = { bg: '#ffffff', fg: '#1f1e1c', mu: '#6b6862', line: '#e3e0d8', soft: '#f4f2ed', me: '#e7eafb', head: '#1f2a44',
-    ok: ['#23864f', '#e3f3ea'], warn: ['#a86a12', '#fbf0dc'], bad: ['#c53b32', '#fbe6e4'] };
+    ok: ['#23864f', '#e3f3ea'], warn: ['#a86a12', '#fbf0dc'], bad: ['#c53b32', '#fbe6e4'], frm: '#ece4f8', frm2: '#f7f3fc' };
   const P = 28, RH = 40, W = cols.reduce((a, c) => a + c[1], 0) + 2 * P, H = P + 44 + 30 + 14 + RH * (rows.length + 1) + (foot ? 44 : 14) + P;
   const cv = document.createElement('canvas'), sc = 2; cv.width = W * sc; cv.height = H * sc; const x = cv.getContext('2d'); x.scale(sc, sc);
   x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
@@ -1770,7 +1777,7 @@ async function gpTablePng(title, sub, cols, rows, foot, name) {
   let cx = P; for (const [t, w, al] of cols) { put(t, cx, w, al); cx += w; }
   y += RH;
   for (const r of rows) {
-    x.fillStyle = r.bg === 'me' ? C.me : r.bg === 'soft' ? C.soft : C.bg; x.fillRect(P, y, W - 2 * P, RH);
+    x.fillStyle = C[r.bg] && typeof C[r.bg] === 'string' ? C[r.bg] : C.bg; x.fillRect(P, y, W - 2 * P, RH);
     cx = P; r.v.forEach((t, i) => {
       const [, w, al] = cols[i], c = r.c && r.c[i];
       if (c && C[c]) { x.fillStyle = C[c][1]; const tw = Math.min(w - 12, x.measureText(t).width + 24); x.beginPath(); x.roundRect ? x.roundRect(cx + w - 6 - tw, y + 7, tw, RH - 14, 12) : x.rect(cx + w - 6 - tw, y + 7, tw, RH - 14); x.fill(); x.fillStyle = C[c][0]; }
@@ -1786,12 +1793,12 @@ async function gpTablePng(title, sub, cols, rows, foot, name) {
 }
 function gpPng(gi) {
   const g = GPLANS[gi], M = gpModel(g), { days, kData, nD } = M, cyc = r => r.kind === 'sub' ? null : 'x';
-  const cols = [['สาขา', 300, 'l'], ['เป้า/วัน', 84, 'r'], ...days.map(k => [kLab(k) + (k === kData && nD ? ' Today' : ''), k === kData && nD ? 130 : 96, 'r']), ['สะสม', 80, 'r'], ['เป้าสะสม', 96, 'r'], ['%ACH', 110, 'r'], ['Gap', 70, 'r'], ['Stock', 70, 'r']];
-  const row = r => { const v = [r.kind === 'sub' ? '   ' + r.name : r.kind === 'grp' ? `${r.name} (${r.n} สาขา รวมกัน)` : r.name, r.t == null ? '' : fmt(r.t),
+  const cols = [['#', 44, 'c'], ['สาขา', 320, 'l'], ['เป้า/วัน', 84, 'r'], ...days.map(k => [kLab(k) + (k === kData && nD ? ' Today' : ''), k === kData && nD ? 130 : 96, 'r']), ['สะสม', 80, 'r'], ['เป้าสะสม', 96, 'r'], ['%ACH', 110, 'r'], ['Gap', 70, 'r'], ['Stock', 70, 'r']];
+  const row = r => { const v = [r.rank ?? '', r.kind === 'sub' ? '   └ ' + r.name : r.kind === 'grp' ? `${r.name} (${r.n} สาขา รวมกัน)` : r.name, r.t == null ? '' : fmt(r.t),
       ...r.d.map(d => d == null ? (r.kind === 'tot' ? '' : 'รอข้อมูล') : r.t == null ? fmt(d) : `${fmt(d)} / ${fmt(r.t)}`), nD ? fmt(r.a) : '—', r.tt == null || !nD ? '' : fmt(r.tt), r.ach == null ? '' : pct(r.ach), r.gap == null ? '' : (r.gap >= 0 ? '+' : '') + fmt(r.gap), fmt(r.st)];
-    const c = {}; r.d.forEach((d, i) => { if (d != null && r.t != null) c[2 + i] = gpCls(d, r.t); }); if (r.ach != null) c[2 + days.length + 2] = status(r.ach)[0];
-    const mu = {}; r.d.forEach((d, i) => { if (d == null) mu[2 + i] = 1; });
-    return { v, c, mu, b: r.kind === 'tot', bb: { 0: r.kind === 'grp', [2 + days.length]: 1 }, bg: r.kind === 'grp' || r.kind === 'sub' ? 'soft' : r.kind === 'tot' ? 'me' : '' }; };
+    const c = {}; r.d.forEach((d, i) => { if (d != null && r.t != null) c[3 + i] = gpCls(d, r.t); }); if (r.ach != null) c[3 + days.length + 2] = status(r.ach)[0];
+    const mu = {}; r.d.forEach((d, i) => { if (d == null) mu[3 + i] = 1; });
+    return { v, c, mu, b: r.kind === 'tot', bb: { 0: 1, 1: r.kind === 'grp', [3 + days.length]: 1 }, bg: r.kind === 'grp' ? 'frm' : r.kind === 'sub' ? 'frm2' : r.kind === 'tot' ? 'me' : '' }; };
   const sub = `Lower North · เป้า LN ${fmt(M.tot.t)} เครื่อง/วัน · ${nD ? `Today ${kLab(kData)}: ${fmt(M.tot.td)} เครื่อง · สะสม ${fmt(M.tot.a)} / ${fmt(M.tot.tt)} (${pct(M.tot.ach)})` : 'ยังไม่มียอด'}${M.left != null && nD ? ` · ต้องขายอีก ${fmt(M.left, 1)} เครื่อง/วัน` : ''}`;
   return gpTablePng(`🎯 ${g.title} · ${kLab(M.k0)} – ${kLab(M.k1)}`, sub, cols, [...M.rows.map(row), row(M.tot)], `เป้า: ${g.rule} · ยอดจาก TSM ถึง ${kLab(TSM_LAST)}`, `LN_GamePlan_${g.gp || 'model'}_${nD ? kDate(kData).toISOString().slice(0, 10) : 'start'}.png`);
 }
