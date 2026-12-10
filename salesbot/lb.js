@@ -263,5 +263,13 @@
     if (opts.onClick) el.querySelectorAll('.lb-card').forEach(c => c.onclick = opts.onClick);
   }
 
-  window.LBV = { mount, cards };
+  // loans per employee per day (sum of the 'loan' group fields, day total = last round) for other boards, e.g. /ln/ War Room
+  // Tracking เครื่อง 10,000–20,000 (Nami 10 Dec 2026) -> {emp: {id: {date: n}}, shop: {id: shop code}, at}
+  async function loans(from, to, force) {
+    const M = model(await load(from, to, force)), li = M.F.map((f, i) => f.group === 'loan' ? i : -1).filter(i => i >= 0), emp = {}, shop = {};
+    for (const [date, m] of M.days) for (const id of m.keys()) { const ed = M.empDay(date, id); (emp[id] || (emp[id] = {}))[date] = li.reduce((a, i) => a + (ed.total[i] || 0), 0); }
+    M.emps.forEach((e, id) => { shop[id] = e.shop; });
+    return { emp, shop, at: new Date() };
+  }
+  window.LBV = { mount, cards, loans };
 })();
