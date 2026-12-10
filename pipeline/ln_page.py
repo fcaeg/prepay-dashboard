@@ -13,6 +13,12 @@ def main():
     new_keys = ('y0', 'ds', 'ss', 'tgm', 'itg', 'tl', 'split', 'psrc', 'stk', 'fc', 'war', 'm1', 'mp', 'mp_asof', 'mp_hide', 'xt', 'battle', 'tins', 'pdt', 'ptg', 'dayoff', 'mps')
     common = {k: full[k] for k in ('asof', 'forms_asof', 'forms_fetched', 'names', 'shops') if k in full}
     pages = [('ln_monitor.html', 'ln', {**common, **{k: full[k] for k in new_keys}})]
+    # Tracking เครื่อง 10,000–20,000 on the War Room tab (Nami 10 Dec 2026): model RRP for the price band + HQ loan files per staff
+    try: pages[0][2]['rrp'] = rrp_models()
+    except Exception as e: print('ln rrp: WARNING', repr(e)); pages[0][2]['rrp'] = None
+    try:
+        import loan; pages[0][2]['loan'] = loan.for_page(full.get('shops') or [])
+    except Exception as e: print('ln loan: WARNING', repr(e)); pages[0][2]['loan'] = None
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=7)
     for tpl, d, data in pages:
         js = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
