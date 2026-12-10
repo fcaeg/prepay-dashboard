@@ -20,6 +20,9 @@ def main():
             .replace('__BUILT__', f'{now.day} {TH[now.month - 1]} {now.year + 543} {now:%H:%M} น.', 1)
         os.makedirs(os.path.join(ROOT, d), exist_ok=True); out = os.path.join(ROOT, d, 'index.html')
         open(out, 'w', encoding='utf-8').write(html); print(out, os.path.getsize(out))
+    # roster for the LINE bot aeg work + บริการเสริม views (Nami 10 Dec 2026): shops + staff by Manpower file -> ln/roster.json
+    try: roster(full)
+    except Exception as e: print('roster: WARNING', repr(e))
     # Lower North Summary (ln/summary/, Nami 8 Dec 2026): analysis + one tab per product, behind a password
     try: summary(full, now)
     except Exception as e: print('summary page: WARNING', repr(e))
@@ -40,6 +43,21 @@ def main():
     v1 = os.path.join(ROOT, 'ln', 'v1'); os.makedirs(v1, exist_ok=True)
     open(os.path.join(v1, 'index.html'), 'w', encoding='utf-8').write('<!doctype html><meta charset="utf-8"><title>Lower North Sale Monitoring</title>'
         '<meta http-equiv="refresh" content="0; url=../"><a href="../">Lower North Sale Monitoring</a>')
+
+def roster(full):
+    """ln/roster.json = {asof, file, month, shops: [{c, name, type, staff: [[emp id, name, role, tag]]}]} from DATA.mp / names / shops.
+    Read by the LINE bot (Apps Script, cached) to know each shop's staff, and returned to the บริการเสริม views."""
+    mp, names, mps = full.get('mp') or {}, full.get('names') or {}, full.get('mps') or {}
+    tags = mps.get('tag') or {}
+    shops = [{'c': s['c'], 'name': s['name'], 'type': s.get('type', ''), 'staff': []} for s in full.get('shops') or []]
+    by = {s['c']: s for s in shops}
+    for emp, v in sorted(mp.items()):
+        if not isinstance(v, (list, tuple)) or not v or v[0] not in by: continue
+        by[v[0]]['staff'].append([emp, names.get(emp, ''), v[1] if len(v) > 1 else '', (tags.get(emp) or [''])[0]])
+    out = {'asof': mps.get('asof'), 'file': mps.get('file'), 'month': mps.get('month'), 'shops': shops}
+    fp = os.path.join(ROOT, 'ln', 'roster.json'); os.makedirs(os.path.dirname(fp), exist_ok=True)
+    json.dump(out, open(fp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(fp, sum(len(s['staff']) for s in shops), 'staff')
 
 # ---------- Lower North Summary: the page's data is gzipped and, when the GitHub secret LN_SUMMARY_PW is set, encrypted with it
 # (AES-GCM, key = PBKDF2-SHA256 of the password), so only someone with the password can read it. Without the secret the data is only

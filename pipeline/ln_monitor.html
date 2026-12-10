@@ -210,6 +210,7 @@ tr.cur td { background: var(--accent-soft); }
 footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
 @media (max-width: 640px) { .filters { position: static; } select { max-width: 100%; } h1 { font-size: 21px; } }
 </style>
+<script src="../salesbot/lb.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -365,16 +366,8 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
       <div class="tblwrap"><table id="xtEmp"></table></div></section>
   </div>
 
-  <!-- ===== บริการเสริม (Nami 10 Dec 2026): ยอดที่พนักงานส่งผ่านบอท LINE aeg work ===== -->
-  <div id="pLb" hidden>
-    <div class="tools" style="align-items:center"><div class="seg" id="fLb"><button data-v="today" class="on">วันนี้</button><button data-v="yest">เมื่อวาน</button><button data-v="mtd">MTD</button></div>
-      <button class="btn" id="lbRef">↻ รีเฟรช</button><a href="../salesbot/" class="btn" style="text-decoration:none;margin-left:auto">เปิดหน้าเต็ม ↗</a></div>
-    <p class="sub" id="lbSub"></p>
-    <div class="kgrid" id="lbK"></div>
-    <section class="card"><h2 id="lbStH">การส่งยอด</h2><div id="lbSt"></div></section>
-    <section class="card"><h2>รายสาขา</h2><p class="sub">ชื่อสาขาตามที่พนักงานลงทะเบียนกับบอท (#ลงทะเบียน)</p><div class="tblwrap"><table id="lbB"></table></div></section>
-    <section class="card"><h2>รายพนักงาน</h2><div class="tblwrap"><table id="lbP"></table></div></section>
-  </div>
+  <!-- ===== บริการเสริม (Nami 10 Dec 2026): ยอดที่สาขาส่งผ่านบอท LINE aeg work (รอบ 14.00 / 17.00 / สิ้นวัน) ===== -->
+  <div id="pLb" hidden><div id="lbRoot"></div></div>
 
   <!-- ===== Tracking Staff (Nami 5 Dec 2026): first section = Tracking เครื่องโหล (HQ December campaign) ===== -->
   <div id="pTs" hidden>
@@ -1849,71 +1842,8 @@ function warTab() {
 // ---------- Target เพิ่มเติม (Nami 5 Dec 2026): Apple Sheep / Extended Service / Mobile Care / Retention Churn Cap per shop and staff (DATA.xt from xtarget.py)
 const XTN = { AS: 'Apple Sheep', EXT: 'Extended Service', TMC: 'Mobile Care', CHURN: 'Churn Cap', DSELL: 'Downsell' };
 function xtSum(rows, p) { const o = [0, 0, 0]; let has = false; for (const r of rows) { const v = r && r[p]; if (v) { has = true; v.forEach((x, i) => o[i] += x); } } return has ? o : null; }
-// ---------- บริการเสริม (Nami 10 Dec 2026): สินเชื่อ / Trade in / Mobile Care / Extended W. ที่พนักงานส่งในกลุ่ม LINE (#ยอด)
-// ดึงสดจาก Apps Script ของบอท aeg work (ชีต Sales) — แหล่งเดียวกับ /salesbot/ ; ยอดเป็นจำนวนเคส สะสมทั้งวันต่อคน
-const LB_API = 'https://script.google.com/macros/s/AKfycbzOsSI2eQgFE0BzaqnPl7yuSyZdhI1DruFeQ2Y08DfqW4WjupMRTz5RWfGStYyhBOB6/exec';
-const LB = { per: 'today', cache: {}, busy: false };
-const lbToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
-const lbAdd = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-const lbTh = d => new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-function lbRange(per) {
-  const t = lbToday();
-  return per === 'yest' ? [lbAdd(t, -1), lbAdd(t, -1)] : per === 'mtd' ? [t.slice(0, 8) + '01', t] : [t, t];
-}
-async function lbFetch(per, force) {
-  const [f, t] = lbRange(per), k = f + '|' + t, c = LB.cache[k];
-  if (c && !force && Date.now() - c.at < 120000) return c.d;
-  const r = await fetch(LB_API + '?action=data&from=' + f + '&to=' + t, { cache: 'no-store' });
-  const d = await r.json(); if (!d.ok) throw new Error(d.error || 'ข้อมูลไม่ถูกต้อง');
-  LB.cache[k] = { d, at: Date.now() }; return d;
-}
-function lbAgg(d) {
-  const F = d.fields.map(f => f.key), z = () => Object.fromEntries(F.map(k => [k, 0]));
-  const B = new Map(d.branches.map(b => [b, { name: b, ...z(), last: '', n: new Set() }])), P = new Map();
-  for (const s of d.sales) {
-    if (!B.has(s.branch)) B.set(s.branch, { name: s.branch, ...z(), last: '', n: new Set() });
-    const b = B.get(s.branch), pk = s.branch + '|' + s.staff, st = s.date + ' ' + s.time;
-    if (!P.has(pk)) P.set(pk, { name: s.staff, branch: s.branch, ...z(), last: '' });
-    const p = P.get(pk);
-    for (const k of F) { b[k] += s.v[k] || 0; p[k] += s.v[k] || 0; }
-    b.n.add(s.staff); if (st > b.last) b.last = st; if (st > p.last) p.last = st;
-  }
-  const tot = r => F.reduce((a, k) => a + r[k], 0);
-  return { F, L: Object.fromEntries(d.fields.map(f => [f.key, f.label])),
-    B: [...B.values()].map(b => ({ ...b, tot: tot(b), sent: !!b.last, n: b.n.size })).sort((a, b) => b.tot - a.tot || a.name.localeCompare(b.name, 'th')),
-    P: [...P.values()].map(p => ({ ...p, tot: tot(p) })).sort((a, b) => b.tot - a.tot || a.name.localeCompare(b.name, 'th')) };
-}
-const lbLast = (st, one) => !st ? '—' : one ? st.slice(11) + ' น.' : lbTh(st.slice(0, 10)) + ' ' + st.slice(11);
-const lbN = (v, show = true) => show ? (v ? Number(v).toLocaleString('en-US') : '<span style="color:var(--muted)">0</span>') : '<span style="color:var(--muted)">—</span>';
-function lbTables(A, one) {
-  const { F, L, B, P } = A;
-  const bt = `<thead><tr><th class="l">สาขา</th>${F.map(k => `<th>${esc(L[k])}</th>`).join('')}<th>รวม</th><th>คนที่ส่ง</th><th>ส่งล่าสุด</th></tr></thead><tbody>` +
-    B.map(b => `<tr${b.sent ? '' : ' style="color:var(--muted)"'}><td class="l">${esc(b.name)}</td>${F.map(k => `<td>${lbN(b[k], b.sent)}</td>`).join('')}<td><b>${lbN(b.tot, b.sent)}</b></td><td>${lbN(b.n, b.sent)}</td><td>${b.sent ? lbLast(b.last, one) : 'ยังไม่ส่ง'}</td></tr>`).join('') +
-    `</tbody><tfoot><tr><td class="l"><b>รวม</b></td>${F.map(k => `<td><b>${B.reduce((a, b) => a + b[k], 0).toLocaleString('en-US')}</b></td>`).join('')}<td><b>${B.reduce((a, b) => a + b.tot, 0).toLocaleString('en-US')}</b></td><td><b>${P.length}</b></td><td></td></tr></tfoot>`;
-  const pt = `<thead><tr><th>#</th><th class="l">พนักงาน</th><th class="l">สาขา</th>${F.map(k => `<th>${esc(L[k])}</th>`).join('')}<th>รวม</th><th>ส่งล่าสุด</th></tr></thead><tbody>` +
-    (P.length ? P.map((p, i) => `<tr><td>${i + 1}</td><td class="l">${esc(p.name)}</td><td class="l">${esc(p.branch)}</td>${F.map(k => `<td>${lbN(p[k])}</td>`).join('')}<td><b>${lbN(p.tot)}</b></td><td>${lbLast(p.last, one)}</td></tr>`).join('')
-      : `<tr><td class="l" colspan="${F.length + 5}" style="color:var(--muted)">ยังไม่มีพนักงานส่งยอดในช่วงนี้</td></tr>`) + '</tbody>';
-  return { bt, pt };
-}
-async function lbTab(force) {
-  const per = LB.per, one = per !== 'mtd';
-  if (!LB.cache[lbRange(per).join('|')]) $('lbSub').textContent = 'กำลังโหลด…';
-  let d;
-  try { d = await lbFetch(per, force); }
-  catch (e) { $('lbSub').innerHTML = `<span style="color:var(--bad)">โหลดข้อมูลจากบอทไม่สำเร็จ: ${esc(e.message)}</span>`; return; }
-  if (S.tab !== 'lb' || LB.per !== per) return;
-  const A = lbAgg(d), sent = A.B.filter(b => b.sent), miss = A.B.filter(b => !b.sent);
-  $('lbSub').textContent = `ยอดที่พนักงานส่งในกลุ่ม LINE (จำนวนเคส) · ${d.from === d.to ? lbTh(d.from) : lbTh(d.from) + ' – ' + lbTh(d.to)} · ข้อมูล ณ ${d.generatedAt.slice(11, 16)} น. · อัปเดตทุก 2 นาที`;
-  $('lbK').innerHTML = A.F.map(k => `<section class="card"><h2>${esc(A.L[k])}</h2><div class="hero">${A.B.reduce((a, b) => a + b[k], 0).toLocaleString('en-US')}<small>เคส</small></div>
-    <dl class="stats"><dt>สาขาที่มียอด</dt><dd>${A.B.filter(b => b[k] > 0).length}</dd><dt>คนที่มียอด</dt><dd>${A.P.filter(p => p[k] > 0).length}</dd></dl></section>`).join('');
-  $('lbStH').textContent = `${one ? 'การส่งยอด' : 'สาขาที่ส่งยอดในเดือนนี้'}: ${sent.length} / ${A.B.length} สาขา`;
-  $('lbSt').innerHTML = !A.B.length ? '<p class="sub">ยังไม่มีพนักงานลงทะเบียนกับบอท</p>' : miss.length
-    ? `<p class="sub" style="margin:0">ยังไม่ส่ง: ${miss.map(b => `<b style="color:var(--bad)">${esc(b.name)}</b>`).join(' · ')}</p>` : '<p class="sub" style="margin:0;color:var(--ok)">✓ ส่งครบทุกสาขา</p>';
-  const T = lbTables(A, one); $('lbB').innerHTML = T.bt; $('lbP').innerHTML = T.pt;
-}
-$('fLb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; LB.per = b.dataset.v; $('fLb').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); lbTab(); });
-$('lbRef').addEventListener('click', () => lbTab(true));
-setInterval(() => { if (S.tab === 'lb' && !document.hidden && LB.per !== 'yest') lbTab(true); }, 120000);
+// ---------- บริการเสริม (Nami 10 Dec 2026): ยอดจากบอท LINE aeg work — มุมมองจาก ../salesbot/lb.js (ใช้ร่วมกับ /salesbot/ และ /ln/summary/)
+function lbTab() { if (window.LBV) LBV.mount($('lbRoot'), { fullLink: true }); else $('lbRoot').textContent = 'โหลดไฟล์ lb.js ไม่ได้'; }
 
 function xtTab() {
   const X = DATA.xt;

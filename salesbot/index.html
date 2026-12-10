@@ -4,287 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>ยอดบริการเสริม – Lower North</title>
+<title>บริการเสริม – Lower North</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  color-scheme: light;
-  --bg: #f7f6f2; --panel: #ffffff; --fg: #1f1e1c; --muted: #6b6862; --line: #e3e0d8; --grid: #ecebe6;
-  --series-1: #257de0; --ok: #23864f; --bad: #c53b32; --chip: #efede7;
-  --font: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Tahoma, sans-serif;
-}
-@media (prefers-color-scheme: dark) { :root {
-  color-scheme: dark;
-  --bg: #1c1b19; --panel: #262522; --fg: #eeece6; --muted: #a5a29a; --line: #3a3834; --grid: #33312d;
-  --series-1: #338ced; --ok: #4cc185; --bad: #ef6b60; --chip: #302e2b;
-} }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; -webkit-text-size-adjust: 100%; }
-.wrap { max-width: 72rem; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left)) 40px; }
-header h1 { font-size: 22px; font-weight: 600; margin: 4px 0 2px; }
-header .sub { color: var(--muted); font-size: 12.5px; }
-.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 16px; }
-.chip { border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-height: 34px; }
-.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-input[type=date] { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); min-height: 34px; }
-.spacer { flex: 1; }
-.btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--fg); padding: 6px 12px; border-radius: 8px; cursor: pointer; min-height: 34px; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 720px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.tile, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-.tile .label { color: var(--muted); font-size: 13px; }
-.tile .value { font-size: 32px; font-weight: 600; line-height: 1.2; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.tile .note { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.card { margin-top: 16px; }
-.card h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
-.card .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
-.status { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--chip); font-size: 13px; }
-.pill.bad::before { content: "✕"; color: var(--bad); font-weight: 700; }
-.pill.ok::before { content: "✓"; color: var(--ok); font-weight: 700; }
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.chart .row { display: grid; grid-template-columns: 9rem 1fr 3.5rem; align-items: center; gap: 8px; padding: 3px 0; position: relative; }
-.chart .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chart .track { height: 18px; position: relative; background: linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0 / 25% 100%; }
-.chart .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 0; }
-.chart .num { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
-.chart .row:hover .fill { filter: brightness(1.1); }
-.chart .row:hover { background: var(--chip); border-radius: 6px; }
-.chart .zero .num { color: var(--muted); }
-@media (max-width: 520px) { .chart .row { grid-template-columns: 6.5rem 1fr 3rem; } }
-.tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.14); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; z-index: 10; display: none; max-width: 240px; }
-.tip b { display: block; margin-bottom: 2px; }
-.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-th { color: var(--muted); font-weight: 500; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--panel); }
-th:first-child, td:first-child, th.l, td.l { text-align: left; }
-th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
-th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
-tr.missing td { color: var(--muted); }
-td.dash { color: var(--muted); }
-tfoot td { font-weight: 600; border-top: 2px solid var(--line); }
-.msg { padding: 12px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); margin-top: 12px; }
-.msg.err { border-color: var(--bad); }
-.loading { opacity: .45; transition: opacity .2s; }
-footer { color: var(--muted); font-size: 12px; margin-top: 20px; }
+:root { color-scheme: light; --bg: #f7f6f2; --panel: #fff; --fg: #1f1e1c; --muted: #6b6862; --line: #e3e0d8;
+  --accent: #3a4fd6; --accent-soft: #e7eafb; --ok: #23864f; --bad: #c53b32; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #1c1b19; --panel: #262522; --fg: #eeece6; --muted: #a5a29a; --line: #3a3834;
+  --accent: #8b9bff; --accent-soft: #2c3150; --ok: #4cc185; --bad: #ef6b60; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Tahoma, sans-serif; -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 80rem; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left)) 40px; }
+h1 { font-size: 22px; font-weight: 600; margin: 4px 0 2px; }
+.top { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+.top a { color: var(--accent); }
+footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
 </style>
+<script src="lb.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>ยอดบริการเสริม – Lower North</h1>
-    <div class="sub">สินเชื่อ · Trade in · Mobile Care · Extended W. — จากยอดที่พนักงานส่งในกลุ่ม LINE (<span id="updated">กำลังโหลด…</span>)</div>
-  </header>
-
-  <div class="bar" role="toolbar" aria-label="ช่วงเวลา">
-    <button class="chip" data-p="today" aria-pressed="true">วันนี้</button>
-    <button class="chip" data-p="yesterday" aria-pressed="false">เมื่อวาน</button>
-    <button class="chip" data-p="month" aria-pressed="false">เดือนนี้</button>
-    <input type="date" id="pick" aria-label="เลือกวันที่">
-    <span class="spacer"></span>
-    <button class="btn" id="refresh">↻ รีเฟรช</button>
-  </div>
-
-  <div id="msg"></div>
-  <main id="main">
-    <section class="tiles" id="tiles"></section>
-
-    <section class="card">
-      <h2 id="statusTitle">การส่งยอด</h2>
-      <div class="status" id="status"></div>
-    </section>
-
-    <section class="card">
-      <h2>ยอดรายสาขา</h2>
-      <p class="hint">เลือกบริการเพื่อดูอันดับสาขา (ชี้หรือแตะแท่งเพื่อดูรายละเอียด)</p>
-      <div class="tabs" id="metricTabs" role="tablist"></div>
-      <div class="chart" id="chart"></div>
-    </section>
-
-    <section class="card">
-      <h2>ตารางรายสาขา</h2>
-      <div class="tablewrap"><table id="branchTable"></table></div>
-    </section>
-
-    <section class="card">
-      <h2>ยอดรายพนักงาน</h2>
-      <p class="hint">กดหัวคอลัมน์เพื่อเรียงลำดับ</p>
-      <div class="tablewrap"><table id="staffTable"></table></div>
-    </section>
-  </main>
-  <footer>อัปเดตอัตโนมัติทุก 2 นาที · ยอดเป็นจำนวนเคส · พนักงานส่งยอดสะสมทั้งวัน ระบบนับยอดล่าสุดของแต่ละคน</footer>
+  <h1>บริการเสริม – Lower North</h1>
+  <div class="top">สินเชื่อ (Paynext Extra · SF+ · SG · U-fund · S-Leasing) · Trade in · Mobile Care · Extended W. — ส่งยอดผ่านกลุ่ม LINE รอบ 14.00 / 17.00 / สิ้นวัน ·
+    <a href="../ln/">Lower North Sale Monitoring</a></div>
+  <div id="lb"></div>
+  <footer>อัปเดตอัตโนมัติทุก 2 นาที · ยอดเป็นจำนวนเคส สะสมของวัน · ส่งซ้ำในรอบเดียวกัน = ใช้ยอดล่าสุด</footer>
 </div>
-<div class="tip" id="tip"></div>
-
-<script>
-// ===== ตั้งค่า: URL ของ Apps Script Web app (ลงท้าย /exec) =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbzOsSI2eQgFE0BzaqnPl7yuSyZdhI1DruFeQ2Y08DfqW4WjupMRTz5RWfGStYyhBOB6/exec';
-const REFRESH_MS = 120000;
-
-const api = new URLSearchParams(location.search).get('api') || API_URL;
-const nf = new Intl.NumberFormat('en-US');
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const bkkToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
-const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-const thDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
-
-let period = 'today', data = null, metric = null, timer = null;
-let sortB = { key: '_total', dir: -1 }, sortS = { key: '_total', dir: -1 };
-
-function range() {
-  const t = bkkToday();
-  if (period === 'yesterday') return [addDays(t, -1), addDays(t, -1)];
-  if (period === 'month') return [t.slice(0, 8) + '01', t];
-  if (period === 'pick') return [$('pick').value, $('pick').value];
-  return [t, t];
-}
-
-async function load() {
-  const [from, to] = range();
-  $('main').classList.add('loading');
-  try {
-    const r = await fetch(api + '?action=data&from=' + from + '&to=' + to, { cache: 'no-store' });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'ข้อมูลไม่ถูกต้อง');
-    data = j;
-    if (!metric) metric = j.fields[0].key;
-    $('msg').innerHTML = '';
-    render();
-  } catch (e) {
-    $('msg').innerHTML = '<div class="msg err">โหลดข้อมูลไม่สำเร็จ: ' + esc(e.message) +
-      '<br>ตรวจว่า URL ของ Apps Script ถูกต้อง และ Deploy เวอร์ชันล่าสุดแล้ว</div>';
-  } finally {
-    $('main').classList.remove('loading');
-  }
-  clearTimeout(timer);
-  if (range()[1] === bkkToday()) timer = setTimeout(load, REFRESH_MS);
-}
-
-function aggregate() {
-  const F = data.fields.map(f => f.key);
-  const blank = () => Object.fromEntries(F.map(k => [k, 0]));
-  const branches = new Map(data.branches.map(b => [b, { name: b, ...blank(), _last: '', _staff: new Set() }]));
-  const staff = new Map();
-  for (const s of data.sales) {
-    if (!branches.has(s.branch)) branches.set(s.branch, { name: s.branch, ...blank(), _last: '', _staff: new Set() });
-    const b = branches.get(s.branch);
-    const key = s.branch + '|' + s.staff;
-    if (!staff.has(key)) staff.set(key, { name: s.staff, branch: s.branch, ...blank(), _last: '' });
-    const p = staff.get(key);
-    const stamp = s.date + ' ' + s.time;
-    for (const k of F) { const v = s.v[k] || 0; b[k] += v; p[k] += v; }
-    b._staff.add(s.staff);
-    if (stamp > b._last) b._last = stamp;
-    if (stamp > p._last) p._last = stamp;
-  }
-  const tot = r => F.reduce((a, k) => a + r[k], 0);
-  const B = [...branches.values()].map(b => ({ ...b, _total: tot(b), _sent: b._last !== '', _n: b._staff.size }));
-  const S = [...staff.values()].map(p => ({ ...p, _total: tot(p) }));
-  return { F, B, S };
-}
-
-const lastLabel = (stamp, single) => !stamp ? '—' : single ? stamp.slice(11) + ' น.' : thDate(stamp.slice(0, 10)) + ' ' + stamp.slice(11);
-
-function render() {
-  const { F, B, S } = aggregate();
-  const labels = Object.fromEntries(data.fields.map(f => [f.key, f.label]));
-  const single = data.from === data.to;
-  const sent = B.filter(b => b._sent);
-  $('updated').textContent = (single ? thDate(data.from) : thDate(data.from) + ' – ' + thDate(data.to)) +
-    ' · ข้อมูล ณ ' + data.generatedAt.slice(11, 16) + ' น.';
-
-  // tiles
-  $('tiles').innerHTML = F.map(k => {
-    const v = B.reduce((a, b) => a + b[k], 0);
-    const nb = B.filter(b => b[k] > 0).length;
-    return '<div class="tile"><div class="label">' + esc(labels[k]) + '</div><div class="value">' + nf.format(v) +
-      '</div><div class="note">' + nb + ' สาขาที่มียอด</div></div>';
-  }).join('');
-
-  // status
-  const missing = B.filter(b => !b._sent).map(b => b.name);
-  $('statusTitle').textContent = single
-    ? 'การส่งยอด: ส่งแล้ว ' + sent.length + ' / ' + B.length + ' สาขา'
-    : 'สาขาที่ส่งยอดในช่วงนี้: ' + sent.length + ' / ' + B.length + ' สาขา';
-  $('status').innerHTML = !B.length ? '<span class="hint">ยังไม่มีพนักงานลงทะเบียน</span>'
-    : missing.length
-      ? '<span class="hint" style="margin:0 4px 0 0">ยังไม่ส่ง:</span>' + missing.map(n => '<span class="pill bad">' + esc(n) + '</span>').join('')
-      : '<span class="pill ok">ส่งครบทุกสาขา</span>';
-
-  // metric tabs + chart
-  $('metricTabs').innerHTML = F.map(k => '<button class="chip" role="tab" data-m="' + k + '" aria-pressed="' + (k === metric) + '">' + esc(labels[k]) + '</button>').join('');
-  const rows = [...B].sort((a, b) => b[metric] - a[metric] || a.name.localeCompare(b.name, 'th'));
-  const max = Math.max(1, ...rows.map(r => r[metric]));
-  $('chart').innerHTML = rows.length ? rows.map((r, i) =>
-    '<div class="row' + (r[metric] ? '' : ' zero') + '" data-i="' + i + '"><div class="name" title="' + esc(r.name) + '">' + esc(r.name) +
-    '</div><div class="track"><div class="fill" style="width:' + (r[metric] / max * 100) + '%"></div></div><div class="num">' + nf.format(r[metric]) + '</div></div>'
-  ).join('') : '<p class="hint">ไม่มีข้อมูล</p>';
-  $('chart').onmousemove = e => {
-    const el = e.target.closest('.row'); if (!el) return hideTip();
-    const r = rows[+el.dataset.i];
-    showTip(e, '<b>' + esc(r.name) + '</b>' + F.map(k => (k === metric ? '<strong>' : '') + esc(labels[k]) + ': ' + nf.format(r[k]) + (k === metric ? '</strong>' : '')).join('<br>') +
-      '<br><span style="color:var(--muted)">ส่งล่าสุด ' + lastLabel(r._last, single) + '</span>');
-  };
-  $('chart').onmouseleave = hideTip;
-
-  // branch table
-  const bCols = [{ k: 'name', l: 'สาขา', t: 1 }, ...F.map(k => ({ k, l: labels[k] })), { k: '_total', l: 'รวม' }, { k: '_n', l: 'คนที่ส่ง' }, { k: '_last', l: 'ส่งล่าสุด', t: 1 }];
-  const Bs = sortRows(B, sortB);
-  $('branchTable').innerHTML = thead(bCols, sortB, 'b') + '<tbody>' + Bs.map(b =>
-    '<tr class="' + (b._sent ? '' : 'missing') + '"><td>' + esc(b.name) + '</td>' + F.map(k => cell(b[k], b._sent)).join('') +
-    cell(b._total, b._sent) + cell(b._n, b._sent) + '<td>' + (b._sent ? lastLabel(b._last, single) : 'ยังไม่ส่ง') + '</td></tr>').join('') +
-    '</tbody><tfoot><tr><td>รวม</td>' + F.map(k => '<td>' + nf.format(B.reduce((a, b) => a + b[k], 0)) + '</td>').join('') +
-    '<td>' + nf.format(B.reduce((a, b) => a + b._total, 0)) + '</td><td>' + nf.format(S.length) + '</td><td></td></tr></tfoot>';
-
-  // staff table
-  const sCols = [{ k: '_rank', l: '#' }, { k: 'name', l: 'พนักงาน', t: 1, c: 'l' }, { k: 'branch', l: 'สาขา', t: 1, c: 'l' }, ...F.map(k => ({ k, l: labels[k] })), { k: '_total', l: 'รวม' }, { k: '_last', l: 'ส่งล่าสุด', t: 1 }];
-  const ranked = [...S].sort((a, b) => b._total - a._total).map((p, i) => ({ ...p, _rank: i + 1 }));
-  const Ss = sortRows(ranked, sortS);
-  $('staffTable').innerHTML = thead(sCols, sortS, 's') + '<tbody>' + (Ss.length ? Ss.map(p =>
-    '<tr><td>' + p._rank + '</td><td class="l">' + esc(p.name) + '</td><td class="l">' + esc(p.branch) + '</td>' +
-    F.map(k => cell(p[k], true)).join('') + '<td><b>' + nf.format(p._total) + '</b></td><td>' + lastLabel(p._last, single) + '</td></tr>').join('')
-    : '<tr><td colspan="' + sCols.length + '" class="l dash">ยังไม่มีพนักงานส่งยอดในช่วงนี้</td></tr>') + '</tbody>';
-}
-
-function cell(v, show) { return show && v ? '<td>' + nf.format(v) + '</td>' : '<td class="dash">' + (show ? '0' : '—') + '</td>'; }
-function thead(cols, s, id) {
-  return '<thead><tr>' + cols.map(c => '<th class="' + (c.c || '') + '" data-t="' + id + '" data-k="' + c.k + '"' +
-    (s.key === c.k ? ' aria-sort="' + (s.dir < 0 ? 'descending' : 'ascending') + '"' : '') + '>' + esc(c.l) + '</th>').join('') + '</tr></thead>';
-}
-function sortRows(rows, s) {
-  return [...rows].sort((a, b) => {
-    const x = a[s.key], y = b[s.key];
-    const c = typeof x === 'string' ? String(x).localeCompare(String(y), 'th') : x - y;
-    return c * s.dir || (a._rank || 0) - (b._rank || 0) || String(a.name).localeCompare(String(b.name), 'th');
-  });
-}
-function showTip(e, html) { const t = $('tip'); t.innerHTML = html; t.style.display = 'block';
-  const x = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - t.offsetHeight - 8);
-  t.style.left = x + 'px'; t.style.top = y + 'px'; }
-function hideTip() { $('tip').style.display = 'none'; }
-
-document.addEventListener('click', e => {
-  const p = e.target.closest('[data-p]');
-  if (p) { period = p.dataset.p; $('pick').value = ''; setPressed(); load(); return; }
-  const m = e.target.closest('[data-m]');
-  if (m) { metric = m.dataset.m; render(); return; }
-  const th = e.target.closest('th[data-k]');
-  if (th) {
-    const s = th.dataset.t === 'b' ? sortB : sortS;
-    if (s.key === th.dataset.k) s.dir *= -1; else { s.key = th.dataset.k; s.dir = th.dataset.k === 'name' || th.dataset.k === 'branch' || th.dataset.k === '_rank' ? 1 : -1; }
-    render();
-  }
-});
-$('pick').max = bkkToday();
-$('pick').addEventListener('change', () => { if ($('pick').value) { period = 'pick'; setPressed(); load(); } });
-$('refresh').addEventListener('click', load);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && range()[1] === bkkToday()) load(); });
-function setPressed() { document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === period)); }
-load();
-</script>
+<script>LBV.mount(document.getElementById('lb'));</script>
 </body>
 </html>

@@ -232,8 +232,13 @@ page `pipeline/perf_page.html` → `performance/index.html` (perf_page.py, built
   month = the cap month. Assumptions to confirm with Nami: Apple Sheep = Apple-brand ACC lines; churn value = Rev Req − Rev Save.
 
 ## บริการเสริมจากบอท LINE aeg work (Nami, 10 Dec 2026)
-- Staff text `#ยอด สินเชื่อ 2 Trade in 1 Mobile Care 3 Extended W. 1` in a LINE group; the bot (Apps Script bound to Google Sheet `LINE_Sales_Bot`,
-  sheet `Sales`, one row per staff per day = cumulative day total) serves JSON at `<web app>/exec?action=data&from=YYYY-MM-DD&to=YYYY-MM-DD`.
-- Read live in the browser (no pipeline step): `salesbot/index.html` (standalone, linked from the bot's 22:00 summary),
-  `ln_monitor.html` tab `lb` "บริการเสริม (LINE)", `ln_summary.html` overview cards `#lbOvCards` + tab `lb`. URL is `LB_API` / `API_URL` in each page.
-- These are self-reported counts (cases); HQ's Trade_In / loan / Mobile Care / Extended files stay the official numbers in Analysis / Target tabs.
+- Branches text in a LINE group, silent bot (Apps Script bound to Google Sheet `LINE_Sales_Bot`):
+  `#ยอด 14.00 True Shop Central Phitsanulok` then one line per staff `<emp id> <name>: SG 1, TI 1, MC 2` (`-` = no sales).
+  Items: loans PN (Paynext Extra) / SF+ / SG / UF (U-fund) / SL (S-Leasing), TI (Trade in), MC (Mobile Care), EW (Extended W.).
+  Every round is the cumulative day total; rounds 14.00 / 17.00 / สิ้นวัน (no round typed: before 15:00 / before 19:00 / later).
+  Sheet `Reports` = one row per date x round x emp id (resend replaces); `Issues` = unreadable lines / ids not in the roster.
+- Roster: `ln_page.roster()` writes `ln/roster.json` (shops + staff from DATA.mp / names / mps tags); the bot fetches it (cached 6 h).
+- Bot pushes alerts to Nami only (15:00 / 18:00 / 22:00 via a 10-minute `tick` trigger); never replies in the group.
+- Views: `salesbot/lb.js` (LBV.mount / LBV.cards) reads `<web app>/exec?action=data&from&to` live, used by `salesbot/index.html`,
+  `ln_monitor.html` tab `lb` and `ln_summary.html` (overview cards `#lbOvCards` + tab `lb`). API URL = `API` in lb.js.
+- Self-reported counts; HQ Trade_In / loan / Mobile Care / Extended files stay the official numbers in Analysis / Target tabs.
