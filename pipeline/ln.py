@@ -613,7 +613,10 @@ def build():
     try:
         import battle
         bt = json.load(open(_p('ln_battle.json'), encoding='utf-8')) if os.path.exists(_p('ln_battle.json')) else {}
-        bt['iphone'] = battle.iphone(); data['battle'] = bt
+        bt['iphone'] = battle.iphone()
+        try: bt['gp'] = battle.gameplans()   # Game Plan by model, area ranking (Nami 10 Dec 2026)
+        except Exception as e: print('ln: game plan skipped', repr(e)); bt['gp'] = []
+        data['battle'] = bt
     except Exception as e: print('ln: battle skipped', repr(e)); data['battle'] = None
     # True Online installs (HQ "Pending Install TOL" file, forms.py -> tol_install.update), Nami 5 Dec 2026
     try:
