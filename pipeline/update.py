@@ -178,7 +178,7 @@ def merge_sales(paths):
     old = load_sim(); changed = set()
     for path in paths:
         raw, label = read_csv_any(path)
-        watch_hits(raw); _vivo(vivo.add_sales, raw); _vivo(tecno.add_sales, raw); _vivo(gia.add_sales, raw); _vivo(perf.add_sales, raw); _vivo(ln.add_sales, raw); _vivo(battle.add_sales, raw); _vivo(pdt.add_sales, raw)
+        watch_hits(raw); _vivo(vivo.add_sales, raw); _vivo(tecno.add_sales, raw); _vivo(gia.add_sales, raw); _vivo(perf.add_sales, raw); _vivo(ln.add_sales, raw); _vivo(battle.add_sales, raw); _vivo(battle.gp_add_sales, raw); _vivo(pdt.add_sales, raw)
         new = sim_rows(raw); n0 = 0 if old is None else len(old)
         add = new if old is None else new[~new.key.isin(set(old.key))]
         changed |= set(_month(add))
@@ -187,7 +187,7 @@ def merge_sales(paths):
         if bd.notna().any() and bd.max().strftime('%Y-%m-%d %H:%M') > meta.get('sales_asof', ''): meta['sales_asof'] = bd.max().strftime('%Y-%m-%d %H:%M')
         print(f'sales: {label}: {len(raw):,} rows, SIM PRE {len(new):,}, new to state {len(old) - n0:,}, bills {bd.min():%Y-%m-%d}..{bd.max():%Y-%m-%d %H:%M}')
     save_sim(old, changed)
-    _cur = json.load(open(os.path.join(ST, 'meta.json'))) if os.path.exists(os.path.join(ST, 'meta.json')) else {}; json.dump({**_cur, **{k_: v_ for k_, v_ in meta.items() if not k_.startswith(('vivo_', 'gia_', 'tecno_', 'mom2750_', 'war_iphone_'))}}, open(os.path.join(ST, 'meta.json'), 'w'), indent=1)  # keep vivo_* keys written by vivo.py
+    _cur = json.load(open(os.path.join(ST, 'meta.json'))) if os.path.exists(os.path.join(ST, 'meta.json')) else {}; json.dump({**_cur, **{k_: v_ for k_, v_ in meta.items() if not k_.startswith(('vivo_', 'gia_', 'tecno_', 'mom2750_', 'war_iphone_', 'gp_'))}}, open(os.path.join(ST, 'meta.json'), 'w'), indent=1)  # keep vivo_* keys written by vivo.py
 
 def merge_stock(path):
     st, label = read_csv_any(path)
@@ -207,8 +207,9 @@ def merge_stock(path):
     _vivo(vivo.set_stock, st, meta['stock_asof'])
     _vivo(tecno.set_stock, st, meta['stock_asof'])
     _vivo(perf.set_stock, st, meta['stock_asof'])
+    _vivo(battle.gp_set_stock, st, meta['stock_asof'])
     _vivo(ln.add_stock, st, meta['stock_asof'])
-    _cur = json.load(open(os.path.join(ST, 'meta.json'))) if os.path.exists(os.path.join(ST, 'meta.json')) else {}; json.dump({**_cur, **{k_: v_ for k_, v_ in meta.items() if not k_.startswith(('vivo_', 'gia_', 'tecno_', 'mom2750_'))}}, open(os.path.join(ST, 'meta.json'), 'w'), indent=1)  # keep vivo_* keys written by vivo.py
+    _cur = json.load(open(os.path.join(ST, 'meta.json'))) if os.path.exists(os.path.join(ST, 'meta.json')) else {}; json.dump({**_cur, **{k_: v_ for k_, v_ in meta.items() if not k_.startswith(('vivo_', 'gia_', 'tecno_', 'mom2750_', 'gp_'))}}, open(os.path.join(ST, 'meta.json'), 'w'), indent=1)  # keep vivo_* keys written by vivo.py
     print(f'stock: {label}: {len(st):,} rows, SIM PRE {len(k):,}')
 
 def merge_targets(paths):

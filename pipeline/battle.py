@@ -236,3 +236,97 @@ def iphone():
     meta = json.load(open(_p('meta.json'))) if os.path.exists(_p('meta.json')) else {}
     asof = max([v for d, v in meta.get('war_iphone_asof', {}).items() if d0 <= d <= d1] or [''])
     return {**cfg, 'act': act, 'asof': asof[:16]}
+
+# ---------- Game Plan by model (Nami 10 Dec 2026): one Device model's units per WW shop per day from the daily_sales files, stock per
+# shop from the stock file, ranked per area against HQ's per-area targets per day (Nami's image "A08 4/64": Target / Actual / %Ach /
+# Diff / Stock / Store No Sale). Config + targets in state/ln_gameplan.json; a new plan = a new entry there (key, models, from, to, targets).
+GP_CFG = [{'key': 'a08', 'title': 'Game Plan A08 4/64', 'models': ['GALAXY A08 4G 4/64GB'], 'desc': r'\bA08\b.*\b4/64\b',
+           'from': '2026-12-10', 'to': '2026-12-13',
+           'targets': {'BMA I (North West)': 19, 'Lower South': 6, 'Upper Northeast': 14, 'Upper South': 8, 'BMA II (South West)': 13,
+                       'East': 10, 'Lower North': 5, 'Lower Northeast': 15, 'BMA IV (South East)': 14, 'BMA V (Central)': 15,
+                       'Central Northeast': 10, 'BMA III (North East)': 14, 'Central': 7, 'Upper North': 10, 'West': 9}}]
+
+def _gp_cfg():
+    fp = _p('ln_gameplan.json')
+    if not os.path.exists(fp): json.dump(GP_CFG, open(fp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    return json.load(open(fp, encoding='utf-8'))
+
+def _gp_match(g):
+    """(product code, description) -> bool for one plan: the codes of its models in perf_items, else the description pattern"""
+    codes = set()
+    fi = _p('perf_items.csv')
+    if os.path.exists(fi):
+        it = pd.read_csv(fi, dtype=str).fillna('')
+        codes = set(it[it.model.str.strip().str.upper().isin([m.upper() for m in g.get('models', [])])].code.str.strip())
+    rx = re.compile(g.get('desc') or r'$^', re.I)
+    return lambda c, d: str(c).strip() in codes or (str(d).upper().startswith('H/S') and 'FOC' not in str(d).upper() and bool(rx.search(str(d))))
+
+def gp_add_sales(raw):
+    """daily_sales file -> state/gp_<key>.csv.gz (day, shop, q) for every WW shop, the plan's days found in the file (>= 100 rows)"""
+    if 'DESCRIPTION' not in raw or 'PRODUCT_CODE' not in raw: return
+    bd = pd.to_datetime(raw.BILL_DATE, format=FMT, errors='coerce'); day = bd.dt.strftime('%Y-%m-%d')
+    cnt = day.value_counts(); main = {d for d, x in cnt.items() if x >= 100}
+    ar = _areas(); shop = raw.SHOP_CODE.astype(str).str.strip()
+    for g in _gp_cfg():
+        days = {d for d in main if g['from'] <= d <= g['to']}
+        if not days: continue
+        f = _gp_match(g)
+        ok = [f(c, d) for c, d in zip(raw.PRODUCT_CODE, raw.DESCRIPTION)]
+        v = raw[pd.Series(ok, index=raw.index) & day.isin(days) & shop.isin(ar)].copy()
+        v['day'] = day[v.index]; v['shop'] = shop[v.index]; v['q'] = pd.to_numeric(v.QTY, errors='coerce').fillna(0)
+        agg = v.groupby(['day', 'shop'], as_index=False).q.sum()
+        fp = _p(f"gp_{g['key']}.csv.gz")
+        old = pd.read_csv(fp, dtype={'day': str, 'shop': str}) if os.path.exists(fp) else None
+        out = pd.concat([old[~old.day.isin(days)], agg]) if old is not None else agg
+        out.sort_values(['day', 'shop']).to_csv(fp, index=False, compression='gzip')
+        mfp = _p('meta.json'); meta = json.load(open(mfp)) if os.path.exists(mfp) else {}
+        a = meta.get('gp_asof', {}); a[g['key']] = max(a.get(g['key'], ''), bd[day.isin(days)].max().strftime('%Y-%m-%d %H:%M'))
+        meta['gp_asof'] = a; json.dump(meta, open(mfp, 'w'), indent=1)
+        print(f"battle: game plan {g['key']} days {sorted(days)} · {int(agg.q.sum())} units")
+
+def gp_set_stock(st, asof=None):
+    """stock file -> state/gp_<key>_stock.csv (shop, qty) for every WW shop while the plan runs (or starts within 7 days)"""
+    pn = 'PRODUCT_NAME' if 'PRODUCT_NAME' in st else 'DESCRIPTION'
+    if pn not in st or 'PRODUCT_CODE' not in st: return
+    ar = _areas(); today = _bkk().strftime('%Y-%m-%d'); soon = (_bkk() + datetime.timedelta(days=7)).strftime('%Y-%m-%d')
+    for g in _gp_cfg():
+        if not (g['from'] <= soon and today <= g['to']): continue
+        f = _gp_match(g); k = st[[f(c, d) for c, d in zip(st.PRODUCT_CODE, st[pn])]].copy()
+        k['shop'] = k.SHOP_CODE.astype(str).str.strip(); k = k[k.shop.isin(ar)]
+        k['qty'] = pd.to_numeric(k.AMOUNT, errors='coerce').fillna(1) if 'AMOUNT' in k else 1
+        out = k.groupby('shop', as_index=False).qty.sum(); out['asof'] = asof or ''
+        out.to_csv(_p(f"gp_{g['key']}_stock.csv"), index=False)
+        print(f"battle: game plan {g['key']} stock {int(out.qty.sum())} units in {len(out)} shops")
+
+def gameplans():
+    """per plan for the page: cfg + per area {day: units}, stock, shops (WW shops with Device sales this month), shops with no sale per day"""
+    ar = _areas(); out = []
+    meta = json.load(open(_p('meta.json'))) if os.path.exists(_p('meta.json')) else {}
+    for g in _gp_cfg():
+        fp, sp = _p(f"gp_{g['key']}.csv.gz"), _p(f"gp_{g['key']}_stock.csv")
+        x = pd.read_csv(fp, dtype={'day': str, 'shop': str}) if os.path.exists(fp) else pd.DataFrame(columns=['day', 'shop', 'q'])
+        s = pd.read_csv(sp, dtype={'shop': str}) if os.path.exists(sp) else pd.DataFrame(columns=['shop', 'qty', 'asof'])
+        live = set()   # shops that sell Device this month (HQ counts stores like this, not every shop of the master)
+        nf = _p(f"nat_dev_{g['from'][:7]}.csv.gz")
+        if os.path.exists(nf): live = set(pd.read_csv(nf, dtype={'shop': str}, usecols=['shop']).shop.str.strip())
+        live |= set(x.shop) | set(s.shop)
+        A = {}
+        for sh, a in ar.items():
+            if sh not in live: continue
+            o = A.setdefault(a, {'act': {}, 'stock': 0, 'shops': 0, 'sold': {}}); o['shops'] += 1
+        for r in x.itertuples():
+            a = ar.get(r.shop)
+            if a is None or a not in A: continue
+            A[a]['act'][r.day] = A[a]['act'].get(r.day, 0) + int(r.q)
+            if r.q > 0: A[a]['sold'][r.day] = A[a]['sold'].get(r.day, 0) + 1
+        for r in s.itertuples():
+            a = ar.get(r.shop)
+            if a in A: A[a]['stock'] += int(r.qty)
+        sx = x[x.q > 0]   # shops with at least one unit from the first day to each day (cumulative Store No Sale)
+        for d in sorted(set(sx.day)):
+            for sh in set(sx[sx.day <= d].shop):
+                a = ar.get(sh)
+                if a in A: A[a].setdefault('sold_cum', {})[d] = A[a].get('sold_cum', {}).get(d, 0) + 1
+        out.append({**{k: g[k] for k in ('key', 'title', 'from', 'to', 'targets')}, 'areas': A,
+                    'asof': meta.get('gp_asof', {}).get(g['key'], ''), 'stock_asof': str(s['asof'].iloc[0]) if len(s) else ''})
+    return out
