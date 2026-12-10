@@ -1742,7 +1742,7 @@ function gpRankModel(g, mode) {
   const P = gpArea(g), dd = []; for (let d = new Date(g.from + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= g.to; d.setUTCDate(d.getUTCDate() + 1)) dd.push(d.toISOString().slice(0, 10));
   const have = dd.filter(d => Object.values(P.areas).some(a => a.act[d] != null)), last = have.at(-1), use = mode === 'td' ? (last ? [last] : []) : have;
   const rows = Object.entries(P.targets).map(([a, t]) => {
-    const o = P.areas[a] || { act: {}, sold: {}, stock: 0, shops: 0 }, tg = t * use.length, ac = use.reduce((x, d) => x + (o.act[d] || 0), 0);
+    const o = P.areas[a] || { act: {}, sold: {}, stock: 0, shops: 0 }, tg = t * Math.max(1, use.length), ac = use.reduce((x, d) => x + (o.act[d] || 0), 0);
     const ns = o.shops - (last ? ((mode === 'td' ? o.sold : o.sold_cum || {})[last] || 0) : 0);
     return { a, tg, ac, ach: tg ? ac / tg : null, diff: ac - tg, stock: o.stock, shops: o.shops, ns };
   });
@@ -1750,7 +1750,7 @@ function gpRankModel(g, mode) {
   rows.forEach((r, i) => r.rank = i && rows[i - 1].ach === r.ach && rows[i - 1].ac === r.ac ? rows[i - 1].rank : i + 1);
   const T = rows.reduce((o, r) => ({ tg: o.tg + r.tg, ac: o.ac + r.ac, stock: o.stock + r.stock, shops: o.shops + r.shops, ns: o.ns + r.ns }), { tg: 0, ac: 0, stock: 0, shops: 0, ns: 0 });
   const dl = d => kLab(kOf(d));
-  return { P, rows, T, last, use, label: !use.length ? 'ยังไม่มียอด' : mode === 'td' ? 'Today ' + dl(last) : `สะสม ${dl(use[0])}${use.length > 1 ? ' – ' + dl(last) : ''} (${use.length} วัน)` };
+  return { P, rows, T, last, use, label: !use.length ? 'ยังไม่มียอด (เป้า 1 วัน)' : mode === 'td' ? 'Today ' + dl(last) : `สะสม ${dl(use[0])}${use.length > 1 ? ' – ' + dl(last) : ''} (${use.length} วัน)` };
 }
 function gpRankShow() {
   const g = GPLANS[GPR.i], R = gpRankModel(g, GPR.mode), P = R.P;
