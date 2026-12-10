@@ -1666,10 +1666,55 @@ async function lfLive() {
   } catch (e) { LF.err = String(e.message || e); }
   header(); if (S.tab !== 'war' && S.tab !== 'stock') render();
 }
+// ---------- Game Plan รุ่น (Nami 10 Dec 2026): units of one Device model per shop per day vs a per-day target.
+// A08 10-13 Dec: Central Phitsanulok 4/day, other shops 3/day, the shops of each FRM together 2/day (my reading: 2 per FRM group).
+// Sales = TSM Device lines (DATA.tl), so a day shows once its TSM file has come in. New plan = add / edit an entry here.
+const GPLANS = [
+  { title: 'Game Plan A08', match: 'GALAXY A08', prod: 'D', from: '2026-12-10', to: '2026-12-13', def: 3, shop: { '80101198': 4 },
+    groups: [{ t: 'FRM สิโรธร', shops: ['80101308', '80101658'], target: 2 }, { t: 'FRM พรสุดา', shops: ['80101656', '80100865', '80101665'], target: 2 }],
+    rule: 'Central Phitsanulok 4 เครื่อง/วัน · สาขาอื่น 3 เครื่อง/วัน · สาขาในความดูแลของ FRM รวมกัน 2 เครื่อง/วัน (ต่อ FRM)' },
+];
+function gplanCard(g) {
+  const k0 = isoK(g.from), k1 = isoK(g.to), f = matcher(g.match), days = [];
+  for (let k = k0; k <= k1; k++) days.push(k);
+  const kData = Math.min(k1, TSM_LAST), nD = Math.max(0, kData - k0 + 1), q = {};
+  for (const r of DATA.tl) if (r[2] === g.prod && r[0] >= k0 && r[0] <= k1 && f(r[5])) { const o = q[r[3]] || (q[r[3]] = {}); o[r[0]] = (o[r[0]] || 0) + r[6]; }
+  const stk = {}; if (DATA.stk) for (const r of DATA.stk.items) if (r[1] === g.prod && f(r[3] + ' ' + (r[15] || '') + ' ' + (r[13] || ''))) stk[r[0]] = (stk[r[0]] || 0) + r[4];
+  const inG = new Set(g.groups.flatMap(x => x.shops)), codes = new Set(DATA.shops.map(s => s.c));
+  const sum = (cs, k) => cs.reduce((a, c) => a + ((q[c] || {})[k] || 0), 0);
+  const rows = [], tot = { t: 0, d: days.map(() => 0) };
+  const row = (name, cs, t, cls) => {
+    const d = days.map(k => sum(cs, k)), a = d.reduce((x, y, i) => x + (days[i] <= kData ? y : 0), 0), st = cs.reduce((x, c) => x + (stk[c] || 0), 0);
+    const tt = t == null ? null : t * nD, ach = tt ? a / tt : null;
+    const cells = d.map((v, i) => days[i] > kData ? `<td class="sep" style="color:var(--muted)">รอข้อมูล</td>` : t == null ? `<td class="sep">${fmt(v)}</td>`
+      : `<td class="sep"><span class="pill ${v >= t ? 'ok' : v > 0 ? 'warn' : 'bad'}">${fmt(v)} / ${fmt(t)}</span></td>`).join('');
+    rows.push(`<tr${cls ? ` class="${cls}"` : ''}><td class="l">${name}</td><td>${t == null ? '' : fmt(t)}</td>${cells}<td class="sep"><b>${fmt(a)}</b></td><td>${tt == null ? '' : fmt(tt)}</td><td>${ach == null ? '' : `<span class="pill ${status(ach)[0]}">${pct(ach)}</span>`}</td><td>${tt == null || !nD ? '' : a >= tt ? '<span class="up">+' + fmt(a - tt) + '</span>' : '<span class="down">' + fmt(a - tt) + '</span>'}</td><td class="sep">${fmt(st)}</td></tr>`);
+    if (t != null) { tot.t += t; d.forEach((v, i) => tot.d[i] += v); }
+  };
+  for (const s of SHOPS.filter(s => !inG.has(s.c)).sort((a, b) => (g.shop[b.c] || g.def) - (g.shop[a.c] || g.def))) row(esc(shopName(s.c)), [s.c], g.shop[s.c] ?? g.def);
+  for (const x of g.groups) {
+    const cs = x.shops.filter(c => codes.has(c));
+    row(`<b>${esc(x.t)}</b> <span style="color:var(--muted);font-size:12px">(${cs.length} สาขา รวมกัน)</span>`, cs, x.target, 'sec');
+    for (const c of cs) row('&nbsp;&nbsp;&nbsp;' + esc(shopName(c)), [c], null, 'sub2');
+  }
+  const ta = tot.d.reduce((x, y, i) => x + (days[i] <= kData ? y : 0), 0), tt = tot.t * nD, tach = tt ? ta / tt : null;
+  const tst = Object.entries(stk).filter(([c]) => codes.has(c)).reduce((a, [, v]) => a + v, 0);
+  const tRow = `<tr class="tot"><td class="l">รวม Lower North</td><td>${fmt(tot.t)}</td>${tot.d.map((v, i) => days[i] > kData ? '<td class="sep"></td>' : `<td class="sep"><span class="pill ${v >= tot.t ? 'ok' : 'bad'}">${fmt(v)} / ${fmt(tot.t)}</span></td>`).join('')}<td class="sep">${fmt(ta)}</td><td>${fmt(tt)}</td><td>${tach == null ? '—' : `<span class="pill ${status(tach)[0]}">${pct(tach)}</span>`}</td><td>${!nD ? '—' : ta >= tt ? '<span class="up">+' + fmt(ta - tt) + '</span>' : '<span class="down">' + fmt(ta - tt) + '</span>'}</td><td class="sep">${fmt(tst)}</td></tr>`;
+  const kpi = [['เป้า Lower North / วัน', fmt(tot.t) + ' เครื่อง'], ['เป้าทั้งช่วง ' + days.length + ' วัน', fmt(tot.t * days.length) + ' เครื่อง'],
+    [nD ? `ทำได้ ${kLab(k0)}${nD > 1 ? ' – ' + kLab(kData) : ''}` : 'ทำได้', nD ? fmt(ta) + ' เครื่อง' : 'รอข้อมูล'], ['%ACH ถึงวันที่มีข้อมูล', tach == null ? '—' : pct(tach)],
+    ['ต้องขายต่อวันที่เหลือ', k1 > kData ? fmt(Math.max(0, tot.t * days.length - ta) / (k1 - kData), 1) + ' เครื่อง' : '—']];
+  return `<section class="card"><h2>🎯 ${esc(g.title)} · ${kLab(k0)} – ${kLab(k1)} <span style="font-weight:400;color:var(--muted);font-size:13px">นับ Device คำค้น "${esc(g.match)}" · ยอด TSM ถึง ${kLab(TSM_LAST)}${DATA.stk && DATA.stk.asof ? ' · Stock ' + esc(DATA.stk.asof) : ''}</span></h2>
+    <div class="wmeta">เป้า: ${esc(g.rule)}</div>
+    <div class="fcn" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kpi.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+    <div class="tblwrap"><table><thead><tr><th class="l">สาขา</th><th>เป้า/วัน</th>${days.map(k => `<th class="sep">${kLab(k)}</th>`).join('')}<th class="sep">รวมทำได้</th><th>เป้าถึงวันที่มีข้อมูล</th><th>%ACH</th><th>Gap</th><th class="sep">Stock</th></tr></thead>
+    <tbody>${rows.join('')}${tRow}</tbody></table></div>
+    <div class="wmeta" style="margin-top:6px">ช่องวัน = ขายได้ / เป้า (เขียว = ถึงเป้า · เหลือง = ขายได้แต่ยังไม่ถึง · แดง = ยังไม่ขาย) · วันที่ยังไม่มีไฟล์ TSM แสดง "รอข้อมูล" · %ACH เทียบเป้าเฉพาะวันที่มีข้อมูลแล้ว</div></section>`;
+}
+const gplans = () => GPLANS.filter(g => TSM_LAST >= isoK(g.from) - 3 && TSM_LAST <= isoK(g.to) + 14).map(gplanCard).join('');
 function warTab() {
   const W = DATA.war, codes = new Set(selShops().map(s => s.c)), items = (W && W.items) || [];
   $('warSub').textContent = `กระดาน Focus ของ Lower North · ยอด Battle นับถึงวันที่ ${kLab(S.k)} ตามสาขาที่เลือก` + (W ? ` · ไฟล์ ${W.file} อัปเดต ${W.asof} น.` : '');
-  let h = battleMain();
+  let h = gplans() + battleMain();
   const boards = [...new Set(items.map(i => i.board))].sort((a, b) => { const i = x => { const j = WB.findIndex(w => x.toLowerCase().startsWith(w[0].toLowerCase())); return j < 0 ? 9 : j; }; return i(a) - i(b); });
   for (const b of boards) { const g = items.filter(i => i.board === b); h += `<section class="card"><h2>${wIcon(b)} ${esc(b)} <span style="font-weight:400;color:var(--muted);font-size:13px">${g.length} รายการ</span></h2><div class="wgrid">${g.map(i => warCard(i, codes)).join('')}</div></section>`; }
   if (!items.length) {
