@@ -1580,46 +1580,8 @@
 }
 },
 {
-"area": "UPC - Lower North",
-"rank": 11,
-"tpd": 13.0,
-"target": 26.0,
-"actual": 20.0,
-"ach": 0.769,
-"mv": [
-[
-15,
-0.6154,
-8.0
-],
-[
-11,
-0.769,
-12.0
-]
-],
-"rm": {
-"9": [
-8,
-14,
-"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-4,
-"Mini Lomsak Phetchabun",
-2
-],
-"10": [
-11,
-14,
-"ประหยัดค่าใช้จ่าย",
-7,
-"Mini Lomsak Phetchabun",
-3
-]
-}
-},
-{
 "area": "BMA III - North East",
-"rank": 12,
+"rank": 11,
 "tpd": 19.0,
 "target": 38.0,
 "actual": 28.0,
@@ -1631,7 +1593,7 @@
 14.0
 ],
 [
-12,
+11,
 0.737,
 14.0
 ]
@@ -1652,6 +1614,44 @@
 23,
 "Future Park Rangsit",
 6
+]
+}
+},
+{
+"area": "UPC - Lower North",
+"rank": 12,
+"tpd": 13.0,
+"target": 26.0,
+"actual": 19.0,
+"ach": 0.731,
+"mv": [
+[
+15,
+0.6154,
+8.0
+],
+[
+12,
+0.731,
+11.0
+]
+],
+"rm": {
+"9": [
+8,
+14,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+4,
+"Mini Lomsak Phetchabun",
+2
+],
+"10": [
+11,
+14,
+"ประหยัดค่าใช้จ่าย",
+7,
+"Mini Lomsak Phetchabun",
+3
 ]
 }
 },
@@ -2401,12 +2401,32 @@
 "UPC - Upper Northeast": 14,
 "UPC - Central Northeast": 15
 }
+],
+[
+"22:31",
+{
+"UPC - Central": 1,
+"UPC - Lower South": 2,
+"UPC - Upper South": 3,
+"UPC - West": 4,
+"BMA I - North West": 5,
+"BMA IV - South East": 6,
+"UPC - Upper North": 7,
+"BMA II - South West": 8,
+"UPC - East": 9,
+"UPC - Lower Northeast": 10,
+"BMA III - North East": 11,
+"UPC - Lower North": 12,
+"BMA V - Central": 13,
+"UPC - Upper Northeast": 14,
+"UPC - Central Northeast": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-10 21:31",
+"asof": "2026-12-10 22:31",
 "month": "2026-12"
 }
