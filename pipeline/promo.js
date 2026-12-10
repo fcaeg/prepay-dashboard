@@ -30,11 +30,11 @@ window.PROMO = {
     ],
     rule: 'หลักการเดียวกันทุกช้อป : “ส่วนกลางไม่เรียก = ห้าม Return”',
   },
-  heroNov: {   // พ.ย. 69 เท่านั้น (Travel World 1,499) - ไม่แสดงในเดือนอื่น
-    name: 'Travel World SIM', tagline: 'เที่ยวทั่วโลก เชื่อมต่อทุกเส้นทาง', period: '1–30 พ.ย. 2569',
+  hero: {   // Travel World 1,599 ลด 100 -> 1,499 ต่อถึง ธ.ค. 69 (Nami 10 Dec 2026)
+    name: 'Travel World SIM', tagline: 'เที่ยวทั่วโลก เชื่อมต่อทุกเส้นทาง', period: '1–31 ธ.ค. 2569',
     pack: 'SIM GO TRAVEL Worldwide · 15 GB | 30 วัน', was: 1599, now: 1499, off: 100, esim: true,
     matcodes: ['3000106115'],
-    code: 'AAR4196', codeName: 'Promotion Clearance SIM GO Travel Worldwide 15GB 30D', codeFrom: '2026-11-01', codeTo: '2026-11-30', codeOff: 100,
+    code: 'AAR4196', codeName: 'Promotion Clearance SIM GO Travel Worldwide 15GB 30D', codeFrom: '2026-12-01', codeTo: '2026-12-31', codeOff: 100,
   },
   cards: [
     { key: 'ready', color: '#9b3fc4', title: 'ซิมพร้อมใช้', fit: 'เหมาะกับลูกค้าที่ต้องการ “ซื้อแล้วใช้ได้ทันที”', items: [
@@ -56,7 +56,7 @@ window.PROMO = {
       { label: '399 บ. · 6GB / 10 วัน · Asia–Australia', matcodes: ['3000106113', '6000017531'] },
       { label: '549 บ. · 12GB / 10 วัน · Asia–Australia', matcodes: ['3000114724'] },
       { label: '899 บ. · 6GB / 15 วัน · Worldwide', matcodes: ['3000106114'] },
-      { label: '1,599 บ. · 15GB / 30 วัน · Worldwide', matcodes: ['3000106115'] },
+      { label: '1,499 บ. · 15GB / 30 วัน · Worldwide', note: 'โปรลด 100 บาท (ปกติ 1,599)', hot: true, matcodes: ['3000106115'] },
     ], foot: '' },
   ],
   // รายละเอียดซิมแต่ละแพ็ก (จาก Monthly Business Steering) — Stock / ขายต่อสัปดาห์ / Cover Week คำนวณจากข้อมูลจริง
@@ -82,7 +82,7 @@ window.PROMO = {
       { price: 399, mat: '3000106113', desc: 'SIM,PRE,TMH2 GOTRAVEL ASIA_VAS MULTI', zone: 'Asia · Australia', life: '6 GB | 10 วัน' },
       { price: 549, mat: '3000114724', desc: 'SIM,PRE,TMH2 GOTRAVEL ASIA V1_VAS MULTI', zone: 'Asia · Australia', life: '12 GB | 10 วัน' },
       { price: 899, mat: '3000106114', desc: 'SIM,PRE,TMH2 GOTRAVEL W 15D_VAS MULTI', zone: 'Worldwide', life: '6 GB | 15 วัน' },
-      { price: 1599, mat: '3000106115', desc: 'SIM,PRE,TMH2 GOTRAVEL W 30D_VAS MULTI', zone: 'Worldwide', life: '15 GB | 30 วัน' } ] },
+      { price: 1599, mat: '3000106115', desc: 'SIM,PRE,TMH2 GOTRAVEL W 30D_VAS MULTI', zone: 'Worldwide', life: '15 GB | 30 วัน', tag: 'ธ.ค. ลดเหลือ 1,499' } ] },
   ],
 };
 
