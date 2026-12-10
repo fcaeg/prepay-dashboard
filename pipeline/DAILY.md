@@ -230,3 +230,10 @@ page `pipeline/perf_page.html` → `performance/index.html` (perf_page.py, built
   + card "เป้ารายพนักงาน". Service & Retention: new axis Churn Cap, LOWER IS BETTER (Nami): actual = Rev Req − Rev Save of Retention_Shops
   (Postpay = TMH, True Online = TOL, True Visions = TVS) vs cap × days passed; index = cap to date ÷ actual (max 150); shown only when the Retention
   month = the cap month. Assumptions to confirm with Nami: Apple Sheep = Apple-brand ACC lines; churn value = Rev Req − Rev Save.
+
+## บริการเสริมจากบอท LINE aeg work (Nami, 10 Dec 2026)
+- Staff text `#ยอด สินเชื่อ 2 Trade in 1 Mobile Care 3 Extended W. 1` in a LINE group; the bot (Apps Script bound to Google Sheet `LINE_Sales_Bot`,
+  sheet `Sales`, one row per staff per day = cumulative day total) serves JSON at `<web app>/exec?action=data&from=YYYY-MM-DD&to=YYYY-MM-DD`.
+- Read live in the browser (no pipeline step): `salesbot/index.html` (standalone, linked from the bot's 22:00 summary),
+  `ln_monitor.html` tab `lb` "บริการเสริม (LINE)", `ln_summary.html` overview cards `#lbOvCards` + tab `lb`. URL is `LB_API` / `API_URL` in each page.
+- These are self-reported counts (cases); HQ's Trade_In / loan / Mobile Care / Extended files stay the official numbers in Analysis / Target tabs.
