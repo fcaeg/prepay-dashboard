@@ -313,8 +313,8 @@
     const d = await load(from, to || today(), force), M = model(d);
     const li = M.F.map((f, i) => f.group === 'loan' ? i : -1).filter(i => i >= 0), emp = {};
     for (const [date, m] of M.days) for (const id of m.keys()) {
-      const ed = M.empDay(date, id), o = emp[id] || (emp[id] = { n: 0, by: li.map(() => 0), sent: 0 });
-      li.forEach((i, j) => { o.by[j] += ed.total[i] || 0; o.n += ed.total[i] || 0; }); o.sent++;
+      const ed = M.empDay(date, id), o = emp[id] || (emp[id] = { n: 0, by: li.map(() => 0), sent: 0, day: {} });
+      li.forEach((i, j) => { o.by[j] += ed.total[i] || 0; o.n += ed.total[i] || 0; o.day[date] = (o.day[date] || 0) + (ed.total[i] || 0); }); o.sent++;  // day: cases per date (Today column, Nami 11 Dec 2026)
     }
     return { emp, apps: li.map(i => M.F[i].label), at: d.generatedAt, from: d.from, to: d.to };
   }
