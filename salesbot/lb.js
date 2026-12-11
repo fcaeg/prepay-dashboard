@@ -307,5 +307,17 @@
     if (opts.onClick) el.querySelectorAll('.lb-card').forEach(c => c.onclick = opts.onClick);
   }
 
-  window.LBV = { mount, cards };
+  // ---------- สินเชื่อรายพนักงานจากบอท (Nami 11 Dec 2026: ใช้กับ Tracking เครื่อง 10,000–20,000 ใน /ln/)
+  // คืนค่า { emp: {id: {n: รวมเคส, by: [ต่อ App], sent: วันที่ส่ง}}, apps: [ชื่อ App], at, from, to }
+  async function loans(from, to, force) {
+    const d = await load(from, to || today(), force), M = model(d);
+    const li = M.F.map((f, i) => f.group === 'loan' ? i : -1).filter(i => i >= 0), emp = {};
+    for (const [date, m] of M.days) for (const id of m.keys()) {
+      const ed = M.empDay(date, id), o = emp[id] || (emp[id] = { n: 0, by: li.map(() => 0), sent: 0 });
+      li.forEach((i, j) => { o.by[j] += ed.total[i] || 0; o.n += ed.total[i] || 0; }); o.sent++;
+    }
+    return { emp, apps: li.map(i => M.F[i].label), at: d.generatedAt, from: d.from, to: d.to };
+  }
+
+  window.LBV = { mount, cards, loans };
 })();
