@@ -1540,5 +1540,35 @@
   "kind": "sales",
   "at": "2026-12-11 16:53",
   "ok": true
+ },
+ "1WhAsxMTaufXweQ1r6ADU4vpg_lqxRotl": {
+  "name": "3.Self Refresh Device Rawdata This year .xlsx",
+  "kind": "srdev",
+  "at": "2026-12-11 18:00",
+  "ok": true
+ },
+ "17y3_zLUpco7tK0HcqrWK4HkWbP5d-72U": {
+  "name": "3.Self Refresh Postpaid Rawdata This year 2026 For DB.xlsx",
+  "kind": "postpay",
+  "at": "2026-12-11 18:00",
+  "ok": true
+ },
+ "1nUH4ZWg_zZ9djQcf40XOqaxaUmf60lAx": {
+  "name": "3.Self Refresh Prepaid Rawdata This year 2026.xlsx",
+  "kind": "srpre",
+  "at": "2026-12-11 18:00",
+  "ok": true
+ },
+ "1rUHgdQGFJ8-fp61Zkhhn8ugRweH9rTLT": {
+  "name": "3.Self Refresh TrueOnline Rawdata This year 2026 for DB.xlsx",
+  "kind": "tolraw",
+  "at": "2026-12-11 18:00",
+  "ok": true
+ },
+ "1ltrXPsExCKF_fr4qABvYMvgZlln1G-ut": {
+  "name": "3.Self Refresh TrueVision Rawdata This year 2026 For DB.xlsx",
+  "kind": "tvsraw",
+  "at": "2026-12-11 18:00",
+  "ok": true
  }
 }
