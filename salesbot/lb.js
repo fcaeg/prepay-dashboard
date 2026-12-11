@@ -89,39 +89,49 @@
 
   // ---------- styles (use the host page's colours when it has them)
   const CSS = `
-.lbv{--lb-panel:var(--panel,#fff);--lb-line:var(--line,#e3e0d8);--lb-muted:var(--muted,#6b6862);--lb-fg:var(--fg,#1f1e1c);--lb-bad:var(--bad,#c53b32);--lb-ok:var(--ok,#23864f);--lb-acc:var(--accent,#3a4fd6);--lb-acc2:var(--accent-soft,#e7eafb);color:var(--lb-fg);font-variant-numeric:tabular-nums}
+.lbv{--lb-panel:var(--panel,#fff);--lb-line:var(--line,#e3e0d8);--lb-muted:#1f1e1c;--lb-dim:#8a877f;--lb-fg:#111;--lb-bad:var(--bad,#c53b32);--lb-ok:var(--ok,#23864f);--lb-acc:var(--accent,#3a4fd6);--lb-acc2:var(--accent-soft,#e7eafb);color:var(--lb-fg);font-variant-numeric:tabular-nums}
 .lbv *{box-sizing:border-box}
 .lbv .lb-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .lbv .lb-seg{display:inline-flex;border:1px solid var(--lb-line);border-radius:8px;overflow:hidden;background:var(--lb-panel);flex-wrap:wrap}
-.lbv .lb-seg button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--lb-fg);padding:6px 12px;cursor:pointer;min-height:32px}
+.lbv .lb-seg button{font:inherit;font-size:15px;border:0;background:transparent;color:var(--lb-fg);padding:7px 14px;cursor:pointer;min-height:36px}
 .lbv .lb-seg button+button{border-left:1px solid var(--lb-line)}
-.lbv .lb-seg button.on{background:var(--lb-acc2);color:var(--lb-acc);font-weight:600}
-.lbv input[type=date],.lbv input[type=search],.lbv .lb-btn{font:inherit;font-size:13.5px;border:1px solid var(--lb-line);background:var(--lb-panel);color:var(--lb-fg);border-radius:8px;padding:5px 10px;min-height:32px}
+.lbv .lb-seg button.on{background:var(--lb-acc2);color:var(--lb-acc);font-weight:700}
+.lbv input[type=date],.lbv input[type=search],.lbv .lb-btn{font:inherit;font-size:15px;border:1px solid var(--lb-line);background:var(--lb-panel);color:var(--lb-fg);border-radius:8px;padding:6px 12px;min-height:36px}
 .lbv .lb-btn{cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .lbv .lb-sp{flex:1}
-.lbv .lb-sub{color:var(--lb-muted);font-size:12.5px;margin:0 0 12px}
+.lbv .lb-sub{color:var(--lb-muted);font-size:14.5px;margin:0 0 12px}
 .lbv .lb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 @media (max-width:760px){.lbv .lb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.lbv .lb-card{background:var(--lb-panel);border:1px solid var(--lb-line);border-radius:10px;padding:12px 14px;min-width:0}
-.lbv .lb-card h3{margin:0;font-size:13px;font-weight:500;color:var(--lb-muted)}
-.lbv .lb-big{font-size:30px;font-weight:700;line-height:1.15;margin-top:2px}
-.lbv .lb-big small{font-size:12.5px;font-weight:500;color:var(--lb-muted);margin-left:4px}
-.lbv .lb-kv{display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:12px;margin-top:6px}
-.lbv .lb-kv span:nth-child(odd){color:var(--lb-muted)} .lbv .lb-kv span:nth-child(even){text-align:right;font-weight:600}
-.lbv .lb-sec{background:var(--lb-panel);border:1px solid var(--lb-line);border-radius:10px;padding:14px 16px;margin-bottom:14px;min-width:0}
-.lbv .lb-sec h2{font-size:15px;font-weight:600;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lbv .lb-card{background:var(--lb-panel);border:1px solid var(--lb-line);border-radius:10px;padding:14px 16px;min-width:0}
+.lbv .lb-card h3{margin:0;font-size:17px;font-weight:700;color:var(--lb-fg)}
+.lbv .lb-big{font-size:38px;font-weight:800;line-height:1.15;margin-top:2px}
+.lbv .lb-big small{font-size:15px;font-weight:600;color:var(--lb-fg);margin-left:6px}
+.lbv .lb-kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:15.5px;margin-top:8px}
+.lbv .lb-kv span:nth-child(odd){color:var(--lb-fg)} .lbv .lb-kv span:nth-child(even){text-align:right;font-weight:700}
+.lbv .lb-sec{background:var(--lb-panel);border:1px solid var(--lb-line);border-radius:10px;padding:16px 18px;margin-bottom:14px;min-width:0}
+.lbv .lb-sec h2{font-size:18px;font-weight:700;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lbv .lb-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.lbv table{border-collapse:collapse;width:100%;font-size:12.5px}
-.lbv th,.lbv td{padding:6px 7px;border-bottom:1px solid var(--lb-line);text-align:right;white-space:nowrap}
-.lbv th{color:var(--lb-muted);font-weight:600;font-size:12px;background:var(--lb-panel);position:sticky;top:0}
-.lbv th.l,.lbv td.l{text-align:left} .lbv td.m{color:var(--lb-muted)} .lbv tr.dim td{color:var(--lb-muted)}
+.lbv table{border-collapse:collapse;width:100%;font-size:15px;color:var(--lb-fg)}
+.lbv th,.lbv td{padding:8px 9px;border-bottom:1px solid var(--lb-line);text-align:right;white-space:nowrap}
+.lbv th{color:var(--lb-fg);font-weight:700;font-size:14.5px;background:var(--lb-panel);position:sticky;top:0}
+.lbv th.l,.lbv td.l{text-align:left} .lbv td.m,.lbv span.m{color:var(--lb-dim)} .lbv tr.dim td{color:var(--lb-dim)}
 .lbv th.g{border-left:1px solid var(--lb-line)} .lbv td.g{border-left:1px solid var(--lb-line)}
 .lbv tfoot td{font-weight:700;border-top:2px solid var(--lb-line)}
-.lbv .ok{color:var(--lb-ok);font-weight:600} .lbv .bad{color:var(--lb-bad);font-weight:600} .lbv .neg{color:var(--lb-bad)}
-.lbv .lb-msg{padding:10px 12px;border:1px solid var(--lb-bad);border-radius:8px;background:var(--lb-panel);margin-bottom:12px;font-size:13.5px}
-.lbv .lb-tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--lb-acc2);color:var(--lb-acc);margin-left:4px}
+.lbv .ok{color:var(--lb-ok);font-weight:700} .lbv .bad{color:var(--lb-bad);font-weight:700} .lbv .neg{color:var(--lb-bad)}
+.lbv .lb-msg{padding:10px 12px;border:1px solid var(--lb-bad);border-radius:8px;background:var(--lb-panel);margin-bottom:12px;font-size:15px}
+.lbv .lb-tag{display:inline-block;font-size:12.5px;padding:1px 6px;border-radius:6px;background:var(--lb-acc2);color:var(--lb-acc);margin-left:4px}
 .lbv .lb-load{opacity:.5}
 .lbv .lb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.lbv .lb-shopf{position:relative}
+.lbv .lb-shopf summary{list-style:none;cursor:pointer;font-weight:600}
+.lbv .lb-shopf summary::-webkit-details-marker{display:none}
+.lbv .lb-shopf[open] summary{border-color:var(--lb-acc);color:var(--lb-acc)}
+.lbv .lb-pop{position:absolute;z-index:30;top:calc(100% + 4px);left:0;background:var(--lb-panel);border:1px solid var(--lb-line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:8px;min-width:280px;max-height:60vh;overflow:auto}
+.lbv .lb-pop label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;font-size:15px;cursor:pointer;white-space:nowrap}
+.lbv .lb-pop label:hover{background:var(--lb-acc2)}
+.lbv .lb-pop input{width:17px;height:17px}
+.lbv .lb-pop .lb-pa{display:flex;gap:6px;padding:2px 4px 8px;border-bottom:1px solid var(--lb-line);margin-bottom:4px}
+.lbv .lb-pop .lb-pa button{font:inherit;font-size:14px;border:1px solid var(--lb-line);background:var(--lb-panel);color:var(--lb-fg);border-radius:6px;padding:4px 10px;cursor:pointer}
 `;
   function injectCSS() { if (document.getElementById('lbv-css')) return; const s = document.createElement('style'); s.id = 'lbv-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -130,10 +140,12 @@
     injectCSS();
     if (el._lb) { el._lb.refresh(); return el._lb; }
     opts = opts || {};
-    const st = { per: 'today', date: '', g: 'loan', q: '', showMissing: true, d: null };
+    const SK = 'lbv-shops';   // เลือกสาขา (Nami 11 Dec 2026) — จำไว้ในเครื่อง
+    let saved = []; try { saved = JSON.parse(localStorage.getItem(SK) || '[]'); } catch (e) {}
+    const st = { per: 'today', date: '', g: 'loan', q: '', showMissing: true, d: null, sel: new Set(Array.isArray(saved) ? saved : []), fKey: '' };
     el.classList.add('lbv');
     el.innerHTML = `<div class="lb-bar"><div class="lb-seg" data-k="per"><button data-v="today" class="on">วันนี้</button><button data-v="yest">เมื่อวาน</button><button data-v="mtd">MTD</button></div>
-      <input type="date" aria-label="เลือกวันที่"><button class="lb-btn" data-a="ref">↻ รีเฟรช</button><span class="lb-sp"></span>${opts.fullLink ? `<a class="lb-btn" href="${PAGE}" target="_blank" rel="noopener">เปิดหน้าเต็ม ↗</a>` : ''}</div>
+      <input type="date" aria-label="เลือกวันที่"><details class="lb-shopf"><summary class="lb-btn">🏬 สาขา: ทั้งหมด ▾</summary><div class="lb-pop"></div></details><button class="lb-btn" data-a="ref">↻ รีเฟรช</button><span class="lb-sp"></span>${opts.fullLink ? `<a class="lb-btn" href="${PAGE}" target="_blank" rel="noopener">เปิดหน้าเต็ม ↗</a>` : ''}</div>
       <div class="lb-err"></div><div class="lb-body"></div>`;
     const $ = s => el.querySelector(s), dateIn = $('input[type=date]');
     dateIn.max = today();
@@ -154,12 +166,15 @@
     function dates(d) { const out = []; for (let x = d.from; x <= d.to; x = addD(x, 1)) out.push(x); return out; }
     function render() {
       const d = st.d, M = model(d), one = d.from === d.to, A = aggregate(M, dates(d));
-      const shops = [...A.S.values()].filter(s => !s.extra || s.any);
+      const allShops = [...A.S.values()].filter(s => !s.extra || s.any);
+      shopFilter(allShops);
+      const inSel = c => !st.sel.size || st.sel.has(c);
+      const shops = allShops.filter(s => inSel(s.c));
       const G = M.groups, Fl = M.F, loanIdx = Fl.map((f, i) => f.group === 'loan' ? i : -1).filter(i => i >= 0);
       const totAll = shops.reduce((a, s) => add(a, s.total), M.zero()), gT = gsum(M, totAll);
       const lastRound = [...M.RK].reverse().find(k => shops.some(s => s.sent[k].size)) || M.RK[0];
       const expN = shops.reduce((a, s) => a + s.staff.length, 0);
-      let h = `<p class="lb-sub">ยอดสะสมที่สาขาส่งในกลุ่ม LINE (จำนวนเคส) · ${one ? th(d.from) : th(d.from) + ' – ' + th(d.to)} · ข้อมูล ณ ${d.generatedAt.slice(11, 16)} น. · รายชื่อพนักงานจาก Manpower ${esc(d.roster.asof || '')}</p>`;
+      let h = `<p class="lb-sub">${st.sel.size ? `<b>เลือก ${shops.length} สาขา:</b> ${shops.map(s => esc(shortShop(s.name))).join(', ')} · ` : ''}ยอดสะสมที่สาขาส่งในกลุ่ม LINE (จำนวนเคส) · ${one ? th(d.from) : th(d.from) + ' – ' + th(d.to)} · ข้อมูล ณ ${d.generatedAt.slice(11, 16)} น. · รายชื่อพนักงานจาก Manpower ${esc(d.roster.asof || '')}</p>`;
 
       // tiles
       h += '<div class="lb-grid">' + G.map(g => {
@@ -202,8 +217,8 @@
       }
 
       // staff table
-      let emps = [...A.E.values()];
-      if (one && st.showMissing) M.shops.forEach(s => s.staff.forEach(id => { if (!A.E.has(id)) emps.push({ ...M.emps.get(id), total: M.zero(), missing: true }); }));
+      let emps = [...A.E.values()].filter(e => inSel(e.shop));
+      if (one && st.showMissing) M.shops.forEach(s => { if (inSel(s.c)) s.staff.forEach(id => { if (!A.E.has(id)) emps.push({ ...M.emps.get(id), total: M.zero(), missing: true }); }); });
       const q = st.q.trim().toLowerCase();
       if (q) emps = emps.filter(e => (e.id + ' ' + e.name + ' ' + (M.shops.get(e.shop) || {}).name).toLowerCase().includes(q));
       emps.sort((a, b) => (a.missing - b.missing) || sumArr(b.total) - sumArr(a.total) || String(a.name).localeCompare(String(b.name), 'th'));
@@ -212,16 +227,45 @@
         (emps.length ? emps.map((e, i) => `<tr${e.missing ? ' class="dim"' : ''}><td>${e.missing ? '' : emps.filter(x => !x.missing).indexOf(e) + 1}</td><td class="l">${esc(e.id)}</td><td class="l">${esc(e.name)}${e.unknown ? '<span class="lb-tag">ไม่อยู่ในรายชื่อ</span>' : ''}</td><td class="l">${esc(shortShop((M.shops.get(e.shop) || {}).name))}</td>${cells(e.total)}<td class="g">${e.missing ? '<span class="bad">ยังไม่ส่ง</span>' : lastLab(M, e.last, one)}</td></tr>`).join('')
           : `<tr><td class="l m" colspan="${Fl.length + 10}">ยังไม่มีพนักงานส่งยอดในช่วงนี้</td></tr>`) + '</tbody></table></div></div>';
 
-      // issues
-      if (d.issues.length) h += `<div class="lb-sec"><h2>ข้อความที่อ่านไม่ได้ / รหัสไม่ตรงรายชื่อ (${d.issues.length})</h2><p class="lb-sub">บอทไม่ตอบในกลุ่ม — ตามแก้กับสาขาแล้วให้ส่งใหม่ในรอบเดียวกัน</p><div class="lb-tw"><table>
+      // issues (ตามสาขาที่เลือก: จับจากชื่อสาขาหัวข้อความ)
+      const selNames = shops.map(s => shortShop(s.name).toLowerCase());
+      const issues = !st.sel.size ? d.issues : d.issues.filter(x => { const n = shortShop(x.shop).toLowerCase().trim(); return n && selNames.some(a => a.includes(n) || n.includes(a)); });
+      if (issues.length) h += `<div class="lb-sec"><h2>ข้อความที่อ่านไม่ได้ / รหัสไม่ตรงรายชื่อ (${issues.length})</h2><p class="lb-sub">บอทไม่ตอบในกลุ่ม — ตามแก้กับสาขาแล้วให้ส่งใหม่ในรอบเดียวกัน</p><div class="lb-tw"><table>
         <thead><tr><th class="l">เวลา</th><th class="l">รอบ</th><th class="l">สาขา (หัวข้อความ)</th><th class="l">ข้อความ</th><th class="l">ปัญหา</th></tr></thead><tbody>` +
-        d.issues.slice().reverse().map(x => `<tr><td class="l">${one ? '' : th(x.d) + ' '}${esc(x.t)}</td><td class="l">${esc(roundLab(M, x.r))}</td><td class="l">${esc(x.shop)}</td><td class="l" style="white-space:normal;min-width:220px">${esc(x.line)}</td><td class="l bad">${esc(x.why)}</td></tr>`).join('') + '</tbody></table></div></div>';
+        issues.slice().reverse().map(x => `<tr><td class="l">${one ? '' : th(x.d) + ' '}${esc(x.t)}</td><td class="l">${esc(roundLab(M, x.r))}</td><td class="l">${esc(x.shop)}</td><td class="l" style="white-space:normal;min-width:220px">${esc(x.line)}</td><td class="l bad">${esc(x.why)}</td></tr>`).join('') + '</tbody></table></div></div>';
 
       $('.lb-body').innerHTML = h;
       const s = $('.lb-body input[type=search]');
       if (s) { s.oninput = () => { st.q = s.value; const pos = s.selectionStart; render(); const n = $('.lb-body input[type=search]'); n.focus(); n.setSelectionRange(pos, pos); }; }
     }
     function sumArr(a) { return a.reduce((x, y) => x + y, 0); }
+    function saveSel() { try { localStorage.setItem(SK, JSON.stringify([...st.sel])); } catch (e) {} }
+    // dropdown เลือกสาขา (เลือกได้หลายสาขา; ไม่ติ๊กเลย = ทุกสาขา)
+    function shopFilter(list) {
+      const known = new Set(list.map(s => s.c));
+      if (list.length) [...st.sel].forEach(c => { if (!known.has(c)) st.sel.delete(c); });
+      const sum = $('.lb-shopf summary'), n = st.sel.size;
+      sum.textContent = '🏬 สาขา: ' + (!n ? 'ทั้งหมด' : n === 1 ? shortShop((list.find(s => st.sel.has(s.c)) || {}).name) : n + ' สาขา') + ' ▾';
+      const key = list.map(s => s.c).join('|');
+      const pop = $('.lb-pop');
+      if (key !== st.fKey) {
+        st.fKey = key;
+        pop.innerHTML = `<div class="lb-pa"><button type="button" data-f="all">ทุกสาขา</button><button type="button" data-f="close" style="margin-left:auto">ปิด ✕</button></div>` +
+          list.slice().sort((a, b) => shortShop(a.name).localeCompare(shortShop(b.name))).map(s => `<label><input type="checkbox" value="${esc(s.c)}"> ${esc(shortShop(s.name))}</label>`).join('');
+      }
+      pop.querySelectorAll('input[type=checkbox]').forEach(x => x.checked = st.sel.has(x.value));
+    }
+    el.querySelector('.lb-pop').addEventListener('change', e => {
+      const x = e.target; if (!x.matches('input[type=checkbox]')) return;
+      if (x.checked) st.sel.add(x.value); else st.sel.delete(x.value);
+      saveSel(); if (st.d) render();
+    });
+    el.querySelector('.lb-pop').addEventListener('click', e => {
+      const b = e.target.closest('[data-f]'); if (!b) return;
+      if (b.dataset.f === 'all') { st.sel.clear(); saveSel(); if (st.d) render(); }
+      else el.querySelector('.lb-shopf').open = false;
+    });
+    document.addEventListener('click', e => { const f = el.querySelector('.lb-shopf'); if (f && f.open && !f.contains(e.target)) f.open = false; });
     el.addEventListener('click', e => {
       const b = e.target.closest('.lb-seg button');
       if (b) {
