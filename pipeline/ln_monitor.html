@@ -1299,7 +1299,7 @@ function render() {
   $('splitLab').textContent = splitName(kMonth(S.k));
   $('pOv').hidden = S.tab !== 'ov'; $('pShop').hidden = S.tab !== 'shop'; $('pStaff').hidden = S.tab !== 'staff'; $('pStock').hidden = S.tab !== 'stock'; $('pWar').hidden = S.tab !== 'war'; $('pXt').hidden = S.tab !== 'xt'; $('pProd').hidden = S.tab !== 'prod'; $('pTs').hidden = S.tab !== 'tst'; $('pLb').hidden = S.tab !== 'lb';
   document.querySelectorAll('.nostk').forEach(e => e.hidden = S.tab === 'stock' || S.tab === 'war' || S.tab === 'xt' || S.tab === 'tst' || S.tab === 'lb');
-  document.querySelector('.filters').hidden = S.tab === 'lb';
+  // บริการเสริม (LINE) follows ประเภทสาขา / สาขา too (Nami 11 Dec 2026): the filter bar stays, its other fields are .nostk
   if (S.tab === 'ov') { kpis(); kbreak(); $('tlCard').hidden = S.per !== 'today'; $('hmCard').hidden = S.per === 'today'; if (S.per === 'today') timeline(); else heatmap(); closingOv(); shopCards(); saleList(); }
   else if (S.tab === 'shop') { shopTable(); dailyTrendShops(); }
   else if (S.tab === 'stock') stockTab();
@@ -1791,7 +1791,7 @@ function ldtModel(g) {
   // carry-over: need in period i = (i + 1) × per − sold in the periods before (never below 0)
   const judge = (o, t) => { let before = 0; o.need = o.p.map((v, i) => { const nd = t == null ? null : Math.max(0, (i + 1) * t - before); before += v; return nd; });
     o.tc = t == null ? null : nP * t; o.ok = t == null || !nP ? null : o.a >= o.tc; o.owe = o.tc == null ? null : Math.max(0, o.tc - o.a); return o; };
-  const shops = SHOPS.map(s => {
+  const shops = selShops().map(s => {
     const ros = Object.entries(MP).filter(([e, o]) => o[2] && o[0] === s.c && !mpHidden(e) && !/^dummy/i.test(DATA.names[e] || '')).map(([e]) => e);
     const extra = Object.keys(E).filter(e => E[e].sh === s.c && !ros.includes(e));
     const staff = [...ros.map(e => judge({ ...(E[e] || S0()), e, name: DATA.names[e] || e, role: (MP[e] || [])[1] || '', t: g.per, loan: loanOf(e), ln: lnOf(e) }, g.per)),
@@ -1805,7 +1805,7 @@ function ldtModel(g) {
     x.ln = LDTL ? { td: lids.reduce((a, e) => a + lnD(e, kD, kD), 0), a: lids.reduce((a, e) => a + lnD(e, k0, kD), 0) } : null;
     return x; });
   shops.sort((a, b) => (b.ach ?? -1) - (a.ach ?? -1) || b.a - a.a || a.name.localeCompare(b.name)); shops.forEach((x, i) => x.rank = i + 1);
-  const tot = { name: 'รวม Lower North', p: per.map((_, i) => shops.reduce((a, x) => a + x.p[i], 0)), need: per.map((_, i) => shops.reduce((a, x) => a + x.need[i], 0)), td: shops.reduce((a, x) => a + x.td, 0),
+  const tot = { name: ldtTotName(), p: per.map((_, i) => shops.reduce((a, x) => a + x.p[i], 0)), need: per.map((_, i) => shops.reduce((a, x) => a + x.need[i], 0)), td: shops.reduce((a, x) => a + x.td, 0),
     a: shops.reduce((a, x) => a + x.a, 0), n: shops.reduce((a, x) => a + x.n, 0), pass: shops.reduce((a, x) => a + x.pass, 0), st: shops.reduce((a, x) => a + x.st, 0),
     loanD: shops.reduce((a, x) => a + x.loanD, 0), loanN: shops.reduce((a, x) => a + x.loanN, 0),
     ln: LDTL ? { td: shops.reduce((a, x) => a + x.ln.td, 0), a: shops.reduce((a, x) => a + x.ln.a, 0) } : null };
@@ -1813,6 +1813,7 @@ function ldtModel(g) {
   return { g, k0, kD, nD, nP, per, shops, tot, LN, cur: nP - 1, today: kD === kOf(bkk().iso) };
 }
 const ldtPL = (M, i) => { const [a, b] = M.per[i], A = kDate(a), B = kDate(b); return `P${i + 1} ` + (A.getUTCMonth() === B.getUTCMonth() ? `${A.getUTCDate()}–${kLab(b)}` : `${kLab(a)}–${kLab(b)}`); };
+const ldtTotName = () => S.shop ? 'รวม ' + shopName(S.shop) : S.type ? `รวม ${S.type} (${selShops().length} สาขา)` : 'รวม Lower North';
 const ldtSold = mp => Object.entries(mp).sort((a, b) => b[1] - a[1]);
 const ldtLoanTxt = l => l ? `${l.d}/${l.n}` : '–';
 function ldtCard(g, gi) {
@@ -1835,7 +1836,7 @@ function ldtCard(g, gi) {
     `<td class="tdy">${started ? (p.td ? `<b>${fmt(p.td)}</b>` : '0') : '—'}</td>${lnC(p.ln, 'td')}${per.map((_, i) => pc(p.p[i], p.need[i], i === cur)).join('')}` +
     `<td><b>${started ? fmt(p.a) : '—'}</b>${p.tc ? `<span style="color:var(--muted)"> / ${fmt(p.tc)}</span>` : ''}</td>${lnC(p.ln, 'a', hqTip(p.loan))}<td></td><td>${stat(p)}</td><td></td><td class="l" style="font-size:12px">${soldCell(p.m)}</td></tr>`;
   const T = M.tot;
-  const totRow = `<tr class="tot"><td></td><td class="l">รวม Lower North</td><td>${fmt(T.n)}</td><td class="tdy">${started ? fmt(T.td) : '—'}</td>${lnC(T.ln, 'td')}${per.map((_, i) => `<td class="${i === cur ? 'tdy' : ''}">${started ? `${fmt(T.p[i])} / ${fmt(T.need[i])}` : '—'}</td>`).join('')}` +
+  const totRow = `<tr class="tot"><td></td><td class="l">${esc(ldtTotName())}</td><td>${fmt(T.n)}</td><td class="tdy">${started ? fmt(T.td) : '—'}</td>${lnC(T.ln, 'td')}${per.map((_, i) => `<td class="${i === cur ? 'tdy' : ''}">${started ? `${fmt(T.p[i])} / ${fmt(T.need[i])}` : '—'}</td>`).join('')}` +
     `<td>${started ? `${fmt(T.a)} / ${fmt(T.tc)}` : '—'}</td>${lnC(T.ln, 'a')}<td>${T.ach == null ? '—' : pill(T.ach)}</td><td>${started ? `${T.pass}/${T.n} คน` : '—'}</td><td>${fmt(T.st)}</td><td></td></tr>`;
   const curTxt = started ? `ตอนนี้ ${ldtPL(M, cur)} (วันที่ ${M.kD - M.per[cur][0] + 1}/${g.len})` : `เริ่ม ${dl(M.k0)} · ยังไม่มียอด`;
   return `<section class="card" id="ldt${gi}"><h2>📱 ${esc(g.title)} <span style="font-weight:400;color:var(--muted);font-size:13px">รายสาขา · คลิกชื่อสาขาเพื่อดูรายพนักงาน</span></h2><div class="bgrid"><div class="wcard">
@@ -1866,7 +1867,7 @@ function ldtPng(gi, mode) {
     }
   }
   const T = M.tot;
-  rows.push({ v: ['', 'รวม Lower North', fmt(T.n), started ? fmt(T.td) : '—', ...per.map((_, i) => pv(T.p[i], T.need[i])), started ? `${fmt(T.a)} / ${fmt(T.tc)}` : '—', started ? `${T.pass}/${T.n} คน` : '—', lv(T.ln, 'td'), lv(T.ln, 'a'), fmt(T.st)], b: 1, bg: 'me' });
+  rows.push({ v: ['', ldtTotName(), fmt(T.n), started ? fmt(T.td) : '—', ...per.map((_, i) => pv(T.p[i], T.need[i])), started ? `${fmt(T.a)} / ${fmt(T.tc)}` : '—', started ? `${T.pass}/${T.n} คน` : '—', lv(T.ln, 'td'), lv(T.ln, 'a'), fmt(T.st)], b: 1, bg: 'me' });
   const sub = `Lower North · เป้า ${g.per} เครื่อง/คน ทุก ${g.len} วัน (ไม่ถึงทบไป Period ถัดไป) · ${started ? `ตอนนี้ ${ldtPL(M, cur)} · สะสม ${fmt(T.a)} / ${fmt(T.tc)} · ผ่าน ${T.pass}/${T.n} คน` : `เริ่ม ${kLab(M.k0)}`}`;
   const foot = `ยอด TSM ถึง ${kLab(TSM_LAST)} · ช่อง Period = ขาย / ต้องได้ (รวมที่ทบมา) · สินเชื่อ = ยอดส่งผ่านบอท LINE (5 App)${LDTL ? ' ดึง ' + LDTL.at.toTimeString().slice(0, 5) + ' น.' : ''} · Stock = เครื่องรุ่น RRP ${fmt(g.lo)}–${fmt(g.hi)} ในสาขา`;
   return gpTablePng(`📱 ${g.title}${staff ? ' · รายพนักงาน' : ' · รายสาขา'}`, sub, cols, rows, foot, `LN_10-20k_${staff ? 'staff' : 'shop'}_${started ? kDate(M.kD).toISOString().slice(0, 10) : 'start'}.png`);
@@ -1980,7 +1981,8 @@ function warTab() {
 const XTN = { AS: 'Apple Sheep', EXT: 'Extended Service', TMC: 'Mobile Care', CHURN: 'Churn Cap', DSELL: 'Downsell' };
 function xtSum(rows, p) { const o = [0, 0, 0]; let has = false; for (const r of rows) { const v = r && r[p]; if (v) { has = true; v.forEach((x, i) => o[i] += x); } } return has ? o : null; }
 // ---------- บริการเสริม (Nami 10 Dec 2026): ยอดจากบอท LINE aeg work — มุมมองจาก ../salesbot/lb.js (ใช้ร่วมกับ /salesbot/ และ /ln/summary/)
-function lbTab() { if (window.LBV) LBV.mount($('lbRoot'), { fullLink: true }); else $('lbRoot').textContent = 'โหลดไฟล์ lb.js ไม่ได้'; }
+function lbTab() { if (window.LBV) LBV.mount($('lbRoot'), { fullLink: true, shops: () => (S.type || S.shop) ? new Set(selShops().map(s => s.c)) : null,
+  shopLabel: () => S.shop ? shopName(S.shop) : S.type ? `${S.type} · ${selShops().length} สาขา` : '' }); else $('lbRoot').textContent = 'โหลดไฟล์ lb.js ไม่ได้'; }
 
 function xtTab() {
   const X = DATA.xt;

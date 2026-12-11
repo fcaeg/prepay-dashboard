@@ -154,12 +154,14 @@
     function dates(d) { const out = []; for (let x = d.from; x <= d.to; x = addD(x, 1)) out.push(x); return out; }
     function render() {
       const d = st.d, M = model(d), one = d.from === d.to, A = aggregate(M, dates(d));
-      const shops = [...A.S.values()].filter(s => !s.extra || s.any);
+      // host page's shop filter (e.g. /ln/ ประเภทสาขา / สาขา, Nami 11 Dec 2026): opts.shops() -> Set of shop codes, or null for all
+      const keep = opts.shops ? opts.shops() : null, inK = c => !keep || keep.has(c);
+      const shops = [...A.S.values()].filter(s => (!s.extra || s.any) && inK(s.c));
       const G = M.groups, Fl = M.F, loanIdx = Fl.map((f, i) => f.group === 'loan' ? i : -1).filter(i => i >= 0);
       const totAll = shops.reduce((a, s) => add(a, s.total), M.zero()), gT = gsum(M, totAll);
       const lastRound = [...M.RK].reverse().find(k => shops.some(s => s.sent[k].size)) || M.RK[0];
       const expN = shops.reduce((a, s) => a + s.staff.length, 0);
-      let h = `<p class="lb-sub">ยอดสะสมที่สาขาส่งในกลุ่ม LINE (จำนวนเคส) · ${one ? th(d.from) : th(d.from) + ' – ' + th(d.to)} · ข้อมูล ณ ${d.generatedAt.slice(11, 16)} น. · รายชื่อพนักงานจาก Manpower ${esc(d.roster.asof || '')}</p>`;
+      let h = `<p class="lb-sub">ยอดสะสมที่สาขาส่งในกลุ่ม LINE (จำนวนเคส) · ${one ? th(d.from) : th(d.from) + ' – ' + th(d.to)} ${keep && opts.shopLabel ? ' · ' + esc(opts.shopLabel()) : ''} · ข้อมูล ณ ${d.generatedAt.slice(11, 16)} น. · รายชื่อพนักงานจาก Manpower ${esc(d.roster.asof || '')}</p>`;
 
       // tiles
       h += '<div class="lb-grid">' + G.map(g => {
@@ -202,8 +204,8 @@
       }
 
       // staff table
-      let emps = [...A.E.values()];
-      if (one && st.showMissing) M.shops.forEach(s => s.staff.forEach(id => { if (!A.E.has(id)) emps.push({ ...M.emps.get(id), total: M.zero(), missing: true }); }));
+      let emps = [...A.E.values()].filter(e => inK(e.shop));
+      if (one && st.showMissing) M.shops.forEach(s => inK(s.c) && s.staff.forEach(id => { if (!A.E.has(id)) emps.push({ ...M.emps.get(id), total: M.zero(), missing: true }); }));
       const q = st.q.trim().toLowerCase();
       if (q) emps = emps.filter(e => (e.id + ' ' + e.name + ' ' + (M.shops.get(e.shop) || {}).name).toLowerCase().includes(q));
       emps.sort((a, b) => (a.missing - b.missing) || sumArr(b.total) - sumArr(a.total) || String(a.name).localeCompare(String(b.name), 'th'));
