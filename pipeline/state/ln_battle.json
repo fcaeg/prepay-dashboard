@@ -49,9 +49,9 @@
 ],
 "11": [
 37,
-186,
+189,
 "ใช้เติมเงิน รู้สึกประหยัดกว่า",
-54,
+55,
 "Central Plaza Nakhonsithammarat",
 11
 ]
@@ -160,12 +160,114 @@
 }
 },
 {
-"area": "UPC - Lower Northeast",
+"area": "UPC - Upper South",
 "rank": 4,
+"tpd": 70008.0,
+"target": 490055.0,
+"actual": 168666.0,
+"ach": 0.344,
+"mv": [
+[
+5,
+0.8184,
+57292.0
+],
+[
+2,
+0.8912,
+67486.0
+],
+[
+4,
+0.344,
+43888.0
+]
+],
+"rm": {
+"9": [
+79,
+301,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+78,
+"Central Festival Phuket",
+14
+],
+"10": [
+97,
+198,
+"ลูกค้าเป็น BL True",
+41,
+"Central Festival Phuket",
+27
+],
+"11": [
+70,
+243,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+55,
+"Central Festival Phuket",
+17
+]
+}
+},
+{
+"area": "UPC - East",
+"rank": 5,
+"tpd": 77076.0,
+"target": 539529.0,
+"actual": 182172.0,
+"ach": 0.33799999999999997,
+"mv": [
+[
+7,
+0.7458,
+57483.0
+],
+[
+9,
+0.7838,
+63344.0
+],
+[
+5,
+0.338,
+61345.0
+]
+],
+"rm": {
+"9": [
+93,
+256,
+"ลูกค้าเป็น BL True",
+62,
+"Central Rayong (D)",
+17
+],
+"10": [
+101,
+384,
+"ลูกค้าเป็น BL True",
+85,
+"Central Festival Pattaya Beach",
+18
+],
+"11": [
+100,
+388,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+116,
+"Central Rayong (D)",
+20
+]
+}
+},
+{
+"area": "UPC - Lower Northeast",
+"rank": 6,
 "tpd": 100059.0,
 "target": 700412.0,
-"actual": 235366.0,
-"ach": 0.336,
+"actual": 235965.0,
+"ach": 0.337,
 "mv": [
 [
 3,
@@ -178,9 +280,9 @@
 73394.0
 ],
 [
-4,
-0.336,
-74557.0
+6,
+0.337,
+75156.0
 ]
 ],
 "rm": {
@@ -201,7 +303,7 @@
 24
 ],
 "11": [
-140,
+141,
 59,
 "ใช้งานน้อยเลยไม่อยากใช้รายเดือน",
 26,
@@ -212,7 +314,7 @@
 },
 {
 "area": "BMA II - South West",
-"rank": 5,
+"rank": 7,
 "tpd": 63425.0,
 "target": 443974.0,
 "actual": 149035.0,
@@ -229,7 +331,7 @@
 56942.0
 ],
 [
-5,
+7,
 0.336,
 47422.0
 ]
@@ -262,114 +364,12 @@
 }
 },
 {
-"area": "UPC - Upper South",
-"rank": 6,
-"tpd": 70008.0,
-"target": 490055.0,
-"actual": 164370.0,
-"ach": 0.335,
-"mv": [
-[
-5,
-0.8184,
-57292.0
-],
-[
-2,
-0.8912,
-67486.0
-],
-[
-6,
-0.335,
-39592.0
-]
-],
-"rm": {
-"9": [
-79,
-301,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-78,
-"Central Festival Phuket",
-14
-],
-"10": [
-97,
-198,
-"ลูกค้าเป็น BL True",
-41,
-"Central Festival Phuket",
-27
-],
-"11": [
-66,
-224,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-52,
-"Central Festival Phuket",
-17
-]
-}
-},
-{
-"area": "UPC - East",
-"rank": 7,
-"tpd": 77076.0,
-"target": 539529.0,
-"actual": 180474.0,
-"ach": 0.335,
-"mv": [
-[
-7,
-0.7458,
-57483.0
-],
-[
-9,
-0.7838,
-63344.0
-],
-[
-7,
-0.335,
-59647.0
-]
-],
-"rm": {
-"9": [
-93,
-256,
-"ลูกค้าเป็น BL True",
-62,
-"Central Rayong (D)",
-17
-],
-"10": [
-101,
-384,
-"ลูกค้าเป็น BL True",
-85,
-"Central Festival Pattaya Beach",
-18
-],
-"11": [
-98,
-383,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-115,
-"Central Rayong (D)",
-20
-]
-}
-},
-{
 "area": "BMA III - North East",
 "rank": 8,
 "tpd": 69775.0,
 "target": 488424.0,
-"actual": 159981.0,
-"ach": 0.32799999999999996,
+"actual": 160680.0,
+"ach": 0.32899999999999996,
 "mv": [
 [
 2,
@@ -383,8 +383,8 @@
 ],
 [
 8,
-0.328,
-50013.0
+0.329,
+50712.0
 ]
 ],
 "rm": {
@@ -405,12 +405,12 @@
 15
 ],
 "11": [
-75,
+76,
 62,
 "ใช้งานน้อยเลยไม่อยากใช้รายเดือน",
 18,
 "Fashion Island",
-22
+23
 ]
 }
 },
@@ -470,8 +470,8 @@
 "rank": 10,
 "tpd": 78179.0,
 "target": 547251.0,
-"actual": 157259.0,
-"ach": 0.287,
+"actual": 157758.0,
+"ach": 0.28800000000000003,
 "mv": [
 [
 6,
@@ -485,8 +485,8 @@
 ],
 [
 10,
-0.287,
-42642.0
+0.288,
+43141.0
 ]
 ],
 "rm": {
@@ -507,7 +507,7 @@
 24
 ],
 "11": [
-63,
+64,
 42,
 "Package รายเดือนยังไม่ถูกใจ",
 14,
@@ -623,8 +623,8 @@
 "rank": 13,
 "tpd": 68539.0,
 "target": 479770.0,
-"actual": 132040.0,
-"ach": 0.275,
+"actual": 132539.0,
+"ach": 0.276,
 "mv": [
 [
 14,
@@ -638,8 +638,8 @@
 ],
 [
 13,
-0.275,
-46523.0
+0.276,
+47022.0
 ]
 ],
 "rm": {
@@ -660,7 +660,7 @@
 15
 ],
 "11": [
-78,
+79,
 10,
 "ลูกค้าเป็น BL True",
 6,
@@ -1294,6 +1294,26 @@
 "BMA II - South West": 5,
 "UPC - Upper South": 6,
 "UPC - East": 7,
+"BMA III - North East": 8,
+"UPC - Central": 9,
+"BMA IV - South East": 10,
+"UPC - Upper Northeast": 11,
+"BMA V - Central": 12,
+"UPC - Upper North": 13,
+"UPC - Central Northeast": 14,
+"UPC - Lower North": 15
+}
+],
+[
+"21:01",
+{
+"UPC - Lower South": 1,
+"BMA I - North West": 2,
+"UPC - West": 3,
+"UPC - Upper South": 4,
+"UPC - East": 5,
+"UPC - Lower Northeast": 6,
+"BMA II - South West": 7,
 "BMA III - North East": 8,
 "UPC - Central": 9,
 "BMA IV - South East": 10,
@@ -2477,12 +2497,32 @@
 "UPC - Upper Northeast": 14,
 "BMA V - Central": 15
 }
+],
+[
+"21:01",
+{
+"UPC - Central": 1,
+"UPC - Upper South": 2,
+"UPC - Lower South": 3,
+"UPC - West": 4,
+"UPC - Upper North": 5,
+"BMA I - North West": 6,
+"BMA II - South West": 7,
+"BMA III - North East": 8,
+"UPC - Lower Northeast": 9,
+"UPC - Central Northeast": 10,
+"BMA IV - South East": 11,
+"UPC - East": 12,
+"UPC - Lower North": 13,
+"UPC - Upper Northeast": 14,
+"BMA V - Central": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-11 20:31",
+"asof": "2026-12-11 21:01",
 "month": "2026-12"
 }
