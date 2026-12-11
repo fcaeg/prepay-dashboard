@@ -1516,5 +1516,11 @@
   "kind": "sales",
   "at": "2026-12-11 14:09",
   "ok": true
+ },
+ "1GSDn0XWymOPwNyabLinO8b9mNPABztY_": {
+  "name": "daily_sales (53).rar",
+  "kind": "sales",
+  "at": "2026-12-11 15:08",
+  "ok": false
  }
 }
