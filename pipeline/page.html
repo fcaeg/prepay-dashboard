@@ -901,10 +901,10 @@ body.pc-noscroll { overflow: hidden; }
 
     <article class="pc-card" id="card-rank-gap">
       <h3>📍 สาขาใน Area ที่ยอดสะสม MTD ยังไม่ถึง 100% <span class="pc-info" tabindex="0" role="note" aria-label="เลือก Area (เฉพาะ Area ที่ยอดสะสมเดือนนี้ยังไม่ถึง Target ถึงวันนี้) แล้วดูรายสาขา: ยอดวันนี้ (ตามวันที่ใน Daily Ranking) เทียบ Target ต่อวันแบบ Rollover และยอดสะสม MTD เทียบ Target ถึงวันนี้ · กด แชร์รูป เพื่อส่งเข้า LINE ได้ทันที (มือถือ) หรือดาวน์โหลด PNG">ⓘ</span></h3>
-      <p class="pc-note" data-draw="gap_note" data-source="area_rank area_day enriched targets shops"></p>
-      <div class="pc-gapbar"><div class="pc-seg pc-gapseg" data-draw="gap_seg" data-source="area_rank area_day enriched targets shops"></div>
+      <p class="pc-note" data-draw="mtdgap_note" data-source="area_rank area_day enriched targets shops"></p>
+      <div class="pc-gapbar"><div class="pc-seg pc-gapseg" data-draw="mtdgap_seg" data-source="area_rank area_day enriched targets shops"></div>
         <span class="pc-rkbtns"><button class="pc-export" id="gap-share" type="button">📤 แชร์รูป (LINE)</button><button class="pc-export" id="gap-png" type="button">⬇ PNG</button><button class="pc-export" id="gap-all" type="button" title="แชร์ / ดาวน์โหลดรูปทุก Area ที่ยังไม่ถึง 100% ในครั้งเดียว">📤 ทุก Area</button></span></div>
-      <div class="pc-scroll"><table data-draw="tb_gap" data-source="area_rank area_day enriched targets shops"></table></div>
+      <div class="pc-scroll"><table data-draw="tb_mtdgap" data-source="area_rank area_day enriched targets shops"></table></div>
     </article>
 
     <article class="pc-card" id="card-rank-table">

@@ -513,7 +513,7 @@ const GAP = (() => {
   // PNG of one Area
   const png = async (A) => {
     try { await document.fonts.ready; } catch (e) {}
-    const C = RKX.C, FF = getComputedStyle(document.body).fontFamily || 'sans-serif', F = (w, s) => w + ' ' + s + 'px ' + FF, f = rkF(), N = PC.isNet(), d = rDate(), rows = shopRows(A.area), M = (v) => (N ? '฿' + PC.nf(Math.round(v)) : PC.nf(Math.round(v * 10) / 10));
+    const C = RKX.C, FF = getComputedStyle(document.body).fontFamily || 'sans-serif', F = (w, s) => w + ' ' + s + 'px ' + FF, f = rkF(), N = PC.isNet(), d = rDate(), rows = shopRows(A.area).sort((x, y) => (y.ach ?? -1) - (x.ach ?? -1) || y.mtd - x.mtd) /* image: %MTD high -> low */, M = (v) => (N ? '฿' + PC.nf(Math.round(v)) : PC.nf(Math.round(v * 10) / 10));
     const col = (a) => (a == null ? C.mu : a >= 1 ? C.ok : a >= 0.9 ? C.warn : C.bad), W = 1400, rh = 46, top = 250, H = top + 48 + rows.length * rh + 70, sc = 2;
     const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc; const g = cv.getContext('2d'); g.scale(sc, sc); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
     g.fillStyle = C.fg; g.font = F(700, 34); g.fillText('📍 ' + nm(A.area) + ' · รายสาขา', 40, 48);
@@ -536,21 +536,21 @@ const GAP = (() => {
   const share = async (fs) => { try { if (navigator.canShare && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, title: 'Prepay · Area ที่ยังไม่ถึง 100%' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } save(fs); };
   return { areas, cur, shopRows, png, share, save, nm, set: (a) => { sel = a; } };
 })();
-dash.draw('gap_seg', (el) => { const f = rkF(), A = GAP.areas(), c = GAP.cur(); el.replaceChildren(...A.map((a) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = GAP.nm(a.area) + ' ' + PC.pf(a[f.ach]); b.setAttribute('aria-pressed', String(c && a.area === c.area)); b.onclick = () => { GAP.set(a.area); render(); }; return b; }));
-  function render() { const c2 = GAP.cur(); el.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(c2 && A[i].area === c2.area))); const t = document.querySelector('[data-draw="tb_gap"]'), n = document.querySelector('[data-draw="gap_note"]'); if (t) drawGapTable(t); if (n) drawGapNote(n); }
+dash.draw('mtdgap_seg', (el) => { const f = rkF(), A = GAP.areas(), c = GAP.cur(); el.replaceChildren(...A.map((a) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = GAP.nm(a.area) + ' ' + PC.pf(a[f.ach]); b.setAttribute('aria-pressed', String(c && a.area === c.area)); b.onclick = () => { GAP.set(a.area); render(); }; return b; }));
+  function render() { const c2 = GAP.cur(); el.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(c2 && A[i].area === c2.area))); const t = document.querySelector('[data-draw="tb_mtdgap"]'), n = document.querySelector('[data-draw="mtdgap_note"]'); if (t) drawGapTable(t); if (n) drawGapNote(n); }
   if (!A.length) el.textContent = '🎉 ทุก Area ยอดสะสมถึง Target ถึงวันนี้แล้ว'; });
 const drawGapNote = (el) => { const c = GAP.cur(), f = rkF(); if (!c) { el.textContent = ''; return; } const r = GAP.shopRows(c.area), nb = r.filter((x) => x.ach != null && x.ach < 1).length;
   el.textContent = GAP.nm(c.area) + ' · MTD ' + PC.pf(c[f.ach]) + ' · ยอดสะสม ' + PC.mfmt(c[f.act]) + ' / Target ถึงวันนี้ ' + PC.mfmt(c[f.ttd]) + ' · สาขาที่ยังไม่ถึง ' + nb + ' / ' + r.length + ' สาขา · ยอดวันนี้ตามวันที่ ' + PC.day(rDate()) + ' · Area ที่ยังไม่ถึง 100%: ' + GAP.areas().length + ' Area'; };
 const drawGapTable = (el) => { const c = GAP.cur(); const rows = c ? GAP.shopRows(c.area) : [];
-  PC.table(el, 'tb_gap', rows, { key: ['shop'], def: 'ach', dir: 1, cols: [
+  PC.table(el, 'tb_mtdgap', rows, { key: ['shop'], def: 'ach', dir: 1, cols: [
     { f: 'name', label: 'สาขา', wrap: true }, { f: 'stype', label: 'ประเภท' },
     { f: 'day', label: 'ยอดวันนี้', num: true, fmt: (v) => PC.mfmt(v) }, { f: 'tpd', label: 'Target ต่อวัน', num: true, fmt: (v) => PC.mfmt(v) },
     { f: 'dach', label: '% วันนี้', num: true, pill: (d) => (d.dach == null ? ['mute', '–'] : [d.dach >= 1 ? 'ok' : d.dach >= 0.9 ? 'warn' : 'bad', PC.pf(d.dach)]) },
     { f: 'mtd', label: 'ยอดสะสม MTD', num: true, fmt: (v) => PC.mfmt(v) }, { f: 'ttd', label: 'Target ถึงวันนี้', num: true, fmt: (v) => PC.mfmt(v) },
     { f: 'ach', label: '% MTD', num: true, pill: (d) => (d.ach == null ? ['mute', '–'] : [d.ach >= 1 ? 'ok' : d.ach >= 0.9 ? 'warn' : 'bad', PC.pf(d.ach)]) },
     { f: 'gap', label: 'Gap MTD', num: true, fmt: (v) => (v >= 0 ? '+' : '') + PC.mfmt(v) } ] }); };
-dash.draw('gap_note', drawGapNote);
-dash.draw('tb_gap', drawGapTable);
+dash.draw('mtdgap_note', drawGapNote);
+dash.draw('tb_mtdgap', drawGapTable);
 if (!window.PC_GAP_BOUND) { window.PC_GAP_BOUND = true;
   document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('#gap-share, #gap-png, #gap-all'); if (!b) return; const t0 = b.textContent; b.disabled = true; b.textContent = '⏳ กำลังสร้างรูป…';
     try { if (b.id === 'gap-all') { const fs = []; for (const a of GAP.areas()) fs.push(await GAP.png(a)); if (fs.length) await GAP.share(fs); }
