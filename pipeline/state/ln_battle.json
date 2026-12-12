@@ -183,9 +183,9 @@
 ],
 "12": [
 0,
-1,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-1,
+6,
+"ลูกค้าใช้เบอร์เดิม",
+4,
 "",
 0
 ]
@@ -248,8 +248,72 @@
 }
 },
 {
-"area": "UPC - East",
+"area": "UPC - Lower Northeast",
 "rank": 5,
+"tpd": 100059.0,
+"target": 700412.0,
+"actual": 236564.0,
+"ach": 0.33799999999999997,
+"mv": [
+[
+3,
+0.8736,
+87415.0
+],
+[
+6,
+0.8036,
+73394.0
+],
+[
+6,
+0.7861,
+75156.0
+],
+[
+5,
+0.338,
+599.0
+]
+],
+"rm": {
+"9": [
+164,
+62,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+22,
+"The Mall Nakhonratchasima 3Fl.",
+25
+],
+"10": [
+136,
+73,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+25,
+"The Mall Nakhonratchasima 3Fl.",
+24
+],
+"11": [
+141,
+59,
+"ใช้งานน้อยเลยไม่อยากใช้รายเดือน",
+26,
+"The Mall Nakhonratchasima 3Fl.",
+22
+],
+"12": [
+1,
+0,
+"",
+0,
+"Kaset Sombun Chaiyaphum",
+1
+]
+}
+},
+{
+"area": "UPC - East",
+"rank": 6,
 "tpd": 77076.0,
 "target": 539529.0,
 "actual": 182172.0,
@@ -271,7 +335,7 @@
 61345.0
 ],
 [
-5,
+6,
 0.338,
 0
 ]
@@ -300,62 +364,6 @@
 116,
 "Central Rayong (D)",
 20
-]
-}
-},
-{
-"area": "UPC - Lower Northeast",
-"rank": 6,
-"tpd": 100059.0,
-"target": 700412.0,
-"actual": 235965.0,
-"ach": 0.337,
-"mv": [
-[
-3,
-0.8736,
-87415.0
-],
-[
-6,
-0.8036,
-73394.0
-],
-[
-6,
-0.7861,
-75156.0
-],
-[
-6,
-0.337,
-0
-]
-],
-"rm": {
-"9": [
-164,
-62,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-22,
-"The Mall Nakhonratchasima 3Fl.",
-25
-],
-"10": [
-136,
-73,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-25,
-"The Mall Nakhonratchasima 3Fl.",
-24
-],
-"11": [
-141,
-59,
-"ใช้งานน้อยเลยไม่อยากใช้รายเดือน",
-26,
-"The Mall Nakhonratchasima 3Fl.",
-22
 ]
 }
 },
@@ -1041,6 +1049,26 @@
 "UPC - Upper South": 4,
 "UPC - East": 5,
 "UPC - Lower Northeast": 6,
+"BMA II - South West": 7,
+"BMA III - North East": 8,
+"UPC - Central": 9,
+"BMA IV - South East": 10,
+"UPC - Upper Northeast": 11,
+"BMA V - Central": 12,
+"UPC - Upper North": 13,
+"UPC - Central Northeast": 14,
+"UPC - Lower North": 15
+}
+],
+[
+"10:01",
+{
+"UPC - Lower South": 1,
+"BMA I - North West": 2,
+"UPC - West": 3,
+"UPC - Upper South": 4,
+"UPC - Lower Northeast": 5,
+"UPC - East": 6,
 "BMA II - South West": 7,
 "BMA III - North East": 8,
 "UPC - Central": 9,
@@ -1811,6 +1839,6 @@
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-12 09:31",
+"asof": "2026-12-12 10:01",
 "month": "2026-12"
 }
