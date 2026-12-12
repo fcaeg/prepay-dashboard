@@ -495,6 +495,67 @@ const RKX = (() => {
     try { a.click(); } catch (e) {} }, 'image/png');
   return { draw, show, C, rr, fit };
 })();
+/* ---------- Ranking Area: shops of the Areas still under 100% MTD (Nami 12 Dec 2026) - table + PNG / share to LINE ---------- */
+const GAP = (() => {
+  let sel = '';
+  const areas = () => { const f = rkF(); return (rkRows() || []).filter((r) => r[f.ach] != null && r[f.ach] < 1).sort((a, b) => a[f.ach] - b[f.ach]); };
+  const cur = () => { const a = areas(); return a.find((x) => x.area === sel) || a[0] || null; };
+  const shopRows = (area) => {
+    const N = PC.isNet(), d = rDate(); if (!d) return []; const m = d.slice(0, 7), dim = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), el = +d.slice(8, 10), st = PC.P().stype;
+    const sh = new Map((PC.all('shops') || []).map((x) => [String(x.shop), x])), acc = new Map();
+    for (const t of PC.all('targets') || []) { if (t.month !== m) continue; const s = sh.get(String(t.shop)); if (!s || s.area !== area || (st !== 'ALL' && s.stype !== st)) continue;
+      acc.set(String(t.shop), { shop: String(t.shop), name: s.name || t.shop, stype: s.stype || '', ord: s.stype_order ?? 9, tgt: N ? +t.target_net || 0 : +t.target_units || 0, day: 0, mtd: 0 }); }
+    for (const r of PC.all('enriched') || []) { if (r.month !== m || r.date > d) continue; const a = acc.get(String(r.shop)); if (!a) continue; const v = N ? +r.net || 0 : +r.units || 0; a.mtd += v; if (r.date === d) a.day += v; }
+    return [...acc.values()].map((a) => { const before = a.mtd - a.day, rem = a.tgt - before, tpd = rem > 0 ? rem / (dim - el + 1) : a.tgt / dim, ttd = a.tgt / dim * el;
+      return { ...a, tpd, dach: tpd > 0 ? a.day / tpd : null, ttd, ach: ttd > 0 ? a.mtd / ttd : null, gap: a.mtd - ttd }; }).sort((x, y) => (x.ach ?? 9) - (y.ach ?? 9) || x.mtd - y.mtd);
+  };
+  const nm = (a) => String(a).replace(/^UPC - /, '');
+  // PNG of one Area
+  const png = async (A) => {
+    try { await document.fonts.ready; } catch (e) {}
+    const C = RKX.C, FF = getComputedStyle(document.body).fontFamily || 'sans-serif', F = (w, s) => w + ' ' + s + 'px ' + FF, f = rkF(), N = PC.isNet(), d = rDate(), rows = shopRows(A.area), M = (v) => (N ? '฿' + PC.nf(Math.round(v)) : PC.nf(Math.round(v * 10) / 10));
+    const col = (a) => (a == null ? C.mu : a >= 1 ? C.ok : a >= 0.9 ? C.warn : C.bad), W = 1400, rh = 46, top = 250, H = top + 48 + rows.length * rh + 70, sc = 2;
+    const cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc; const g = cv.getContext('2d'); g.scale(sc, sc); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
+    g.fillStyle = C.fg; g.font = F(700, 34); g.fillText('📍 ' + nm(A.area) + ' · รายสาขา', 40, 48);
+    g.font = F(400, 18); g.fillStyle = C.mu; g.textAlign = 'right'; g.fillText('Prepay Dashboard · ' + PC.mlabel() + ' · ' + PC.day(d), W - 40, 48); g.textAlign = 'left';
+    const tile = (x, lab, big, sub, c) => { RKX.rr(g, x, 84, 430, 130, 12); g.strokeStyle = C.line; g.lineWidth = 1.5; g.stroke(); g.fillStyle = C.mu; g.font = F(400, 17); g.fillText(lab, x + 20, 112); g.fillStyle = c; g.font = F(700, 40); g.fillText(big, x + 20, 156); g.fillStyle = C.mu; g.font = F(400, 16); g.fillText(RKX.fit(g, sub, 395), x + 20, 194); };
+    const dA = (PC.rows('area_day') || []).find((z) => z.stype === PC.P().stype && z.area === A.area && z.date === d) || {};
+    tile(40, 'ยอดวันนี้ (' + PC.day(d) + ')', PC.pf(dA[f.ach] ?? null), M(dA[f.d] || 0) + ' / Target ต่อวัน ' + M(dA[f.tpd] || 0), col(dA[f.ach]));
+    tile(485, 'ยอดสะสม MTD เทียบ Target ถึงวันนี้', PC.pf(A[f.ach]), M(A[f.act]) + ' / ' + M(A[f.ttd]) + ' · Gap ' + M(A[f.act] - A[f.ttd]), col(A[f.ach]));
+    const nb = rows.filter((r) => r.ach != null && r.ach < 1).length; tile(930, 'สาขาที่ MTD ยังไม่ถึง 100%', nb + ' / ' + rows.length + ' สาขา', 'ยอดวันนี้ = 0 : ' + rows.filter((r) => r.day <= 0).length + ' สาขา', nb ? C.bad : C.ok);
+    const cx = [40, 90, 560, 720, 860, 960, 1120, 1260], hd = ['#', 'สาขา', 'ยอดวันนี้', 'Target/วัน', '%วันนี้', 'ยอด MTD', 'Target ถึงวันนี้', '%MTD'];
+    g.font = F(600, 16); g.fillStyle = C.mu; hd.forEach((h, i) => { g.textAlign = i >= 2 ? 'right' : 'left'; g.fillText(h, i >= 2 ? (cx[i + 1] || W - 40) - 10 : cx[i], top + 24); }); g.strokeStyle = C.line; g.beginPath(); g.moveTo(40, top + 46); g.lineTo(W - 40, top + 46); g.stroke();
+    rows.forEach((r, i) => { const y = top + 48 + i * rh + rh / 2; if (i % 2) { g.fillStyle = '#f7f6f2'; g.fillRect(40, y - rh / 2, W - 80, rh); }
+      g.textAlign = 'left'; g.fillStyle = C.mu; g.font = F(400, 17); g.fillText(String(i + 1), cx[0], y); g.fillStyle = C.fg; g.font = F(500, 18); g.fillText(RKX.fit(g, r.name.replace(/^True Shop /, ''), cx[2] - cx[1] - 120), cx[1], y);
+      g.textAlign = 'right'; const R = (i2, t, c, w) => { g.fillStyle = c || C.fg; g.font = F(w || 400, 18); g.fillText(t, (cx[i2 + 1] || W - 40) - 10, y); };
+      R(2, M(r.day), r.day <= 0 ? C.bad : C.fg, 600); R(3, M(r.tpd), C.mu); R(4, PC.pf(r.dach), col(r.dach), 600); R(5, M(r.mtd), C.fg, 600); R(6, M(r.ttd), C.mu); R(7, PC.pf(r.ach), col(r.ach), 700); });
+    g.textAlign = 'left'; g.fillStyle = C.mu; g.font = F(400, 14); g.fillText('สี: เขียว ≥ 100% · ส้ม 90–99% · แดง < 90% · Target ต่อวัน (Rollover) = (Target เดือน − ยอดก่อนวันนั้น) ÷ วันที่เหลือรวมวันนั้น · Target ถึงวันนี้ = Target เดือน ÷ วันในเดือน × วันที่ผ่านไป', 40, H - 30);
+    return new Promise((res) => cv.toBlob((b) => res(new File([b], 'Prepay_' + nm(A.area).replace(/[^A-Za-z0-9]+/g, '_') + '_' + d + '.png', { type: 'image/png' })), 'image/png'));
+  };
+  const save = (fs) => fs.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, i * 400));
+  const share = async (fs) => { try { if (navigator.canShare && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, title: 'Prepay · Area ที่ยังไม่ถึง 100%' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } save(fs); };
+  return { areas, cur, shopRows, png, share, save, nm, set: (a) => { sel = a; } };
+})();
+dash.draw('gap_seg', (el) => { const f = rkF(), A = GAP.areas(), c = GAP.cur(); el.replaceChildren(...A.map((a) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = GAP.nm(a.area) + ' ' + PC.pf(a[f.ach]); b.setAttribute('aria-pressed', String(c && a.area === c.area)); b.onclick = () => { GAP.set(a.area); render(); }; return b; }));
+  function render() { const c2 = GAP.cur(); el.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(c2 && A[i].area === c2.area))); const t = document.querySelector('[data-draw="tb_gap"]'), n = document.querySelector('[data-draw="gap_note"]'); if (t) drawGapTable(t); if (n) drawGapNote(n); }
+  if (!A.length) el.textContent = '🎉 ทุก Area ยอดสะสมถึง Target ถึงวันนี้แล้ว'; });
+const drawGapNote = (el) => { const c = GAP.cur(), f = rkF(); if (!c) { el.textContent = ''; return; } const r = GAP.shopRows(c.area), nb = r.filter((x) => x.ach != null && x.ach < 1).length;
+  el.textContent = GAP.nm(c.area) + ' · MTD ' + PC.pf(c[f.ach]) + ' · ยอดสะสม ' + PC.mfmt(c[f.act]) + ' / Target ถึงวันนี้ ' + PC.mfmt(c[f.ttd]) + ' · สาขาที่ยังไม่ถึง ' + nb + ' / ' + r.length + ' สาขา · ยอดวันนี้ตามวันที่ ' + PC.day(rDate()) + ' · Area ที่ยังไม่ถึง 100%: ' + GAP.areas().length + ' Area'; };
+const drawGapTable = (el) => { const c = GAP.cur(); const rows = c ? GAP.shopRows(c.area) : [];
+  PC.table(el, 'tb_gap', rows, { key: ['shop'], def: 'ach', dir: 1, cols: [
+    { f: 'name', label: 'สาขา', wrap: true }, { f: 'stype', label: 'ประเภท' },
+    { f: 'day', label: 'ยอดวันนี้', num: true, fmt: (v) => PC.mfmt(v) }, { f: 'tpd', label: 'Target ต่อวัน', num: true, fmt: (v) => PC.mfmt(v) },
+    { f: 'dach', label: '% วันนี้', num: true, pill: (d) => (d.dach == null ? ['mute', '–'] : [d.dach >= 1 ? 'ok' : d.dach >= 0.9 ? 'warn' : 'bad', PC.pf(d.dach)]) },
+    { f: 'mtd', label: 'ยอดสะสม MTD', num: true, fmt: (v) => PC.mfmt(v) }, { f: 'ttd', label: 'Target ถึงวันนี้', num: true, fmt: (v) => PC.mfmt(v) },
+    { f: 'ach', label: '% MTD', num: true, pill: (d) => (d.ach == null ? ['mute', '–'] : [d.ach >= 1 ? 'ok' : d.ach >= 0.9 ? 'warn' : 'bad', PC.pf(d.ach)]) },
+    { f: 'gap', label: 'Gap MTD', num: true, fmt: (v) => (v >= 0 ? '+' : '') + PC.mfmt(v) } ] }); };
+dash.draw('gap_note', drawGapNote);
+dash.draw('tb_gap', drawGapTable);
+if (!window.PC_GAP_BOUND) { window.PC_GAP_BOUND = true;
+  document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('#gap-share, #gap-png, #gap-all'); if (!b) return; const t0 = b.textContent; b.disabled = true; b.textContent = '⏳ กำลังสร้างรูป…';
+    try { if (b.id === 'gap-all') { const fs = []; for (const a of GAP.areas()) fs.push(await GAP.png(a)); if (fs.length) await GAP.share(fs); }
+      else { const c = GAP.cur(); if (c) { const f = await GAP.png(c); if (b.id === 'gap-png') GAP.save([f]); else await GAP.share([f]); } } }
+    catch (err) { console.error(err); } finally { b.disabled = false; b.textContent = t0; } }); }
 /* ---------- Ranking Area: LINE text summary (button "L") ---------- */
 const RKLINE = () => {
   const f = rkF(), N = PC.isNet(), d = rDate(), p = PC.P(); const ar = PC.rows('area_rank'); const r0 = ar && ar[0];

@@ -106,6 +106,8 @@ body.pc-noscroll { overflow: hidden; }
 .pc { --ag0: var(--color-ok); --ag1: #c9a227; --ag2: #e07b24; --ag3: var(--color-bad); --ag4: color-mix(in srgb, var(--color-bad) 65%, var(--color-fg)); }
 .pc-tnote { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-warn, #b7791f) 14%, transparent); color: var(--color-fg); font-size: var(--cds-font-size-caption); display: inline-block; }
 .pc-tnote[hidden] { display: none; }
+.pc-gapbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0 8px; }
+.pc-gapseg { flex-wrap: wrap; }
 .pc-rkbtns { display: inline-flex; gap: 6px; align-items: center; }
 .pc-line { font: inherit; font-weight: 800; font-size: 15px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #06C755; color: #fff; cursor: pointer; line-height: 1; padding: 0; }
 .pc-line:hover { filter: brightness(.92); }
@@ -895,6 +897,14 @@ body.pc-noscroll { overflow: hidden; }
     <article class="pc-card" id="card-rank-heat">
       <h3>% เทียบ Target ต่อวัน ราย Area × รายวัน (<span data-draw="ml_10" data-mlabel></span>) <span class="pc-info" tabindex="0" role="note" aria-label="แต่ละช่อง = ยอดของวันนั้น ÷ Target ต่อวัน · แถวเรียงตามอันดับยอดสะสม · คลิกที่ช่องเพื่อเปลี่ยนวันของ Daily Ranking" data-tip="แต่ละช่อง = ยอดของวันนั้น ÷ Target ต่อวัน · แถวเรียงตามอันดับยอดสะสม · คลิกที่ช่องเพื่อเปลี่ยนวันของ Daily Ranking">i</span></h3>
       <div class="pc-heat-wrap"><div class="pc-heat" data-draw="c_rank_heat" data-source="area_day"></div></div>
+    </article>
+
+    <article class="pc-card" id="card-rank-gap">
+      <h3>📍 สาขาใน Area ที่ยอดสะสม MTD ยังไม่ถึง 100% <span class="pc-info" tabindex="0" role="note" aria-label="เลือก Area (เฉพาะ Area ที่ยอดสะสมเดือนนี้ยังไม่ถึง Target ถึงวันนี้) แล้วดูรายสาขา: ยอดวันนี้ (ตามวันที่ใน Daily Ranking) เทียบ Target ต่อวันแบบ Rollover และยอดสะสม MTD เทียบ Target ถึงวันนี้ · กด แชร์รูป เพื่อส่งเข้า LINE ได้ทันที (มือถือ) หรือดาวน์โหลด PNG">ⓘ</span></h3>
+      <p class="pc-note" data-draw="gap_note" data-source="area_rank area_day enriched targets shops"></p>
+      <div class="pc-gapbar"><div class="pc-seg pc-gapseg" data-draw="gap_seg" data-source="area_rank area_day enriched targets shops"></div>
+        <span class="pc-rkbtns"><button class="pc-export" id="gap-share" type="button">📤 แชร์รูป (LINE)</button><button class="pc-export" id="gap-png" type="button">⬇ PNG</button><button class="pc-export" id="gap-all" type="button" title="แชร์ / ดาวน์โหลดรูปทุก Area ที่ยังไม่ถึง 100% ในครั้งเดียว">📤 ทุก Area</button></span></div>
+      <div class="pc-scroll"><table data-draw="tb_gap" data-source="area_rank area_day enriched targets shops"></table></div>
     </article>
 
     <article class="pc-card" id="card-rank-table">
