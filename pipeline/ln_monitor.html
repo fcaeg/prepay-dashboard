@@ -1488,29 +1488,47 @@ function btRank(key, title, sortLab, unit) {
 }
 // targets / WW minimum / voucher per day (Nami 8 Dec 2026: battle continued 5-11 Dec, new daily targets from 8 Dec = cfg.phases)
 const ipPh = (c, d) => (c.phases || []).find(p => d >= p.from && d <= p.to) || c;
-const ipT = (c, a, d) => (ipPh(c, d).targets || c.targets)[a] || 0, ipMin = (c, d) => ipPh(c, d).ww_min ?? c.ww_min, ipV = (c, d) => ipPh(c, d).voucher ?? c.voucher;
+// Nami 12 Dec 2026: from 12 Dec a phase with "fields" splits into สนาม (fields): Sat–Sun uses the phase's weekend targets, Mon–Fri its weekday targets.
+// The card shows the current field only (the weekend field on Sat/Sun, else this week's weekday field); earlier days are summed as MTD (1st of the month to today).
+const ipWE = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6; };
+const ipTs = (c, d) => { const p = ipPh(c, d); return (p.weekend && ipWE(d) ? p.weekend : p.targets) || c.targets; };
+const ipT = (c, a, d) => ipTs(c, d)[a] || 0, ipV = (c, d) => ipPh(c, d).voucher ?? c.voucher;
+const ipMin = (c, d) => { const p = ipPh(c, d); return p.weekend && ipWE(d) ? Object.values(p.weekend).reduce((x, y) => x + y, 0) : p.ww_min ?? c.ww_min; };
 const ipNow = (c, M) => M.td ? M.T.iso : M.have.length ? M.have[M.have.length - 1] : M.days[0];   // the day whose target is shown as เป้า/วัน
+const ipAdd = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+function ipField(c, T) {   // [days of the field shown, field label]
+  const A = c.act || {}, seen = Object.values(A).flatMap(o => Object.keys(o)).filter(d => d >= c.start && d <= c.end).sort();
+  const ref = T.iso >= c.start && T.iso <= c.end ? T.iso : (seen[seen.length - 1] || c.start), p = ipPh(c, ref), out = [];
+  if (!p.fields) { for (let d = p.from || c.start; d <= (p.to || c.end); d = ipAdd(d, 1)) out.push(d); return [out, '']; }
+  const w = new Date(ref + 'T00:00:00Z').getUTCDay(), we = w === 0 || w === 6, a = we ? ipAdd(ref, w === 0 ? -1 : 0) : ipAdd(ref, 1 - w), n = we ? 2 : 5;
+  for (let i = 0; i < n; i++) { const d = ipAdd(a, i); if (d >= p.from && d <= p.to && d.slice(0, 7) === ref.slice(0, 7)) out.push(d); }
+  return [out, we ? 'สนามเสาร์–อาทิตย์' : 'สนามวันธรรมดา'];
+}
 function ipModel(c) {
-  const T = bkk(), days = []; for (let d = new Date(c.start + 'T00:00:00Z'); d <= new Date(c.end + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
+  const T = bkk(), [days, field] = ipField(c, T);
   const A = c.act || {}, areas = Object.keys(c.targets), have = days.filter(d => areas.some(a => (A[a] || {})[d])), tdI = days.indexOf(T.iso), td = tdI >= 0;
+  const last = days.length ? days[days.length - 1] : c.end, mEnd = T.iso < last ? T.iso : last, mm = mEnd.slice(0, 7), MT = c.month_targets || {};
+  const mtd = a => Object.entries(A[a] || {}).reduce((s, [d, q]) => s + (d.slice(0, 7) === mm && d <= mEnd ? q : 0), 0);
   const ww = days.map(d => areas.reduce((s, a) => s + ((A[a] || {})[d] || 0), 0)), tD = days.map(d => areas.reduce((s, a) => s + ipT(c, a, d), 0));
   const pass = days.map((d, i) => have.includes(d) ? ww[i] > ipMin(c, d) : null), tH = days.reduce((s, d, i) => s + (have.includes(d) ? tD[i] : 0), 0);
   const rows = areas.map(a => { const v = days.map(d => (A[a] || {})[d] || 0), tot = v.reduce((x, y) => x + y, 0), tg = days.reduce((s, d) => s + (have.includes(d) ? ipT(c, a, d) : 0), 0);
     const over = days.map((d, i) => pass[i] && ipV(c, d) ? Math.max(0, v[i] - ipT(c, a, d)) : 0), ov = over.reduce((x, y) => x + y, 0), vm = days.reduce((s, d, i) => s + over[i] * ipV(c, d), 0);
-    return { a, v, tot, tg, ach: tg ? tot / tg : null, ov, vm, tach: td ? v[tdI] / (ipT(c, a, T.iso) || NaN) : null }; }).sort((x, y) => (y.ach ?? -1) - (x.ach ?? -1) || y.tot - x.tot);
-  const M = { T, days, have, tdI, td, ww, tD, tH, pass, rows }; M.now = ipNow(c, M); M.tT = tD[days.indexOf(M.now)] || 0; return M;
+    const mq = mtd(a);
+    return { a, v, tot, tg, ach: tg ? tot / tg : null, ov, vm, tach: td ? v[tdI] / (ipT(c, a, T.iso) || NaN) : null, mq, mt: MT[a] || null, mach: MT[a] ? mq / MT[a] : null }; }).sort((x, y) => (y.ach ?? -1) - (x.ach ?? -1) || y.tot - x.tot);
+  const vch = days.some(d => ipV(c, d)), mq = rows.reduce((s, r) => s + r.mq, 0), mt = rows.reduce((s, r) => s + (r.mt || 0), 0);
+  const M = { T, days, have, tdI, td, ww, tD, tH, pass, rows, field, vch, mm, mEnd, mq, mt: mt || null, hasM: !!Object.keys(MT).length }; M.now = ipNow(c, M); M.tT = tD[days.indexOf(M.now)] || 0; return M;
 }
 function btIphone(c) {
   if (!c) return '';
   const M = ipModel(c), { T, days, have, tdI, td, ww, tT, tD, tH, pass, rows } = M, tNow = a => ipT(c, a, M.now);
   const dl = d => dLab(d.slice(0, 7), +d.slice(8)), tdc = j => j === tdI ? ' tdy' : '';
-  let h = `<div class="wcard"><h3><span>📱 ${esc(c.title)}</span>${PNGBTN('iphone')}</h3><div class="bhead"><span>ช่วง ${dl(c.start)} – ${dl(c.end)} · เรียงตาม %ACH เทียบเป้าต่อวันตามรูป (นับ iPhone ทุกรุ่น ทุกสาขา WW)</span>${c.asof ? `<span>ยอดขายถึง ${esc(c.asof)} น. (อัปเดตตามไฟล์ daily_sales)</span>` : ''}</div>
+  let h = `<div class="wcard"><h3><span>📱 ${esc(c.title)}${M.field ? ' · ' + M.field + ' ' + (days.length > 1 ? dl(days[0]) + ' – ' + dl(days[days.length - 1]) : dl(days[0])) : ''}</span>${PNGBTN('iphone')}</h3><div class="bhead"><span>${M.field ? M.field : 'ช่วง ' + dl(c.start) + ' – ' + dl(c.end)} · เรียงตาม %ACH เทียบเป้าต่อวันตามรูป (นับ iPhone ทุกรุ่น ทุกสาขา WW)</span>${c.asof ? `<span>ยอดขายถึง ${esc(c.asof)} น. (อัปเดตตามไฟล์ daily_sales)</span>` : ''}</div>
     <div class="bhead">${days.map((d, i) => `<span class="${i === tdI ? 'tdyl' : ''}">${dl(d)}${i === tdI ? ' (วันนี้)' : ''}: WW <b style="color:var(--fg)">${fmt(ww[i])}</b> / ${fmt(ipMin(c, d))} เครื่อง ${pass[i] == null ? '<span class="pill na">ยังไม่มียอด</span>' : pass[i] ? '<span class="pill ok">✓ ผ่าน</span>' : '<span class="pill bad">✕ ไม่ถึง</span>'}</span>`).join('')}</div>
-    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">Area</th><th>เป้า/วัน</th>${days.map((d, j) => `<th class="${tdc(j)}">${dl(d)}${j === tdI ? '<br>วันนี้' : ''}</th>`).join('')}${td ? '<th class="tdy">%ACH Today</th>' : ''}<th>รวม</th><th>%ACH</th><th>เกินเป้า</th><th>Voucher</th></tr></thead><tbody>`;
-  rows.forEach((r, i) => { h += `<tr class="${BT_ME(r.a) ? 'me' : ''}"><td>${i + 1}</td><td class="l">${esc(r.a)}</td><td>${fmt(tNow(r.a))}</td>${r.v.map((x, j) => `<td class="${have.includes(days[j]) ? (x >= ipT(c, r.a, days[j]) ? 'up' : 'down') : ''}${tdc(j)}" title="เป้า ${fmt(ipT(c, r.a, days[j]))}">${have.includes(days[j]) ? fmt(x) : '—'}</td>`).join('')}${td ? `<td class="tdy">${have.includes(T.iso) ? pill(r.tach) : '—'}</td>` : ''}<td>${fmt(r.tot)}</td><td>${have.length ? pill(r.ach) : '—'}</td><td>${r.ov ? fmt(r.ov) : '—'}</td><td>${r.vm ? fmt(r.vm) + ' ฿' : '—'}</td></tr>`; });
+    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">Area</th><th>เป้า/วัน</th>${days.map((d, j) => `<th class="${tdc(j)}">${dl(d)}${j === tdI ? '<br>วันนี้' : ''}</th>`).join('')}${td ? '<th class="tdy">%ACH Today</th>' : ''}<th>รวม${M.field ? 'สนาม' : ''}</th><th>%ACH${M.field ? 'สนาม' : ''}</th>${M.vch ? '<th>เกินเป้า</th><th>Voucher</th>' : ''}${M.hasM ? `<th class="sep">MTD<br><span style="font-weight:400">1–${+M.mEnd.slice(8)} ${dl(M.mEnd).split(' ')[1] || ''}</span></th><th>เป้าเดือน</th><th>%Ach เดือน</th>` : ''}</tr></thead><tbody>`;
+  rows.forEach((r, i) => { h += `<tr class="${BT_ME(r.a) ? 'me' : ''}"><td>${i + 1}</td><td class="l">${esc(r.a)}</td><td>${fmt(tNow(r.a))}</td>${r.v.map((x, j) => `<td class="${have.includes(days[j]) ? (x >= ipT(c, r.a, days[j]) ? 'up' : 'down') : ''}${tdc(j)}" title="เป้า ${fmt(ipT(c, r.a, days[j]))}">${have.includes(days[j]) ? fmt(x) : '—'}</td>`).join('')}${td ? `<td class="tdy">${have.includes(T.iso) ? pill(r.tach) : '—'}</td>` : ''}<td>${fmt(r.tot)}</td><td>${have.length ? pill(r.ach) : '—'}</td>${M.vch ? `<td>${r.ov ? fmt(r.ov) : '—'}</td><td>${r.vm ? fmt(r.vm) + ' ฿' : '—'}</td>` : ''}${M.hasM ? `<td class="sep"><b>${fmt(r.mq)}</b></td><td>${r.mt ? fmt(r.mt) : '—'}</td><td>${r.mach == null ? '—' : pct(r.mach)}</td>` : ''}</tr>`; });
   const wt = ww.reduce((x, y) => x + y, 0);
-  h += `<tr class="tot"><td></td><td class="l">WW</td><td>${fmt(tT)}</td>${ww.map((x, i) => `<td class="${tdc(i)}">${have.includes(days[i]) ? fmt(x) : '—'}</td>`).join('')}${td ? `<td class="tdy">${have.includes(T.iso) ? pill(ww[tdI] / tD[tdI]) : '—'}</td>` : ''}<td>${fmt(wt)}</td><td>${have.length ? pill(wt / tH) : '—'}</td><td>${fmt(rows.reduce((s, r) => s + r.ov, 0))}</td><td>${fmt(rows.reduce((s, r) => s + r.vm, 0))} ฿</td></tr>`;
-  return h + `</tbody></table></div><div class="wnote">${esc(c.rule || '')} · เป้า/วัน = เป้าของ${td ? 'วันนี้' : 'วันล่าสุด'} (สีรายวัน เทียบเป้าของวันนั้น) · %ACH = ยอดรวม ÷ เป้ารวมของวันที่มียอด · เกินเป้า/Voucher นับเฉพาะวันที่ WW ผ่านและช่วงที่มี Voucher</div></div>`;
+  h += `<tr class="tot"><td></td><td class="l">WW</td><td>${fmt(tT)}</td>${ww.map((x, i) => `<td class="${tdc(i)}">${have.includes(days[i]) ? fmt(x) : '—'}</td>`).join('')}${td ? `<td class="tdy">${have.includes(T.iso) ? pill(ww[tdI] / tD[tdI]) : '—'}</td>` : ''}<td>${fmt(wt)}</td><td>${have.length ? pill(wt / tH) : '—'}</td>${M.vch ? `<td>${fmt(rows.reduce((s, r) => s + r.ov, 0))}</td><td>${fmt(rows.reduce((s, r) => s + r.vm, 0))} ฿</td>` : ''}${M.hasM ? `<td class="sep">${fmt(M.mq)}</td><td>${M.mt ? fmt(M.mt) : '—'}</td><td>${M.mt ? pct(M.mq / M.mt) : '—'}</td>` : ''}</tr>`;
+  return h + `</tbody></table></div><div class="wnote">${esc(c.rule || '')} · เป้า/วัน = เป้าของ${td ? 'วันนี้' : 'วันล่าสุด'} (สีรายวัน เทียบเป้าของวันนั้น) · %ACH = ยอดรวม ÷ เป้ารวมของวันที่มียอด${M.vch ? ' · เกินเป้า/Voucher นับเฉพาะวันที่ WW ผ่านและช่วงที่มี Voucher' : ''}${M.hasM ? ' · MTD = ยอด iPhone ตั้งแต่วันที่ 1 ถึงวันนี้ เทียบเป้าเดือนตามรูป HQ' : ''}</div></div>`;
 }
 // ---------- War Room ranking -> PNG (Nami 5 Dec 2026): each ranking as an image + the Lower North shops that sold / have not sold in the battle
 const PNGBTN = key => `<button class="btn png" data-png="${key}" title="ดาวน์โหลดรูป Ranking (PNG)">⬇ PNG</button>`;
@@ -1529,11 +1547,12 @@ async function warPng(key) {
   let title, sub, cols, rows, ks, unitTxt, foot = '';
   if (key === 'iphone') {
     const c = B.iphone, M = ipModel(c), dl = d => dLab(d.slice(0, 7), +d.slice(8));
-    title = '📱 ' + c.title; sub = `ช่วง ${dl(c.start)} – ${dl(c.end)} · เรียงตาม %ACH${c.asof ? ' · ยอดถึง ' + c.asof + ' น.' : ''}`;
-    cols = [['#', 40, 'c'], ['Area', 230, 'l'], ['เป้า/วัน', 90, 'r'], ...M.days.map((d, j) => [dl(d) + (j === M.tdI ? ' *' : ''), M.days.length > 4 ? 78 : 90, 'r']), ['รวม', 80, 'r'], ['%ACH', 100, 'r']];
-    rows = M.rows.map((r, i) => ({ me: BT_ME(r.a), ach: r.ach, v: [i + 1, r.a, fmt(ipT(c, r.a, M.now)), ...r.v.map((x, j) => M.have.includes(M.days[j]) ? fmt(x) : '—'), fmt(r.tot), M.have.length ? pct(r.ach) : '—'] }));
-    rows.push({ tot: 1, v: ['', 'WW', fmt(M.tT), ...M.ww.map((x, i) => M.have.includes(M.days[i]) ? fmt(x) : '—'), fmt(M.ww.reduce((a, b) => a + b, 0)), ''] });
-    ks = M.days.filter(d => d <= T.iso).map(kOf); unitTxt = 'เครื่อง';
+    const fr = M.days.length > 1 ? dl(M.days[0]) + ' – ' + dl(M.days[M.days.length - 1]) : M.days.length ? dl(M.days[0]) : '';
+    title = '📱 ' + c.title + (M.field ? ' · ' + M.field : ''); sub = `${M.field ? M.field + ' ' + fr : 'ช่วง ' + dl(c.start) + ' – ' + dl(c.end)} · เรียงตาม %ACH${c.asof ? ' · ยอดถึง ' + c.asof + ' น.' : ''}`;
+    cols = [['#', 40, 'c'], ['Area', 230, 'l'], ['เป้า/วัน', 90, 'r'], ...M.days.map((d, j) => [dl(d) + (j === M.tdI ? ' *' : ''), M.days.length > 4 ? 78 : 90, 'r']), ['รวม', 80, 'r'], ['%ACH', 100, 'r'], ...(M.hasM ? [['MTD', 80, 'r'], ['เป้าเดือน', 100, 'r'], ['%เดือน', 100, 'r']] : [])];
+    rows = M.rows.map((r, i) => ({ me: BT_ME(r.a), ach: r.ach, v: [i + 1, r.a, fmt(ipT(c, r.a, M.now)), ...r.v.map((x, j) => M.have.includes(M.days[j]) ? fmt(x) : '—'), fmt(r.tot), M.have.length ? pct(r.ach) : '—', ...(M.hasM ? [fmt(r.mq), r.mt ? fmt(r.mt) : '—', r.mach == null ? '—' : pct(r.mach)] : [])] }));
+    rows.push({ tot: 1, v: ['', 'WW', fmt(M.tT), ...M.ww.map((x, i) => M.have.includes(M.days[i]) ? fmt(x) : '—'), fmt(M.ww.reduce((a, b) => a + b, 0)), '', ...(M.hasM ? [fmt(M.mq), M.mt ? fmt(M.mt) : '—', M.mt ? pct(M.mq / M.mt) : '—'] : [])] });
+    ks = []; for (let d = c.start; d <= T.iso && d <= c.end; d = ipAdd(d, 1)) ks.push(kOf(d)); unitTxt = 'เครื่อง';
     foot = M.days.map((d, i) => `${dl(d)}: WW ${fmt(M.ww[i])}/${fmt(ipMin(c, d))} ${M.pass[i] == null ? '(ยังไม่มียอด)' : M.pass[i] ? '✓ ผ่าน' : '✕ ไม่ถึง'}`).join(' · ');
   } else {
     const M = btModel(key), post = key === 'post', mon = M.m, last = M.days.length - 1, money = post;
