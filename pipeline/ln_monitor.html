@@ -1745,13 +1745,15 @@ function gplanCard(g, gi) {
 }
 const GPS = () => GPLANS.filter(g => TSM_LAST >= isoK(g.from) - 3 && TSM_LAST <= isoK(g.to) + 14);
 const gplans = () => GPS().map(g => gplanCard(g, GPLANS.indexOf(g))).join('');
-// ---------- Tracking เครื่อง 10,000–20,000 (Nami 10 Dec 2026): per shop, drill to staff. Device lines (TSM) whose model RRP (HQ Self Refresh
+// ---------- Tracking เครื่อง Mid to High (was 10,000–20,000, Nami 10 Dec 2026): per shop, drill to staff. Device lines (TSM) whose model RRP (HQ Self Refresh
 // gross ÷ units, same as the Summary page, DATA.rrp) is in the band; a model without an RRP uses the line's net per unit. Periods of 5 days
 // from the start; target 1 unit per staff member per period; a miss carries over (need in a period = periods so far × 1 − sold before it).
-const LDT = [{ key: 'd1020', title: 'Tracking เครื่อง 10,000–20,000', from: '2026-12-11', len: 5, per: 1, lo: 10000, hi: 20000, prod: 'D' }];
+// Nami 12 Dec 2026: the band became "Mid to High" = RRP 8,000 baht or more (no upper limit), not iPhone (ex: excluded models)
+const LDT = [{ key: 'd1020', title: 'Tracking เครื่อง Mid to High', tag: 'Mid-High', from: '2026-12-11', len: 5, per: 1, lo: 8000, hi: Infinity, ex: /IPHONE/i, prod: 'D' }];
 const RRP = (DATA.rrp || {}).m || {};
 const ldtPrice = (m, q, n) => RRP[m] ?? (q ? n / q : null);
-const ldtIn = (g, p) => p != null && p >= g.lo && p <= g.hi;
+const ldtIn = (g, p, name) => p != null && p >= g.lo && p <= g.hi && !(g.ex && g.ex.test(name || ''));
+const ldtBand = g => `RRP ${fmt(g.lo)}${isFinite(g.hi) ? '–' + fmt(g.hi) : ' บาทขึ้นไป'}${g.ex ? ' (ไม่รวม iPhone)' : ''}`;
 const LDTX = {};  // open shops per board
 function ldtLoan() {  // HQ loan files (ไม่มีสินเชื่อ_<type>_<yyyymm>): per person, did each type this month (as of the file)
   const L = DATA.loan; if (!L || !L.months || !Object.keys(L.months).length) return null;
@@ -1784,10 +1786,10 @@ function ldtModel(g) {
   const add = (o, r, md) => { const q = +r[6] || 0; o.p[pOf(r[0])] += q; o.a += q; if (r[0] === kD) o.td += q; o.m[md] = (o.m[md] || 0) + q; };
   for (const r of DATA.tl) {
     if (r[2] !== g.prod || r[0] < k0 || r[0] > kD) continue;
-    const md = String(r[11] || '').split('|').slice(-1)[0] || r[5]; if (!ldtIn(g, ldtPrice(md, +r[6], +r[7]))) continue;
+    const md = String(r[11] || '').split('|').slice(-1)[0] || r[5]; if (!ldtIn(g, ldtPrice(md, +r[6], +r[7]), md + ' ' + (r[10] || '') + ' ' + (r[5] || ''))) continue;
     add(SH[r[3]] || (SH[r[3]] = S0()), r, md); if (r[4]) { const o = E[r[4]] || (E[r[4]] = { ...S0(), sh: r[3] }); add(o, r, md); }
   }
-  const stk = {}; if (DATA.stk) for (const r of DATA.stk.items) if (r[1] === g.prod && r[4] > 0 && ldtIn(g, ldtPrice(r[15] || r[3], 1, r[6]))) stk[r[0]] = (stk[r[0]] || 0) + r[4];
+  const stk = {}; if (DATA.stk) for (const r of DATA.stk.items) if (r[1] === g.prod && r[4] > 0 && ldtIn(g, ldtPrice(r[15] || r[3], 1, r[6]), (r[15] || '') + ' ' + (r[3] || ''))) stk[r[0]] = (stk[r[0]] || 0) + r[4];
   const LL = ldtLineLoan(g), LN = LL && LL.d ? LL.d : null, loanOf = e => { if (!LN) return null; const o = LN.emp[lbId(e)]; return o ? { d: o.n, by: o.by, sent: o.sent, td: (o.day || {})[kDate(kD).toISOString().slice(0, 10)] || 0 } : { d: 0, by: null, sent: 0, td: 0 }; };
   // carry-over: need in period i = (i + 1) × per − sold in the periods before (never below 0)
   const judge = (o, t) => { let before = 0; o.need = o.p.map((v, i) => { const nd = t == null ? null : Math.max(0, (i + 1) * t - before); before += v; return nd; });
@@ -1839,12 +1841,12 @@ function ldtCard(g, gi) {
     `<td>${started ? `${fmt(T.a)} / ${fmt(T.tc)}` : '—'}</td><td>${T.ach == null ? '—' : pill(T.ach)}</td><td>${started ? `${T.pass}/${T.n} คน` : '—'}</td><td>${T.loanN ? `${T.loanD}/${T.loanN} คน · ${fmt(T.loanC)} เคส` : loanWait}</td><td>${fmt(T.st)}</td><td></td></tr>`;
   const curTxt = started ? `ตอนนี้ ${ldtPL(M, cur)} (วันที่ ${M.kD - M.per[cur][0] + 1}/${g.len})` : `เริ่ม ${dl(M.k0)} · ยังไม่มียอด`;
   return `<section class="card" id="ldt${gi}"><h2>📱 ${esc(g.title)} <span style="font-weight:400;color:var(--muted);font-size:13px">รายสาขา · คลิกชื่อสาขาเพื่อดูรายพนักงาน</span></h2><div class="bgrid"><div class="wcard">
-    <h3><span>เป้า ${g.per} เครื่อง/คน ทุก ${g.len} วัน · เริ่ม ${dl(M.k0)} · ไม่ถึงทบไป Period ถัดไป</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn png" data-ldtall="${gi}">${M.shops.every(x => open.has(x.c)) ? '▴ ย่อทั้งหมด' : '▾ ขยายรายพนักงาน'}</button><button class="btn png" data-ldtpng="${gi}|shop">⬇ PNG รายสาขา</button><button class="btn png" data-ldtpng="${gi}|staff">⬇ PNG รายพนักงาน</button></span></h3>
-    <div class="bhead"><span class="tdyl">${curTxt}</span><span>${tdLab}: LN <b style="color:var(--fg)">${started ? fmt(T.td) : '—'}</b> เครื่อง</span><span>สะสม <b style="color:var(--fg)">${started ? fmt(T.a) : '—'}</b> / เป้า ${fmt(T.tc)} เครื่อง</span><span>สินเชื่อ ${tdLab} <b style="color:var(--fg)">${started && T.loanN ? fmt(T.loanT) : '—'}</b> · สะสม <b style="color:var(--fg)">${started && T.loanN ? fmt(T.loanC) : '—'}</b> เคส</span><span>ผ่านเป้า <b style="color:var(--fg)">${started ? T.pass : '—'}</b> / ${T.n} คน</span><span>Stock รุ่น 10–20k <b style="color:var(--fg)">${fmt(T.st)}</b> เครื่อง</span></div>
+    <h3><span>${ldtBand(g)} · เป้า ${g.per} เครื่อง/คน ทุก ${g.len} วัน · เริ่ม ${dl(M.k0)} · ไม่ถึงทบไป Period ถัดไป</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn png" data-ldtall="${gi}">${M.shops.every(x => open.has(x.c)) ? '▴ ย่อทั้งหมด' : '▾ ขยายรายพนักงาน'}</button><button class="btn png" data-ldtpng="${gi}|shop">⬇ PNG รายสาขา</button><button class="btn png" data-ldtpng="${gi}|staff">⬇ PNG รายพนักงาน</button></span></h3>
+    <div class="bhead"><span class="tdyl">${curTxt}</span><span>${tdLab}: LN <b style="color:var(--fg)">${started ? fmt(T.td) : '—'}</b> เครื่อง</span><span>สะสม <b style="color:var(--fg)">${started ? fmt(T.a) : '—'}</b> / เป้า ${fmt(T.tc)} เครื่อง</span><span>สินเชื่อ ${tdLab} <b style="color:var(--fg)">${started && T.loanN ? fmt(T.loanT) : '—'}</b> · สะสม <b style="color:var(--fg)">${started && T.loanN ? fmt(T.loanC) : '—'}</b> เคส</span><span>ผ่านเป้า <b style="color:var(--fg)">${started ? T.pass : '—'}</b> / ${T.n} คน</span><span>Stock รุ่น ${esc(g.tag)} <b style="color:var(--fg)">${fmt(T.st)}</b> เครื่อง</span></div>
     <div class="bhead"><span>ยอดขายถึง ${dl(TSM_LAST)} (ไฟล์ TSM)${DATA.stk && DATA.stk.asof ? ' · Stock ' + esc(DATA.stk.asof) : ''}${M.LN ? ` · สินเชื่อ: บอท LINE ${kLab(M.k0)} – วันนี้ ข้อมูล ณ ${esc(String(M.LN.at).slice(11, 16))} น.` : M.LL && M.LL.st === 'err' ? ' · โหลดสินเชื่อจากบอท LINE ไม่สำเร็จ' : ' · กำลังโหลดสินเชื่อจากบอท LINE…'}${DATA.rrp && DATA.rrp.asof ? ` · RRP จาก HQ Self Refresh ถึง ${esc(DATA.rrp.asof)}` : ''}</span></div>
-    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">สาขา / พนักงาน</th><th>คน</th><th class="tdy">ขาย ${tdLab}</th><th class="tdy" style="color:#1d6fa5">สินเชื่อ ${tdLab}</th>${per.map((_, i) => `<th class="${i === cur ? 'tdy' : ''}">${ldtPL(M, i)}<br><span style="font-weight:400;font-size:11px">ขาย / ต้องได้</span></th>`).join('')}<th>สะสม / เป้า</th><th>%ACH</th><th>ผ่านเป้า</th><th style="color:#1d6fa5">สินเชื่อสะสม (LINE)</th><th>Stock 10–20k</th><th class="l">รุ่นที่ขาย</th></tr></thead>
+    <div class="tblwrap"><table class="btbl"><thead><tr><th>#</th><th class="l">สาขา / พนักงาน</th><th>คน</th><th class="tdy">ขาย ${tdLab}</th><th class="tdy" style="color:#1d6fa5">สินเชื่อ ${tdLab}</th>${per.map((_, i) => `<th class="${i === cur ? 'tdy' : ''}">${ldtPL(M, i)}<br><span style="font-weight:400;font-size:11px">ขาย / ต้องได้</span></th>`).join('')}<th>สะสม / เป้า</th><th>%ACH</th><th>ผ่านเป้า</th><th style="color:#1d6fa5">สินเชื่อสะสม (LINE)</th><th>Stock ${esc(g.tag)}</th><th class="l">รุ่นที่ขาย</th></tr></thead>
     <tbody>${M.shops.map(x => shopRow(x) + x.staff.map(p => staffRow(x, p)).join('')).join('')}${totRow}</tbody></table></div>
-    <div class="wnote">นับ Device ที่ราคา RRP ของรุ่น ${fmt(g.lo)}–${fmt(g.hi)} บาท (ราคาเต็มเฉลี่ยจาก HQ Self Refresh 2 เดือนล่าสุด เหมือนหน้า Summary; รุ่นที่ไม่มี RRP ใช้ราคาขายจริงต่อเครื่อง) · พนักงาน = รายชื่อ HR ของสาขา (ไม่รวม ${MP_HIDE_LAB}) · Period ละ ${g.len} วัน เป้า ${g.per} เครื่อง/คน ถ้าไม่ถึงยอดที่ขาดทบไป Period ถัดไป (ต้องได้ = เป้าสะสมถึง Period นั้น − ที่ขายแล้วก่อนหน้า) · ผ่านเป้า = สะสม ≥ เป้าสะสมของ Period ปัจจุบัน · สินเชื่อ = จำนวนเคสสินเชื่อ (รวม 5 App) ที่พนักงานส่งในกลุ่ม LINE ตั้งแต่ ${dl(M.k0)} ถึงวันนี้ · ช่องสาขา = คนที่ทำแล้ว ≥ 1 เคส / คนทั้งหมด · Stock = จำนวนเครื่องรุ่น 10–20k ในสาขา</div></div></div></section>`;
+    <div class="wnote">นับ Device ที่ราคา ${ldtBand(g)} (ราคาเต็มเฉลี่ยจาก HQ Self Refresh 2 เดือนล่าสุด เหมือนหน้า Summary; รุ่นที่ไม่มี RRP ใช้ราคาขายจริงต่อเครื่อง) · พนักงาน = รายชื่อ HR ของสาขา (ไม่รวม ${MP_HIDE_LAB}) · Period ละ ${g.len} วัน เป้า ${g.per} เครื่อง/คน ถ้าไม่ถึงยอดที่ขาดทบไป Period ถัดไป (ต้องได้ = เป้าสะสมถึง Period นั้น − ที่ขายแล้วก่อนหน้า) · ผ่านเป้า = สะสม ≥ เป้าสะสมของ Period ปัจจุบัน · สินเชื่อ = จำนวนเคสสินเชื่อ (รวม 5 App) ที่พนักงานส่งในกลุ่ม LINE ตั้งแต่ ${dl(M.k0)} ถึงวันนี้ · ช่องสาขา = คนที่ทำแล้ว ≥ 1 เคส / คนทั้งหมด · Stock = จำนวนเครื่องรุ่น ${esc(g.tag)} ในสาขา</div></div></div></section>`;
 }
 const LDTS = () => LDT.filter(g => TSM_LAST >= isoK(g.from) - 3);
 const ldtBoards = () => LDTS().map(g => ldtCard(g, LDT.indexOf(g))).join('');
@@ -1866,9 +1868,9 @@ function ldtPng(gi, mode) {
   }
   const T = M.tot;
   rows.push({ v: ['', T.name, fmt(T.n), started ? fmt(T.td) : '—', T.loanN && started ? fmt(T.loanT) : '–', ...per.map((_, i) => pv(T.p[i], T.need[i])), started ? `${fmt(T.a)} / ${fmt(T.tc)}` : '—', started ? `${T.pass}/${T.n} คน` : '—', T.loanN ? `${T.loanD}/${T.loanN} คน · ${fmt(T.loanC)}` : '–', fmt(T.st)], b: 1, bg: 'me' });
-  const sub = `Lower North · เป้า ${g.per} เครื่อง/คน ทุก ${g.len} วัน (ไม่ถึงทบไป Period ถัดไป) · ${started ? `ตอนนี้ ${ldtPL(M, cur)} · สะสม ${fmt(T.a)} / ${fmt(T.tc)} · ผ่าน ${T.pass}/${T.n} คน` : `เริ่ม ${kLab(M.k0)}`}`;
-  const foot = `ยอด TSM ถึง ${kLab(TSM_LAST)} · ช่อง Period = ขาย / ต้องได้ (รวมที่ทบมา) · สินเชื่อ = เคสที่ส่งในกลุ่ม LINE ตั้งแต่ ${kLab(M.k0)}${M.LN ? ' (ณ ' + String(M.LN.at).slice(11, 16) + ' น.)' : ''} · Stock = เครื่องรุ่น RRP ${fmt(g.lo)}–${fmt(g.hi)} ในสาขา`;
-  return gpTablePng(`📱 ${g.title}${staff ? ' · รายพนักงาน' : ' · รายสาขา'}`, sub, cols, rows, foot, `LN_10-20k_${staff ? 'staff' : 'shop'}_${started ? kDate(M.kD).toISOString().slice(0, 10) : 'start'}.png`);
+  const sub = `Lower North · ${ldtBand(g)} · เป้า ${g.per} เครื่อง/คน ทุก ${g.len} วัน (ไม่ถึงทบไป Period ถัดไป) · ${started ? `ตอนนี้ ${ldtPL(M, cur)} · สะสม ${fmt(T.a)} / ${fmt(T.tc)} · ผ่าน ${T.pass}/${T.n} คน` : `เริ่ม ${kLab(M.k0)}`}`;
+  const foot = `ยอด TSM ถึง ${kLab(TSM_LAST)} · ช่อง Period = ขาย / ต้องได้ (รวมที่ทบมา) · สินเชื่อ = เคสที่ส่งในกลุ่ม LINE ตั้งแต่ ${kLab(M.k0)}${M.LN ? ' (ณ ' + String(M.LN.at).slice(11, 16) + ' น.)' : ''} · Stock = เครื่องรุ่น ${ldtBand(g)} ในสาขา`;
+  return gpTablePng(`📱 ${g.title}${staff ? ' · รายพนักงาน' : ' · รายสาขา'}`, sub, cols, rows, foot, `LN_MidHigh_${staff ? 'staff' : 'shop'}_${started ? kDate(M.kD).toISOString().slice(0, 10) : 'start'}.png`);
 }
 function ldtWire() {
   const w = $('ldtBox');
@@ -2032,7 +2034,7 @@ const TS_ET = 9;
 const tsKey = l => (l || '').toUpperCase().replace(/[^0-9A-Z/]/g, '');
 const tsIdx = l => { const k = tsKey(l); if (TS_FOCUS.re.test(k)) return -1; for (let j = 0; j < TS_ENTRY.length; j++) if (TS_ENTRY[j][1].test(k)) return j; return null; };
 function tsTab() {
-  $('ldtBox').innerHTML = ldtBoards(); ldtWire();  // Tracking เครื่อง 10,000–20,000 (Nami 10 Dec 2026: on this tab, follows ประเภทสาขา / สาขา)
+  $('ldtBox').innerHTML = ldtBoards(); ldtWire();  // Tracking เครื่อง Mid to High (Nami 10 Dec 2026: on this tab, follows ประเภทสาขา / สาขา)
   const m = kMonth(S.k), k1 = S.k - kDay(S.k) + 1, k2 = Math.min(S.k, LAST), shops = selShops(), codes = new Set(shops.map(s => s.c));
   const dummy = e => /^dummy/i.test(DATA.names[e] || '');
   const st = new Map(), row = (e, s) => { if (!st.has(e)) st.set(e, { e, s, f: 0, m: Array(TS_ENTRY.length).fill(0), tf: 0, te: 0, tm: Array(TS_ENTRY.length).fill(0) }); return st.get(e); };
