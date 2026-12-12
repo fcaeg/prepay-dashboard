@@ -231,7 +231,7 @@ def iphone():
         if os.path.exists(f): parts.append(pd.read_csv(f, dtype={'day': str, 'area': str}))
     act = {}
     if parts:
-        x = pd.concat(parts); x = x[(x.day >= d0) & (x.day <= d1)]
+        x = pd.concat(parts); x = x[(x.day >= d0[:7] + '-01') & (x.day <= d1)]  # from the 1st of the month: the page shows MTD (Nami 12 Dec 2026)
         for r in x.itertuples(): act.setdefault(r.area, {})[r.day] = act.get(r.area, {}).get(r.day, 0) + int(r.q)
     meta = json.load(open(_p('meta.json'))) if os.path.exists(_p('meta.json')) else {}
     asof = max([v for d, v in meta.get('war_iphone_asof', {}).items() if d0 <= d <= d1] or [''])
