@@ -1748,12 +1748,12 @@ const gplans = () => GPS().map(g => gplanCard(g, GPLANS.indexOf(g))).join('');
 // ---------- Tracking เครื่อง Mid to High (was 10,000–20,000, Nami 10 Dec 2026): per shop, drill to staff. Device lines (TSM) whose model RRP (HQ Self Refresh
 // gross ÷ units, same as the Summary page, DATA.rrp) is in the band; a model without an RRP uses the line's net per unit. Periods of 5 days
 // from the start; target 1 unit per staff member per period; a miss carries over (need in a period = periods so far × 1 − sold before it).
-// Nami 12 Dec 2026: the band became "Mid to High" = RRP 8,000 baht or more (no upper limit), not iPhone (ex: excluded models)
-const LDT = [{ key: 'd1020', title: 'Tracking เครื่อง Mid to High', tag: 'Mid-High', from: '2026-12-11', len: 5, per: 1, lo: 8000, hi: Infinity, ex: /IPHONE/i, prod: 'D' }];
+// Nami 12 Dec 2026: the band became "Mid to High" = RRP 8,000 baht or more (no upper limit), not iPhone, not iPad (ex: excluded models)
+const LDT = [{ key: 'd1020', title: 'Tracking เครื่อง Mid to High', tag: 'Mid-High', from: '2026-12-11', len: 5, per: 1, lo: 8000, hi: Infinity, ex: /IPHONE|IPAD/i, prod: 'D' }];
 const RRP = (DATA.rrp || {}).m || {};
 const ldtPrice = (m, q, n) => RRP[m] ?? (q ? n / q : null);
 const ldtIn = (g, p, name) => p != null && p >= g.lo && p <= g.hi && !(g.ex && g.ex.test(name || ''));
-const ldtBand = g => `RRP ${fmt(g.lo)}${isFinite(g.hi) ? '–' + fmt(g.hi) : ' บาทขึ้นไป'}${g.ex ? ' (ไม่รวม iPhone)' : ''}`;
+const ldtBand = g => `RRP ${fmt(g.lo)}${isFinite(g.hi) ? '–' + fmt(g.hi) : ' บาทขึ้นไป'}${g.ex ? ' (ไม่รวม iPhone / iPad)' : ''}`;
 const LDTX = {};  // open shops per board
 function ldtLoan() {  // HQ loan files (ไม่มีสินเชื่อ_<type>_<yyyymm>): per person, did each type this month (as of the file)
   const L = DATA.loan; if (!L || !L.months || !Object.keys(L.months).length) return null;
@@ -1789,7 +1789,7 @@ function ldtModel(g) {
     const md = String(r[11] || '').split('|').slice(-1)[0] || r[5]; if (!ldtIn(g, ldtPrice(md, +r[6], +r[7]), md + ' ' + (r[10] || '') + ' ' + (r[5] || ''))) continue;
     add(SH[r[3]] || (SH[r[3]] = S0()), r, md); if (r[4]) { const o = E[r[4]] || (E[r[4]] = { ...S0(), sh: r[3] }); add(o, r, md); }
   }
-  const stk = {}; if (DATA.stk) for (const r of DATA.stk.items) if (r[1] === g.prod && r[4] > 0 && ldtIn(g, ldtPrice(r[15] || r[3], 1, r[6]), (r[15] || '') + ' ' + (r[3] || ''))) stk[r[0]] = (stk[r[0]] || 0) + r[4];
+  const stk = {}; if (DATA.stk) for (const r of DATA.stk.items) if (r[1] === g.prod && r[4] > 0 && ldtIn(g, ldtPrice(r[15] || r[3], 1, r[6]), (r[15] || '') + ' ' + (r[3] || '') + ' ' + (r[14] || ''))) stk[r[0]] = (stk[r[0]] || 0) + r[4];
   const LL = ldtLineLoan(g), LN = LL && LL.d ? LL.d : null, loanOf = e => { if (!LN) return null; const o = LN.emp[lbId(e)]; return o ? { d: o.n, by: o.by, sent: o.sent, td: (o.day || {})[kDate(kD).toISOString().slice(0, 10)] || 0 } : { d: 0, by: null, sent: 0, td: 0 }; };
   // carry-over: need in period i = (i + 1) × per − sold in the periods before (never below 0)
   const judge = (o, t) => { let before = 0; o.need = o.p.map((v, i) => { const nd = t == null ? null : Math.max(0, (i + 1) * t - before); before += v; return nd; });
