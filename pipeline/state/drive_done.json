@@ -1714,5 +1714,11 @@
   "kind": "sales",
   "at": "2026-12-13 19:11",
   "ok": true
+ },
+ "1l2NmAM3e2DnaAtCrYOM03h9Q-XEHDW2a": {
+  "name": "daily_sales - 2026-12-13T200620.187.zip",
+  "kind": "sales",
+  "at": "2026-12-13 20:11",
+  "ok": false
  }
 }
