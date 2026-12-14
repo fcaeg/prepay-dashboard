@@ -16,6 +16,9 @@ def main():
     # Tracking เครื่อง 10,000–20,000 on the War Room tab (Nami 10 Dec 2026): model RRP for the price band + HQ loan files per staff
     try: pages[0][2]['rrp'] = rrp_models()
     except Exception as e: print('ln rrp: WARNING', repr(e)); pages[0][2]['rrp'] = None
+    # True Online per salesperson from HQ Self Refresh for the Staff tab Connect buckets (Nami 14 Dec 2026)
+    try: pages[0][2]['tolsr'] = tol_staff()
+    except Exception as e: print('ln tolsr: WARNING', repr(e)); pages[0][2]['tolsr'] = None
     try:
         import loan; pages[0][2]['loan'] = loan.for_page(full.get('shops') or [])
     except Exception as e: print('ln loan: WARNING', repr(e)); pages[0][2]['loan'] = None
@@ -146,6 +149,36 @@ def rrp_models():
     d['m'] = [names.get(c) or md for c, md in zip(d.mat, d.model)]
     g = d.groupby('m')[['q', 'a']].sum()
     return {'asof': last, 'm': {m: round(r.a / r.q) for m, r in g.iterrows() if r.q >= 1}}
+
+def tol_staff():
+    """True Online (Connect) per salesperson per day, latest month, HQ Self Refresh: state/sr_tol_emp.csv.gz (TrueOnline Rawdata SALE_ID,
+    perf.merge_raw), else the All Product file's TRUEONLINE sheet (state/perf_allprod.csv) when that is newer.
+    SIM_STATUS Suspend / Terminate not counted. -> {month, asof, src, e: {emp: [[day of year, qty], ...]}, s: {emp: shop}}"""
+    import pandas as pd
+    st = os.path.join(HERE, 'state'); cands = []
+    f = os.path.join(st, 'sr_tol_emp.csv.gz')
+    if os.path.exists(f): cands.append(('raw', pd.read_csv(f, dtype=str, keep_default_na=False)))
+    f = os.path.join(st, 'perf_allprod.csv')
+    if os.path.exists(f):
+        a = pd.read_csv(f, dtype=str, keep_default_na=False)
+        a = a[(a['product'] == 'True Online') & ~a.sim_status.str.upper().str.contains('SUSPEND|TERMINATE')]
+        cands.append(('allprod', a[['month', 'day', 'shop', 'emp', 'q']]))
+    best = None
+    for src, d in cands:
+        if not len(d): continue
+        d = d.copy(); d['q'] = pd.to_numeric(d.q, errors='coerce').fillna(0)
+        d['date'] = d.month + '-' + d.day.astype(int).map('{:02d}'.format)
+        last = d.date.max()
+        if best is None or last > best[2]: best = (src, d, last)
+    if best is None: return None
+    src, d, last = best
+    d = d[(d.month == last[:7]) & (d.emp != '')]
+    d['k'] = pd.to_datetime(d.date).dt.dayofyear
+    g = d.groupby(['emp', 'k']).q.sum(); e = {}
+    for (emp, k), q in g.items():
+        if q: e.setdefault(emp, []).append([int(k), round(float(q), 2)])
+    shop = d.groupby('emp').shop.agg(lambda x: x.value_counts().index[0]).to_dict()
+    return {'month': last[:7], 'asof': last, 'src': src, 'e': e, 's': shop}
 
 def summary(full, now):
     import base64, gzip, hashlib

@@ -293,6 +293,17 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <!-- ===== Staff ===== -->
   <div id="pStaff" hidden>
     <section class="card">
+      <h2>🎯 Postpay เบอร์มงคล รายพนักงาน <span id="mkT" style="font-weight:400;color:var(--muted);font-size:13px"></span></h2>
+      <p class="sub" id="mkSub"></p>
+      <div class="tools"><div class="seg" id="fMk"><button data-v="">ทุกคน</button><button data-v="hit">ถึงเป้าแล้ว</button><button data-v="miss">ยังไม่ถึงเป้า</button><button data-v="zero">ยังไม่มียอด</button></div></div>
+      <div id="mk"></div>
+    </section>
+    <section class="card">
+      <h2>🌐 True Online · กลุ่มพนักงานตามยอด Connect <span id="tcT" style="font-weight:400;color:var(--muted);font-size:13px"></span></h2>
+      <p class="sub" id="tcSub"></p>
+      <div id="tc"></div>
+    </section>
+    <section class="card">
       <h2>Productivity Per Staff</h2>
       <p class="sub" id="ppSub"></p>
       <div class="tblwrap"><table id="pp"></table></div>
@@ -1020,7 +1031,66 @@ function pdtBench() {
   $('pb').querySelectorAll('.pbg button').forEach(b => b.onclick = () => { S.pbG = b.dataset.v; save(); pdtBench(); });
 }
 
+// ---------- Staff boards (Nami 14 Dec 2026), month to date of the selected day's month, follow the ประเภทสาขา / สาขา filter
+// staff = HR roster + individual targets of the month on the page shops + anyone who sold (RM / Assist Sale / Retention Master / FRM / Rescue not shown)
+function boardStaff(m, codes, sellers) {
+  const em = new Map(), o = (DATA.itg || {})[m] || {};
+  for (const [e, x] of Object.entries(MP)) if (x[2] && codes.has(x[0])) em.set(e, x[0]);
+  for (const [e, x] of Object.entries(o)) if (codes.has(x.s) && !em.has(e)) em.set(e, x.s);
+  for (const [e, sh] of sellers) if (e && codes.has(sh) && !em.has(e)) em.set(e, sh);
+  return [...em.entries()].filter(([e]) => !/^dummy/i.test(DATA.names[e] || '') && !mpHidden(e)).map(([e, sh]) => ({ e, s: sh, name: DATA.names[e] || '' }));
+}
+const bdName = r => `<span class="nm" style="max-width:190px">${esc(r.name || r.e)}</span>${mpTag(r.e)} <span style="color:var(--muted);font-size:11.5px">${esc(r.e)}</span>`;
+// Postpay เบอร์มงคล: target per person by shop type - Matching Shop + Dtac Hall 8 numbers, Non Matching + Coco 5 (Nami 14 Dec 2026).
+// Actual = closed Postpay form lines whose type is เบอร์มงคล / เบอร์สวย (DATA.tl, refreshed from the response sheet every 3 minutes).
+const MK_GRP = [{ t: 'Matching Shop + Dtac Hall', types: ['Matching Shop', 'Dtac Hall'], tg: 8 }, { t: 'Non Matching + Coco', types: ['Non Matching', 'Coco'], tg: 5 }];
+const mkGrp = c => { const t = (DATA.shops.find(s => s.c === c) || {}).type; return MK_GRP.find(g => g.types.includes(t)) || MK_GRP[1]; };
+function mongkolBoard() {
+  const m = kMonth(S.k), [y, mo] = m.split('-').map(Number), k0 = dateK(y, mo, 1), kE = dateK(y, mo + 1, 1) - 1, kTo = Math.min(S.k, kE);
+  const codes = new Set(selShops().map(s => s.c)), act = {}, sellers = [];
+  for (const r of DATA.tl) if (r[2] === 'P' && r[0] >= k0 && r[0] <= kTo && codes.has(r[3]) && r[6] > 0 && /มงคล|เบอร์สวย/.test(r[8] || '')) { act[r[4]] = (act[r[4]] || 0) + r[6]; sellers.push([r[4], r[3]]); }
+  const list = boardStaff(m, codes, sellers).map(r => { const g = mkGrp(r.s), a = act[r.e] || 0; return { ...r, g, a, t: g.tg, ach: a / g.tg, gap: Math.max(0, g.tg - a) }; });
+  const left = Math.max(1, kE - kTo + 1), st = r => r.a >= r.t ? 'hit' : r.a > 0 ? 'miss' : 'zero', f = S.mkF || '';
+  [...$('fMk').children].forEach(b => { b.classList.toggle('on', b.dataset.v === f); b.onclick = () => { S.mkF = b.dataset.v; save(); mongkolBoard(); }; });
+  $('mkT').textContent = `MTD ${kLab(k0)} – ${kLab(kTo)}`;
+  $('mkSub').textContent = `เป้าต่อคนตามประเภทสาขา: Matching Shop + Dtac Hall = 8 เบอร์ · Non Matching + Coco = 5 เบอร์ · ยอด = Postpay ที่ปิดการขายได้ประเภทเบอร์มงคล / เบอร์สวย จากฟอร์ม (อัปเดตทุก 3 นาที) · ต้องทำต่อวัน = ที่ขาด ÷ วันที่เหลือในเดือน (รวมวันนี้ ${left} วัน) · พนักงานตามรายชื่อ HR (ไม่แสดง ${MP_HIDE_LAB}) · ตามประเภทสาขา / สาขาที่เลือกด้านบน`;
+  const chip = (lab, v, c) => `<div><small>${lab}</small><b class="${c || ''}">${v}</b></div>`;
+  let h = '';
+  for (const g of MK_GRP) {
+    const all = list.filter(r => r.g === g); if (!all.length) continue;
+    const rows = all.filter(r => !f || st(r) === f).sort((a, b) => b.a - a.a || typeOrder((DATA.shops.find(s => s.c === a.s) || {}).type) - typeOrder((DATA.shops.find(s => s.c === b.s) || {}).type) || shopName(a.s).localeCompare(shopName(b.s)));
+    const A = all.reduce((x, r) => x + r.a, 0), T = all.length * g.tg, n = k => all.filter(r => st(r) === k).length;
+    h += `<h3 class="pbh">${esc(g.t)} <span style="font-weight:400;color:var(--muted);font-size:12px">เป้า ${g.tg} เบอร์ / คน · ${all.length} คน</span></h3>
+      <div class="fcn" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${chip('ยอดรวม', fmt(A))}${chip('เป้ารวม', fmt(T))}${chip('%ACH', pct(T ? A / T : null))}${chip('ถึงเป้าแล้ว', fmt(n('hit')) + ' คน', 'up')}${chip('ยังไม่ถึงเป้า', fmt(n('miss')) + ' คน')}${chip('ยังไม่มียอด', fmt(n('zero')) + ' คน', 'down')}</div>
+      <div class="tblwrap"><table><thead><tr><th class="l">พนักงาน</th><th class="l">สาขา</th><th>ยอด</th><th>เป้า</th><th>%ACH</th><th style="min-width:120px">ความคืบหน้า</th><th>ขาดอีก</th><th>ต้องทำ / วัน</th></tr></thead><tbody>` +
+      (rows.map(r => `<tr><td>${bdName(r)}</td><td class="l">${esc(shopName(r.s))}</td><td><b>${fmt(r.a)}</b></td><td>${r.t}</td><td>${pill(r.ach)}</td><td><div class="bar" style="margin:0"><b style="width:${Math.min(1, r.ach) * 100}%;background:${PR.P.color}"></b></div></td><td class="${r.gap ? 'down' : 'up'}">${r.gap ? fmt(r.gap) : '✓'}</td><td>${r.gap ? fmt(r.gap / left, 2) : '—'}</td></tr>`).join('') ||
+        '<tr><td colspan="8"><div class="empty">ไม่มีพนักงานในกลุ่มนี้</div></td></tr>') + '</tbody></table></div>';
+  }
+  $('mk').innerHTML = h || '<div class="empty">ไม่มีพนักงานในสาขาที่เลือก</div>';
+}
+// True Online Connect buckets (Nami 14 Dec 2026): HQ Self Refresh lines per SALE_ID this month (DATA.tolsr, ln_page.tol_staff): 0 / 1–3 / 4–6 / มากกว่า 6
+const TC_B = [{ t: 'ยังเป็น 0', lo: 0, hi: 0, c: 'var(--bad)', bg: 'var(--bad-soft)' }, { t: 'Connect 1–3', lo: 1, hi: 3, c: 'var(--warn)', bg: 'var(--warn-soft)' },
+  { t: 'Connect 4–6', lo: 4, hi: 6, c: 'var(--accent)', bg: 'var(--accent-soft)' }, { t: 'มากกว่า 6', lo: 7, hi: 1e9, c: 'var(--ok)', bg: 'var(--ok-soft)' }];
+function tolBuckets() {
+  const T = DATA.tolsr, codes = new Set(selShops().map(s => s.c));
+  if (!T || !T.e) { $('tcT').textContent = ''; $('tcSub').textContent = 'ยังไม่มีข้อมูล True Online รายพนักงานจาก Self Refresh'; $('tc').innerHTML = ''; return; }
+  const [y, mo] = T.month.split('-').map(Number), k0 = dateK(y, mo, 1), kTo = Math.min(S.k, isoK(T.asof));
+  const q = e => (T.e[e] || []).reduce((a, [k, v]) => a + (k >= k0 && k <= kTo ? v : 0), 0);
+  const list = boardStaff(T.month, codes, Object.entries(T.s || {})).map(r => ({ ...r, q: q(r.e) }));
+  $('tcT').textContent = `MTD ${kLab(k0)} – ${kLab(kTo)}`;
+  $('tcSub').textContent = `ยอด Connect True Online รายพนักงานจาก Self Refresh (HQ) ${T.src === 'raw' ? 'TrueOnline Rawdata' : 'All Product Rawdata'} ข้อมูลถึง ${kLab(isoK(T.asof))} (ไม่นับ Suspend / Terminate) · เดือน ${mLab(T.month)}${kMonth(S.k) !== T.month ? ' (ข้อมูลล่าสุดที่มี)' : ''} · พนักงานตามรายชื่อ HR (ไม่แสดง ${MP_HIDE_LAB}) · ตามประเภทสาขา / สาขาที่เลือกด้านบน`;
+  const tot = list.reduce((a, r) => a + r.q, 0);
+  $('tc').innerHTML = `<div class="fcn" style="grid-template-columns:repeat(3,1fr)"><div><small>พนักงาน</small><b>${fmt(list.length)} คน</b></div><div><small>Connect รวม</small><b>${fmt(tot)}</b></div><div><small>เฉลี่ยต่อคน</small><b>${list.length ? fmt(tot / list.length, 2) : '—'}</b></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:8px">` + TC_B.map(b => {
+      const rows = list.filter(r => r.q >= b.lo && r.q <= b.hi).sort((x, y) => y.q - x.q || typeOrder((DATA.shops.find(s => s.c === x.s) || {}).type) - typeOrder((DATA.shops.find(s => s.c === y.s) || {}).type) || shopName(x.s).localeCompare(shopName(y.s)));
+      return `<div style="border:1px solid var(--line);border-top:4px solid ${b.c};border-radius:10px;padding:8px 10px;background:var(--panel)">
+        <div style="display:flex;align-items:baseline;gap:8px"><b style="color:${b.c};font-size:15px">${b.t}</b><span style="margin-left:auto;background:${b.bg};color:${b.c};border-radius:999px;padding:0 10px;font-weight:700">${rows.length} คน · ${list.length ? pct(rows.length / list.length) : '—'}</span></div>
+        <table style="width:100%;margin-top:6px"><tbody>${rows.map(r => `<tr><td>${bdName(r)}<div style="color:var(--muted);font-size:11.5px">${esc(shopName(r.s))}</div></td><td style="text-align:right;font-weight:700;color:${b.c}">${fmt(r.q)}</td></tr>`).join('') || '<tr><td><div class="empty">—</div></td></tr>'}</tbody></table></div>`;
+    }).join('') + '</div>';
+}
+
 function staffTable() {
+  mongkolBoard(); tolBuckets();
   const list = staffList(); productivity(list); pdtBench(); closingStaff(); dailyTrendStaff(list);
   const q = $('sfQ').value.trim().toLowerCase();
   let rows = list.filter(r => !q || (r.name + ' ' + r.e).toLowerCase().includes(q));

@@ -140,6 +140,10 @@ def merge_raw(fp, product):
     # Reconcile page (ln/recon/, Nami 14 Dec 2026): every WW shop per day (SIM_STATUS Suspend / Terminate not counted) -> state/sr_post / sr_tol
     wix = {c: hx.get(c) for c in ['WW_FLAG', 'SHOP_NAME', 'AREA', 'CHANNEL']}
     wrows, wshops = [], {}
+    # True Online per salesperson for the /ln/ Staff tab Connect buckets (Nami 14 Dec 2026: use Self Refresh): SALE_ID of LN page shops
+    eix = hx.get('SALE_ID') if product == 'True Online' else None
+    lnsh = (set(open(_p('ln_shops.txt')).read().split()) if os.path.exists(_p('ln_shops.txt')) else set()) | sh
+    erows = []
     for r in it:
         bm = str(r[ix['BM']] or '').strip()
         if len(bm) == 6: months.add(f'{bm[:4]}-{bm[4:]}')
@@ -153,6 +157,9 @@ def merge_raw(fp, product):
             g = lambda c: str(r[bix[c]] or '').strip() if bix.get(c) is not None else ''
             if g('GP_SKU').upper() in BUNDLE_SKU and g('CONVERSION').upper() == 'DEVICE BUNDLING' and g('WW_FLAG').upper() in ('WW', ''):
                 bun.append((f'{bm[:4]}-{bm[4:]}', int(float(r[ix['DAY']] or 0)), str(r[ix['SHOP_CODE']] or '').strip(), g('AREA'), g('SALE_ID'), float(r[ix['QTY']] or 0)))
+        if eix is not None and len(bm) == 6 and str(r[ix['SHOP_CODE']] or '').strip() in lnsh \
+                and not ('SIM_STATUS' in opt and re.search('SUSPEND|TERMINATE', str(r[opt['SIM_STATUS']] or '').upper())):
+            erows.append((f'{bm[:4]}-{bm[4:]}', int(float(r[ix['DAY']] or 0)), str(r[ix['SHOP_CODE']]).strip(), re.sub(r'\.0$', '', str(r[eix] or '').strip()), float(r[ix['QTY']] or 0)))
         if str(r[ix['SHOP_CODE']] or '').strip() not in sh: continue
         asof = max(asof, str(r[ix['DATA_ASOF_DATE']] or '')[:10])
         rows.append((f'{bm[:4]}-{bm[4:]}', int(float(r[ix['DAY']] or 0)), str(r[ix['SHOP_CODE']]).strip(),
@@ -172,6 +179,13 @@ def merge_raw(fp, product):
             selfrefresh._asof(product, asof)
             print(f'perf: {product} WW shops (reconcile) qty', round(w.q.sum()))
         except Exception as e: print('perf: reconcile copy WARNING', repr(e))
+    if product == 'True Online':
+        if erows:
+            e = pd.DataFrame(erows, columns=['month', 'day', 'shop', 'emp', 'q']).groupby(['month', 'day', 'shop', 'emp'], as_index=False).q.sum()
+            old = _load('sr_tol_emp.csv.gz')
+            _save((pd.concat([old[~old.month.isin(months)], e.astype(str)]) if old is not None else e).sort_values(['month', 'day', 'shop', 'emp']), 'sr_tol_emp.csv.gz')
+            print(f'perf: True Online per salesperson (LN shops) lines {len(erows)} · no SALE_ID', int((e.emp == '').sum()))
+        else: print('perf: True Online file has no SALE_ID column' if eix is None else 'perf: True Online - no LN lines with SALE_ID')
     d = pd.DataFrame(rows, columns=['month', 'day', 'shop', 'activity', 'sim_status', 'flag', 'q', 'n'])
     d = d.groupby(['month', 'day', 'shop', 'activity', 'sim_status', 'flag'], as_index=False)[['q', 'n']].sum()
     old = _load(RAW[product])
