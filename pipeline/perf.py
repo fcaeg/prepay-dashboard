@@ -137,9 +137,18 @@ def merge_raw(fp, product):
     rows = []; months = set(); asof = ''
     bix = {c: hx.get(c) for c in ['GP_SKU', 'CONVERSION', 'WW_FLAG', 'AREA', 'SALE_ID']} if product == 'Postpay' else {}
     bun = [] if bix.get('GP_SKU') is not None and bix.get('CONVERSION') is not None else None
+    # Reconcile page (ln/recon/, Nami 14 Dec 2026): every WW shop per day (SIM_STATUS Suspend / Terminate not counted) -> state/sr_post / sr_tol
+    wix = {c: hx.get(c) for c in ['WW_FLAG', 'SHOP_NAME', 'AREA', 'CHANNEL']}
+    wrows, wshops = [], {}
     for r in it:
         bm = str(r[ix['BM']] or '').strip()
         if len(bm) == 6: months.add(f'{bm[:4]}-{bm[4:]}')
+        if len(bm) == 6 and wix['WW_FLAG'] is not None and str(r[wix['WW_FLAG']] or '').strip().upper() == 'WW' \
+                and not ('SIM_STATUS' in opt and re.search('SUSPEND|TERMINATE', str(r[opt['SIM_STATUS']] or '').upper())):
+            c_ = str(r[ix['SHOP_CODE']] or '').strip(); d_ = int(float(r[ix['DAY']] or 0))
+            if c_ and d_:
+                wrows.append((f'{bm[:4]}-{bm[4:]}-{d_:02d}', c_, float(r[ix['QTY']] or 0), float(r[ix['NET_AMOUNT']] or 0)))
+                if c_ not in wshops: wshops[c_] = tuple(str(r[wix[k]] or '').strip() if wix[k] is not None else '' for k in ('SHOP_NAME', 'AREA', 'CHANNEL'))
         if bun is not None:  # Device Bundle, all WW shops (Nami 8 Dec 2026): GP_SKU in BUNDLE_SKU and CONVERSION = DEVICE BUNDLING
             g = lambda c: str(r[bix[c]] or '').strip() if bix.get(c) is not None else ''
             if g('GP_SKU').upper() in BUNDLE_SKU and g('CONVERSION').upper() == 'DEVICE BUNDLING' and g('WW_FLAG').upper() in ('WW', ''):
@@ -154,6 +163,15 @@ def merge_raw(fp, product):
         old = _load('sr_post_bundle.csv.gz')
         _save((pd.concat([old[~old.month.isin(months)], b.astype(str)]) if old is not None else b).sort_values(['month', 'day', 'shop']), 'sr_post_bundle.csv.gz')
         print(f'perf: Device Bundle (Self Refresh Postpaid, all WW shops) lines {len(bun)} qty', round(b.q.sum()))
+    if wrows and product in ('Postpay', 'True Online'):
+        try:
+            import selfrefresh
+            w = pd.DataFrame(wrows, columns=['day', 'shop', 'q', 'n']).groupby(['day', 'shop'], as_index=False)[['q', 'n']].sum()
+            for c in ('q', 'n'): w[c] = w[c].round(2)
+            selfrefresh._store(w, months, 'sr_post.csv.gz' if product == 'Postpay' else 'sr_tol.csv.gz', ['day', 'shop']); selfrefresh._shops(wshops)
+            selfrefresh._asof(product, asof)
+            print(f'perf: {product} WW shops (reconcile) qty', round(w.q.sum()))
+        except Exception as e: print('perf: reconcile copy WARNING', repr(e))
     d = pd.DataFrame(rows, columns=['month', 'day', 'shop', 'activity', 'sim_status', 'flag', 'q', 'n'])
     d = d.groupby(['month', 'day', 'shop', 'activity', 'sim_status', 'flag'], as_index=False)[['q', 'n']].sum()
     old = _load(RAW[product])

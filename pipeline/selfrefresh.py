@@ -12,6 +12,9 @@ Dashboard side (TSM daily_sales, what every page shows):
   Prepay        sim_<m>.csv.gz   Payment +1 / CreditNote -1 (same as Prepay Dashboard, Shop Performance, Lower North)
   Device        nat_dev_<m> (all WW shops, from 1 Dec 2026) else ln_dev_<m> (Lower North shops)
   Device Vivo   vivo_sales_<m>   (Vivo Dashboard)
+  Postpay / TOL HQ form responses: ln_forms_<m> (Lower North page: closed, a number once) + nat_forms_<m> (other WW shops)
+MoM / WoW (Nami 14 Dec 2026): the page sums the day rows (data['d']) - MTD through each product's as-of vs the same days of the previous month,
+and the as-of week (Mon..as-of) vs the same days of the week before.
 The files have no salesperson column, so they reconcile shops / days / models, not staff.
 Reading: python-calamine when installed (fast), else openpyxl read-only.
 """
@@ -129,9 +132,34 @@ def _tsm_device(m):
     if ld is not None: out.append(ld[~ld.day.isin(ndays)])
     return pd.concat(out) if out else None
 
+def _sr_raw(name, perf_fn):
+    """Self Refresh Postpay / True Online per day x shop: sr_post / sr_tol (all WW shops) else perf_post / perf_tol (Lower North shops)"""
+    d = _load(name)
+    if d is not None and len(d): d['q'] = _num(d.q); d['n'] = _num(d.n); return d
+    a = _load(perf_fn)
+    if a is None or not len(a): return None
+    a = a[~a.sim_status.fillna('').str.upper().str.contains('SUSPEND|TERMINATE')].copy()  # Nami, 14 Nov 2026 (same as the Shop Performance page)
+    a['day'] = a.month + '-' + _num(a.day).astype(int).map('{:02d}'.format); a['q'] = _num(a.q); a['n'] = _num(a.n)
+    return a.groupby(['day', 'shop'], as_index=False)[['q', 'n']].sum()
+
+def _tsm_forms(m, kind, ln):
+    """dashboard Postpay / True Online = closed form sales: Lower North from ln_forms (what /ln/ shows), other WW shops from nat_forms"""
+    out = []
+    f = _load(f'ln_forms_{m}.csv.gz')
+    if f is not None and len(f):
+        f = f[(f.kind == kind) & (_num(f.closed) == 1) & (_num(f.dup) == 0)].copy()
+        f['day'] = f.ts.str[:10]; f['q'] = 1.0; f['n'] = _num(f.rev)
+        out.append(f.groupby(['day', 'shop'], as_index=False)[['q', 'n']].sum())
+    g = _load(f'nat_forms_{m}.csv.gz')
+    if g is not None and len(g):
+        g = g[(g.kind == kind) & ~g.shop.isin(ln if out else set())].copy(); g['q'] = _num(g.q); g['n'] = _num(g.n)
+        out.append(g.groupby(['day', 'shop'], as_index=False)[['q', 'n']].sum())
+    return pd.concat(out) if out else None
+
 def build():
     dev, pre = _load('sr_dev.csv.gz'), _load('sr_pre.csv.gz')
-    if dev is None and pre is None: print('selfrefresh: no data'); return
+    post, tol = _sr_raw('sr_post.csv.gz', 'perf_post.csv'), _sr_raw('sr_tol.csv.gz', 'perf_tol.csv')
+    if dev is None and pre is None and post is None and tol is None: print('selfrefresh: no data'); return
     sh = _load('sr_shops.csv'); sm = _load('shop_master.csv')
     area = {} if sm is None else dict(zip(sm.SHOP_CODE, sm.AREA)); names = {} if sm is None else dict(zip(sm.SHOP_CODE, sm.SHOP_NAME))
     if sh is not None:
@@ -146,6 +174,10 @@ def build():
     if pre is not None:
         for c in ('q', 'n', 'price'): pre[c] = _num(pre[c])
         sr['R'] = pre.groupby(['day', 'shop'], as_index=False)[['q', 'n']].sum()
+    if post is not None: sr['P'] = post
+    if tol is not None: sr['T'] = tol
+    # Postpay / TOL from the LN-only fallback: scope buttons other than Lower North are off on the page
+    lnonly = {k: not os.path.exists(_p(f)) for k, f in (('P', 'sr_post.csv.gz'), ('T', 'sr_tol.csv.gz'))}
     months = sorted({d[:7] for x in sr.values() for d in x.day})
     if months:  # through the current month: TSM days after the files' as-of show as 'not in Self Refresh yet'
         import datetime
@@ -155,8 +187,11 @@ def build():
             if f'{y}-{mo:02d}' not in months: months.append(f'{y}-{mo:02d}')
             y, mo = (y + 1, 1) if mo == 12 else (y, mo + 1)
         months = sorted(months)
-    ds = {'D': [], 'V': [], 'R': []}
+    ds = {'D': [], 'V': [], 'R': [], 'P': [], 'T': []}
     for m in months:
+        for k in ('P', 'T'):
+            a = _tsm_forms(m, k, ln)
+            if a is not None: ds[k].append(a)
         a = _tsm_device(m)
         if a is not None: ds['D'].append(a)
         a = _tsm_lines(f'vivo_sales_{m}.csv.gz', vivo=True)
@@ -174,7 +209,10 @@ def build():
     ww |= sm_ww
     # dashboard months / days that exist per product (a month with no TSM file = no data, not zero)
     have = {k: sorted(set(v.day)) if v is not None else [] for k, v in ds.items()}
-    data = {'asof': _meta().get('sr_asof', {}), 'months': months, 'have': {k: sorted({d[:7] for d in v}) for k, v in have.items()},
+    ao = dict(_meta().get('sr_asof', {}))
+    for k, v in (_meta().get('perf_raw_asof') or {}).items():
+        if k in ('Postpay', 'True Online') and not ao.get(k): ao[k] = v
+    data = {'asof': ao, 'lnonly': lnonly, 'months': months, 'have': {k: sorted({d[:7] for d in v}) for k, v in have.items()},
             'hdays': {k: v for k, v in have.items()}, 'shops': {}, 'm': {}, 'd': {}}
     for s in sorted(ww):
         data['shops'][s] = [names.get(s, ''), area.get(s, ''), 1 if s in ln else 0]
@@ -185,8 +223,9 @@ def build():
         g = df.groupby(['k', 'shop'])[['q', 'n']].sum()
         return {i: (round(float(r.q), 2), int(round(float(r.n)))) for i, r in g.iterrows()}
     scope = {s: ('LN' if v[2] else ('UPC I' if v[1] in UPC1 else 'X')) for s, v in data['shops'].items()}
-    for p in ('D', 'V', 'R'):
-        ao = data['asof'].get('Prepay' if p == 'R' else 'Device', '')
+    AK = {'R': 'Prepay', 'D': 'Device', 'V': 'Device', 'P': 'Postpay', 'T': 'True Online'}
+    for p in ('D', 'V', 'R', 'P', 'T'):
+        ao = data['asof'].get(AK[p], '')
         dp = ds.get(p); dp = dp[dp.day <= ao] if dp is not None and ao else dp  # month totals compare the same days (through the file's as-of)
         a, b = piv(sr.get(p), 'm'), piv(dp, 'm')
         mm = {}

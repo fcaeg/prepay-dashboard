@@ -68,16 +68,19 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
   <div class="fld"><span>&nbsp;</span><button class="btn" id="dlBtn">⬇️ Excel รายละเอียดการขาย Lower North (Self Refresh)</button></div>
 </div>
 <div class="kg" id="kpi"></div>
+<div class="card"><h2>MTD เทียบเดือนก่อน (MoM) · Week on Week (WoW) <small class="mut" style="font-weight:500">Self Refresh ทุกสินค้า</small></h2><p class="sub" id="cSub"></p><div class="tw"><table id="tC"></table></div></div>
+<div class="card"><h2 id="csH">MoM · WoW รายสาขา</h2><p class="sub" id="csSub"></p><div class="tw"><table id="tCS"></table></div></div>
 <div class="card"><h2>รายเดือน</h2><p class="sub" id="mSub"></p><div class="tw"><table id="tM"></table></div></div>
 <div class="card"><h2 id="sH">รายสาขา</h2><p class="sub" id="sSub"></p><div class="tw"><table id="tS"></table></div></div>
 <div class="card"><h2 id="dH">รายวัน</h2><p class="sub" id="dSub"></p><div class="tw"><table id="tD"></table></div></div>
-<p class="sub">Self Refresh = ไฟล์ "3.Self Refresh Device / Prepaid Rawdata" ของ HQ (เฉพาะสาขา WW) · Dashboard = ยอด TSM (daily_sales) ที่ทุกหน้าใช้: Prepay = SIM PRE (Payment +1 / CreditNote −1), Device = H/S + iPad + Tablet ไม่รวม FOC (ทุกสาขา WW ตั้งแต่ 1 ธ.ค. 2026, ก่อนหน้านั้นมีเฉพาะสาขา Lower North), Device Vivo = หน้า Vivo Dashboard · ไฟล์ Self Refresh ไม่มีรหัสพนักงาน จึงเทียบได้ระดับสาขา / วัน / รุ่น</p>
+<p class="sub">Self Refresh = ไฟล์ "3.Self Refresh Device / Prepaid / Postpaid / TrueOnline Rawdata" ของ HQ (เฉพาะสาขา WW; Postpay ไม่นับ SIM Status Suspend / Terminate) · Dashboard = ยอด TSM (daily_sales) ที่ทุกหน้าใช้: Prepay = SIM PRE (Payment +1 / CreditNote −1), Device = H/S + iPad + Tablet ไม่รวม FOC (ทุกสาขา WW ตั้งแต่ 1 ธ.ค. 2026, ก่อนหน้านั้นมีเฉพาะสาขา Lower North), Device Vivo = หน้า Vivo Dashboard, Postpay / True Online = ฟอร์มส่งยอด HQ ที่ปิดการขายได้ (เบอร์ซ้ำนับครั้งเดียว, มีตั้งแต่ ธ.ค. 2026; ฟอร์ม True Online ไม่มียอดเงิน) · MoM = MTD ถึงวันที่ข้อมูล Self Refresh ของสินค้านั้น เทียบวันเดียวกันของเดือนก่อน · WoW = สัปดาห์ (จันทร์–วันที่ข้อมูล) เทียบวันเดียวกันของสัปดาห์ก่อน · ไฟล์ Self Refresh ไม่มีรหัสพนักงาน จึงเทียบได้ระดับสาขา / วัน / รุ่น</p>
 </div>
 <script>
 const DATA = __DATA__;
 const $ = id => document.getElementById(id);
 const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-const PN = { R: 'Prepay', D: 'Device', V: 'Device Vivo' }, SN = { LN: 'Lower North', 'UPC I': 'UPC I', ALL: 'WW ทั้งประเทศ' }, PA = { R: 'Prepay', D: 'Device', V: 'Device' };
+const PN = { P: 'Postpay', T: 'True Online', D: 'Device', V: 'Device Vivo', R: 'Prepay' }, SN = { LN: 'Lower North', 'UPC I': 'UPC I', ALL: 'WW ทั้งประเทศ' }, PA = { R: 'Prepay', D: 'Device', V: 'Device', P: 'Postpay', T: 'True Online' };
+const PRODS = ['P', 'T', 'D', 'V', 'R'], lnOnly = p => !!(DATA.lnonly || {})[p];
 const S = { p: 'R', sc: 'LN', mt: 0, m: null, shop: null, sort: ['ad', -1] };
 const mLab = m => TH[+m.slice(5) - 1] + ' ' + (+m.slice(0, 4) + 543 - 2500);
 const dLab = d => +d.slice(8) + ' ' + TH[+d.slice(5, 7) - 1];
@@ -102,7 +105,9 @@ function monthRows() {
     for (const s in mm) if (inScope(s)) for (let i = 0; i < 4; i++) t[i] += mm[s][i];
     return [m, t]; }); }
 function render() {
-  seg('fP', [['R', 'Prepay'], ['D', 'Device'], ['V', 'Device Vivo']], 'p'); seg('fS', [['LN', 'Lower North'], ['UPC I', 'UPC I'], ['ALL', 'WW ทั้งประเทศ']], 'sc'); seg('fM', [[0, 'จำนวน'], [1, 'ยอดเงิน Net (บาท)']], 'mt');
+  if (lnOnly(S.p)) S.sc = 'LN';
+  seg('fP', PRODS.map(p => [p, PN[p]]), 'p'); seg('fS', (lnOnly(S.p) ? [['LN', 'Lower North']] : [['LN', 'Lower North'], ['UPC I', 'UPC I'], ['ALL', 'WW ทั้งประเทศ']]), 'sc');
+  compare(); seg('fM', [[0, 'จำนวน'], [1, 'ยอดเงิน Net (บาท)']], 'mt');
   const a = asof(); $('asof').textContent = 'Self Refresh ' + PN[S.p] + ' ข้อมูลถึง ' + (a ? dLab(a) + ' ' + (+a.slice(0, 4) + 543) : '—');
   const MR = monthRows(); if (!S.m || !DATA.months.includes(S.m)) S.m = [...MR].reverse().find(([m, t]) => t[0] || t[2])?.[0] || DATA.months[DATA.months.length - 1];
   // KPI: months both sides have, through the Self Refresh as-of
@@ -135,6 +140,39 @@ function render() {
   const DT = days.reduce((t, d) => { const [x, y] = pick(dd[d]); return [t[0] + x, t[1] + y]; }, [0, 0]);
   $('tD').innerHTML = hd.replace('%L', 'วันที่') + '<tbody>' + days.map(d => { const [x, y] = pick(dd[d]); return row(dLab(d), x, y, hasD(d), d > a); }).join('') + '</tbody>' + `<tfoot>${row('รวม', DT[0], DT[1], have, false)}</tfoot>`;
 }
+// ---- MoM / WoW (Self Refresh): sums of the day rows ----
+const iso = dt => dt.toISOString().slice(0, 10), addD = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return iso(t); };
+function sumDays(p, key, from, to, i) { let t = 0, d = from;
+  while (d <= to) { const v = ((((DATA.d[p] || {})[d.slice(0, 7)] || {})[key]) || {})[d]; if (v) t += v[i]; d = addD(d, 1); } return t; }
+function periods(a) { // MTD + same days last month, week (Mon..as-of) + same days the week before
+  const y = +a.slice(0, 4), m = +a.slice(5, 7), dd = +a.slice(8);
+  const pm = m === 1 ? [y - 1, 12] : [y, m - 1], pml = new Date(Date.UTC(pm[0], pm[1], 0)).getUTCDate(), pms = `${pm[0]}-${String(pm[1]).padStart(2, '0')}`;
+  const wd = (new Date(a + 'T00:00:00Z').getUTCDay() + 6) % 7, ws = addD(a, -wd);
+  return { m: [a.slice(0, 8) + '01', a], pm: [pms + '-01', pms + '-' + String(Math.min(dd, pml)).padStart(2, '0')], w: [ws, a], pw: [addD(ws, -7), addD(a, -7)] }; }
+const pct = (c, p) => p ? (100 * (c - p) / Math.abs(p)) : null;
+const pcell = v => v == null ? '<td class="mut">—</td>' : `<td class="${v < 0 ? 'neg' : 'pos'}"><b>${(v > 0 ? '+' : '') + v.toFixed(1)}%</b></td>`;
+const rng = ([a, b]) => a === b ? dLab(a) : (a.slice(5, 7) === b.slice(5, 7) ? +a.slice(8) : dLab(a)) + '–' + dLab(b);
+function cmpRow(p, key, i) { const a = (DATA.asof || {})[PA[p]]; if (!a) return null; const P = periods(a);
+  const v = k => sumDays(p, key, P[k][0], P[k][1], i); const r = { a, P, m: v('m'), pm: v('pm'), w: v('w'), pw: v('pw') }; r.mom = pct(r.m, r.pm); r.wow = pct(r.w, r.pw); return r; }
+const CH = `<th>MTD</th><th>เดือนก่อน (วันเดียวกัน)</th><th>%MoM</th><th>สัปดาห์นี้</th><th>สัปดาห์ก่อน (วันเดียวกัน)</th><th>%WoW</th>`;
+const cmpCells = r => `<td>${f0(r.m)}</td><td>${f0(r.pm)}</td>${pcell(r.mom)}<td>${f0(r.w)}</td><td>${f0(r.pw)}</td>${pcell(r.wow)}`;
+function compare() {
+  const i = S.mt ? 1 : 0, key = S.shop || S.sc;
+  $('cSub').textContent = `${S.shop ? DATA.shops[S.shop][0] : SN[S.sc]} · ${S.mt ? 'ยอดเงิน Net (บาท)' : 'จำนวน'} · แต่ละสินค้านับถึงวันที่ข้อมูล Self Refresh ของสินค้านั้น · คลิกแถวเพื่อเลือกสินค้า`;
+  $('tC').innerHTML = `<thead><tr><th class="l">สินค้า</th><th class="l">ข้อมูลถึง</th>${CH}</tr></thead><tbody>` + PRODS.map(p => {
+    if (lnOnly(p) && S.sc !== 'LN') return `<tr class="ck" data-p="${p}"><td>${PN[p]}</td><td class="l mut" colspan="7">มีเฉพาะ Lower North (รอไฟล์ Self Refresh รอบถัดไป)</td></tr>`;
+    const r = cmpRow(p, key, i); if (!r) return `<tr><td>${PN[p]}</td><td class="l mut" colspan="7">ไม่มีข้อมูล</td></tr>`;
+    return `<tr class="ck${p === S.p ? ' sel' : ''}" data-p="${p}"><td>${PN[p]}</td><td class="l mut">MTD ${rng(r.P.m)} vs ${rng(r.P.pm)} · W ${rng(r.P.w)} vs ${rng(r.P.pw)}</td>${cmpCells(r)}</tr>`; }).join('') + '</tbody>';
+  $('tC').onclick = e => { const r = e.target.closest('tr[data-p]'); if (r) { S.p = r.dataset.p; S.shop = null; render(); } };
+  // per shop (Lower North shops have day rows)
+  const shops = Object.keys(DATA.shops).filter(s => DATA.shops[s][2] === 1);
+  $('csH').textContent = 'MoM · WoW รายสาขา Lower North · ' + PN[S.p];
+  const rows = shops.map(s => ({ s, r: cmpRow(S.p, s, i) })).filter(x => x.r && (x.r.m || x.r.pm || x.r.w || x.r.pw)).sort((x, y) => (x.r.mom ?? -1e9) - (y.r.mom ?? -1e9));
+  const T = cmpRow(S.p, 'LN', i);
+  $('csSub').textContent = T ? `MTD ${rng(T.P.m)} เทียบ ${rng(T.P.pm)} · สัปดาห์ ${rng(T.P.w)} เทียบ ${rng(T.P.pw)} · ${S.mt ? 'ยอดเงิน Net (บาท)' : 'จำนวน'} · เรียง %MoM น้อยไปมาก · คลิกสาขาเพื่อดูรายวัน` : '';
+  $('tCS').innerHTML = `<thead><tr><th class="l">สาขา</th>${CH}</tr></thead><tbody>` + rows.map(({ s, r }) => `<tr class="ck${s === S.shop ? ' sel' : ''}" data-s="${s}"><td>${DATA.shops[s][0] || s} <span class="mut">${s}</span></td>${cmpCells(r)}</tr>`).join('') + '</tbody>' + (T ? `<tfoot><tr><td>รวม Lower North</td>${cmpCells(T)}</tr></tfoot>` : '');
+  $('tCS').onclick = e => { const r = e.target.closest('tr[data-s]'); if (r) { S.sc = 'LN'; S.shop = S.shop === r.dataset.s ? null : r.dataset.s; render(); $('dH').scrollIntoView({ behavior: 'smooth' }); } };
+}
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 function zipStore(files) { const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
@@ -165,9 +203,14 @@ $('dlBtn').onclick = async () => {
   if (DET.D) sheets.push(['Device', [['วันที่', 'Code สาขา', 'สาขา', 'Brand', 'รุ่น', 'Matcode', 'Conversion', 'Price Tier', 'จำนวน', 'Amount', 'Net Amount'], ...DET.D.rows.map(r => [r[0], r[1], nm(r[1]), r[2], r[3], r[4], r[5], r[6], +r[7], +r[8], +r[9]])]]);
   if (DET.R) sheets.push(['Prepaid', [['วันที่', 'Code สาขา', 'สาขา', 'ประเภทซิม (GP_SIM_TYPE)', 'Segment', 'SIM Status', 'Matcode', 'ราคาซิม', 'จำนวน', 'Net Amount'], ...DET.R.rows.map(r => [r[0], r[1], nm(r[1]), r[2], r[3], r[4], r[5], +r[6], +r[7], +r[8]])]]);
   const R = [['เดือน', 'สินค้า', 'Code สาขา', 'สาขา', 'Self Refresh จำนวน', 'Dashboard จำนวน', 'ส่วนต่าง จำนวน', 'Self Refresh Net', 'Dashboard Net', 'ส่วนต่าง Net', 'Dashboard มีข้อมูล']];
-  for (const p of ['R', 'D', 'V']) for (const m of DATA.months) { const mm = (DATA.m[p] || {})[m] || {}, h = (DATA.have[p] || []).includes(m);
+  for (const p of PRODS) for (const m of DATA.months) { const mm = (DATA.m[p] || {})[m] || {}, h = (DATA.have[p] || []).includes(m);
     Object.keys(mm).filter(s => DATA.shops[s] && DATA.shops[s][2]).sort().forEach(s => { const v = mm[s]; R.push([m, PN[p], s, nm(s), v[0], h ? v[2] : '', h ? v[2] - v[0] : '', v[1], h ? v[3] : '', h ? v[3] - v[1] : '', h ? 'ใช่' : 'ไม่มี']); }); }
   sheets.push(['Reconcile รายสาขา', R]);
+  const C = [['สินค้า', 'สาขา', 'Code สาขา', 'ข้อมูลถึง', 'MTD จำนวน', 'เดือนก่อน จำนวน', '%MoM จำนวน', 'สัปดาห์นี้ จำนวน', 'สัปดาห์ก่อน จำนวน', '%WoW จำนวน', 'MTD Net', 'เดือนก่อน Net', '%MoM Net', 'สัปดาห์นี้ Net', 'สัปดาห์ก่อน Net', '%WoW Net']];
+  const rr = v => v == null ? '' : Math.round(v * 10) / 10;
+  for (const p of PRODS) for (const k of ['LN', ...Object.keys(DATA.shops).filter(s => DATA.shops[s][2] === 1).sort()]) { const a = cmpRow(p, k, 0), b = cmpRow(p, k, 1); if (!a) continue;
+    C.push([PN[p], k === 'LN' ? 'รวม Lower North' : nm(k), k === 'LN' ? '' : k, a.a, a.m, a.pm, rr(a.mom), a.w, a.pw, rr(a.wow), b.m, b.pm, rr(b.mom), b.w, b.pw, rr(b.wow)]); }
+  sheets.push(['MoM WoW Lower North', C]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(xlsxBlob(sheets)); a.download = `LN_SelfRefresh_Detail_${asof() || ''}.xlsx`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); b.textContent = t0; };
 render();
