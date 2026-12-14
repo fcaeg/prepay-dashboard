@@ -170,6 +170,14 @@
 59,
 "Central Plaza Mahachai (D)",
 19
+],
+"14": [
+0,
+3,
+"ลูกค้าใช้เบอร์เดิม",
+3,
+"",
+0
 ]
 }
 },
@@ -432,6 +440,14 @@
 60,
 "Central Chonburi",
 24
+],
+"14": [
+0,
+1,
+"ลูกค้าใช้เบอร์เดิม",
+1,
+"",
+0
 ]
 }
 },
@@ -440,8 +456,8 @@
 "rank": 6,
 "tpd": 100059.0,
 "target": 700412.0,
-"actual": 394086.0,
-"ach": 0.563,
+"actual": 395284.0,
+"ach": 0.564,
 "mv": [
 [
 3,
@@ -470,8 +486,8 @@
 ],
 [
 6,
-0.563,
-798.0
+0.564,
+1996.0
 ]
 ],
 "rm": {
@@ -516,12 +532,12 @@
 23
 ],
 "14": [
-2,
+4,
 0,
 "",
 0,
-"Soeng Sang Nakhonratchasima",
-1
+"Sikhoraphum Surin",
+2
 ]
 }
 },
@@ -854,8 +870,98 @@
 }
 },
 {
-"area": "UPC - Lower North",
+"area": "UPC - Central Northeast",
 "rank": 11,
+"tpd": 65902.0,
+"target": 461311.0,
+"actual": 211840.0,
+"ach": 0.45899999999999996,
+"mv": [
+[
+8,
+0.7413,
+48854.0
+],
+[
+13,
+0.6534,
+37268.0
+],
+[
+14,
+0.6317,
+38766.0
+],
+[
+11,
+0.6597,
+49026.0
+],
+[
+12,
+0.6417,
+37527.0
+],
+[
+11,
+0.459,
+399.0
+]
+],
+"rm": {
+"9": [
+92,
+101,
+"ลูกค้าเป็น BL True",
+24,
+"Lotus's Yasothon",
+13
+],
+"10": [
+69,
+54,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+10,
+"Robinson Roi-Et",
+11
+],
+"11": [
+70,
+112,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+49,
+"Lotus's Yasothon",
+11
+],
+"12": [
+83,
+42,
+"ลูกค้าเป็น BL True",
+11,
+"Central Ubonratchathani",
+15
+],
+"13": [
+67,
+69,
+"ลูกค้าเป็น BL True",
+25,
+"Robinson Roi-Et",
+9
+],
+"14": [
+1,
+0,
+"",
+0,
+"Buntharik Ubonratchathan",
+1
+]
+}
+},
+{
+"area": "UPC - Lower North",
+"rank": 12,
 "tpd": 34604.0,
 "target": 242231.0,
 "actual": 111083.0,
@@ -887,7 +993,7 @@
 23518.0
 ],
 [
-11,
+12,
 0.459,
 0
 ]
@@ -932,88 +1038,14 @@
 4,
 "Central Phitsanulok",
 17
-]
-}
-},
-{
-"area": "UPC - Central Northeast",
-"rank": 12,
-"tpd": 65902.0,
-"target": 461311.0,
-"actual": 211441.0,
-"ach": 0.45799999999999996,
-"mv": [
-[
-8,
-0.7413,
-48854.0
 ],
-[
-13,
-0.6534,
-37268.0
-],
-[
-14,
-0.6317,
-38766.0
-],
-[
-11,
-0.6597,
-49026.0
-],
-[
-12,
-0.6417,
-37527.0
-],
-[
-12,
-0.458,
+"14": [
+0,
+1,
+"ติดปัญหาเรื่องเอกสาร",
+1,
+"",
 0
-]
-],
-"rm": {
-"9": [
-92,
-101,
-"ลูกค้าเป็น BL True",
-24,
-"Lotus's Yasothon",
-13
-],
-"10": [
-69,
-54,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-10,
-"Robinson Roi-Et",
-11
-],
-"11": [
-70,
-112,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-49,
-"Lotus's Yasothon",
-11
-],
-"12": [
-83,
-42,
-"ลูกค้าเป็น BL True",
-11,
-"Central Ubonratchathani",
-15
-],
-"13": [
-67,
-69,
-"ลูกค้าเป็น BL True",
-25,
-"Robinson Roi-Et",
-9
 ]
 }
 },
@@ -1178,6 +1210,14 @@
 21,
 "Central Khonkaen",
 15
+],
+"14": [
+0,
+1,
+"ลูกค้าเป็น BL Dtac",
+1,
+"",
+0
 ]
 }
 },
@@ -1451,6 +1491,26 @@
 "BMA IV - South East": 10,
 "UPC - Lower North": 11,
 "UPC - Central Northeast": 12,
+"UPC - Upper North": 13,
+"UPC - Upper Northeast": 14,
+"BMA V - Central": 15
+}
+],
+[
+"10:01",
+{
+"UPC - Upper South": 1,
+"UPC - West": 2,
+"UPC - Lower South": 3,
+"BMA I - North West": 4,
+"UPC - East": 5,
+"UPC - Lower Northeast": 6,
+"BMA III - North East": 7,
+"UPC - Central": 8,
+"BMA II - South West": 9,
+"BMA IV - South East": 10,
+"UPC - Central Northeast": 11,
+"UPC - Lower North": 12,
 "UPC - Upper North": 13,
 "UPC - Upper Northeast": 14,
 "BMA V - Central": 15
@@ -2215,6 +2275,6 @@
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-14 09:31",
+"asof": "2026-12-14 10:01",
 "month": "2026-12"
 }
