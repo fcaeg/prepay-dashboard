@@ -54,25 +54,37 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
 .pos { color: var(--ok); } .neg { color: var(--bad); } .mut { color: var(--muted); }
 .btn { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 8px; padding: 7px 12px; background: var(--accent); color: #fff; cursor: pointer; }
 .kg { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.vsw { display: flex; justify-content: flex-end; margin: 0 0 8px; } .vsw .seg button { font-size: 14.5px; padding: 7px 16px; }
+.pc b { display: block; font-size: 24px; } .pc .r { display: flex; gap: 10px; font-size: 12.5px; margin-top: 2px; } .pc.ck { cursor: pointer; } .pc.sel { outline: 2px solid var(--accent); }
+th.grp { text-align: center; border-bottom: 1px solid var(--line); color: var(--fg); } td.bl, th.bl { border-left: 1px solid var(--line); }
 .kg .card { margin: 0; padding: 10px 14px; } .kg b { display: block; font-size: 22px; } .kg span { color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="top"><h1>Reconcile ยอดขาย <small>Self Refresh (HQ) เทียบ Dashboard</small></h1>
+<header class="top"><h1 id="ttl">Reconcile ยอดขาย <small>Self Refresh (HQ) เทียบ Dashboard</small></h1>
 <div class="asof"><a href="../">← Lower North Sale Monitoring</a><span id="asof"></span><span>สร้างหน้า __BUILT__</span></div></header>
+<div class="vsw"><div class="seg" id="fV"></div></div>
 <div class="filters">
   <div class="fld"><span>สินค้า</span><div class="seg" id="fP"></div></div>
   <div class="fld"><span>พื้นที่</span><div class="seg" id="fS"></div></div>
   <div class="fld"><span>ดูเป็น</span><div class="seg" id="fM"></div></div>
   <div class="fld"><span>&nbsp;</span><button class="btn" id="dlBtn">⬇️ Excel รายละเอียดการขาย Lower North (Self Refresh)</button></div>
 </div>
-<div class="kg" id="kpi"></div>
+<div id="vPF">
+<div class="kg" id="pK"></div>
 <div class="card"><h2>MTD เทียบเดือนก่อน (MoM) · Week on Week (WoW) <small class="mut" style="font-weight:500">Self Refresh ทุกสินค้า</small></h2><p class="sub" id="cSub"></p><div class="tw"><table id="tC"></table></div></div>
+<div class="card"><h2>รายสาขา × สินค้า <small class="mut" style="font-weight:500">MTD · %MoM · %WoW</small></h2><p class="sub" id="xSub"></p><div class="tw"><table id="tX"></table></div></div>
 <div class="card"><h2 id="csH">MoM · WoW รายสาขา</h2><p class="sub" id="csSub"></p><div class="tw"><table id="tCS"></table></div></div>
+<div class="card"><h2 id="tmH">รายเดือน</h2><p class="sub" id="tmSub"></p><div class="tw"><table id="tTM"></table></div></div>
+<div class="card"><h2 id="cdH">สะสมรายวัน</h2><p class="sub" id="cdSub"></p><div class="tw"><table id="tCD"></table></div></div>
+</div>
+<div id="vRC">
+<div class="kg" id="kpi"></div>
 <div class="card"><h2>รายเดือน</h2><p class="sub" id="mSub"></p><div class="tw"><table id="tM"></table></div></div>
 <div class="card"><h2 id="sH">รายสาขา</h2><p class="sub" id="sSub"></p><div class="tw"><table id="tS"></table></div></div>
 <div class="card"><h2 id="dH">รายวัน</h2><p class="sub" id="dSub"></p><div class="tw"><table id="tD"></table></div></div>
+</div>
 <p class="sub">Self Refresh = ไฟล์ "3.Self Refresh Device / Prepaid / Postpaid / TrueOnline Rawdata" ของ HQ (เฉพาะสาขา WW; Postpay ไม่นับ SIM Status Suspend / Terminate) · Dashboard = ยอด TSM (daily_sales) ที่ทุกหน้าใช้: Prepay = SIM PRE (Payment +1 / CreditNote −1), Device = H/S + iPad + Tablet ไม่รวม FOC (ทุกสาขา WW ตั้งแต่ 1 ธ.ค. 2026, ก่อนหน้านั้นมีเฉพาะสาขา Lower North), Device Vivo = หน้า Vivo Dashboard, Postpay / True Online = ฟอร์มส่งยอด HQ ที่ปิดการขายได้ (เบอร์ซ้ำนับครั้งเดียว, มีตั้งแต่ ธ.ค. 2026; ฟอร์ม True Online ไม่มียอดเงิน) · MoM = MTD ถึงวันที่ข้อมูล Self Refresh ของสินค้านั้น เทียบวันเดียวกันของเดือนก่อน · WoW = สัปดาห์ (จันทร์–วันที่ข้อมูล) เทียบวันเดียวกันของสัปดาห์ก่อน · ไฟล์ Self Refresh ไม่มีรหัสพนักงาน จึงเทียบได้ระดับสาขา / วัน / รุ่น</p>
 </div>
 <script>
@@ -81,7 +93,7 @@ const $ = id => document.getElementById(id);
 const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const PN = { P: 'Postpay', T: 'True Online', D: 'Device', V: 'Device Vivo', R: 'Prepay' }, SN = { LN: 'Lower North', 'UPC I': 'UPC I', ALL: 'WW ทั้งประเทศ' }, PA = { R: 'Prepay', D: 'Device', V: 'Device', P: 'Postpay', T: 'True Online' };
 const PRODS = ['P', 'T', 'D', 'V', 'R'], lnOnly = p => !!(DATA.lnonly || {})[p];
-const S = { p: 'R', sc: 'LN', mt: 0, m: null, shop: null, sort: ['ad', -1] };
+const S = { v: location.hash === '#performance' ? 'pf' : 'rc', p: 'R', sc: 'LN', mt: 0, m: null, shop: null, sort: ['ad', -1] };
 const mLab = m => TH[+m.slice(5) - 1] + ' ' + (+m.slice(0, 4) + 543 - 2500);
 const dLab = d => +d.slice(8) + ' ' + TH[+d.slice(5, 7) - 1];
 const f0 = v => v == null ? '—' : Math.round(v).toLocaleString('en-US');
@@ -92,7 +104,8 @@ const asof = () => (DATA.asof || {})[PA[S.p]] || '';
 const hasM = m => (DATA.have[S.p] || []).includes(m);
 const hasD = d => (DATA.hdays[S.p] || []).includes(d);
 function seg(id, opts, key) { $(id).innerHTML = opts.map(([v, l]) => `<button data-v="${v}" class="${S[key] == v ? 'on' : ''}">${l}</button>`).join('');
-  $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = key === 'mt' ? +b.dataset.v : b.dataset.v; if (key !== 'mt') S.shop = null; render(); }; }
+  $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = key === 'mt' ? +b.dataset.v : b.dataset.v; if (key !== 'mt' && key !== 'v') S.shop = null;
+    if (key === 'v') history.replaceState(null, '', S.v === 'pf' ? '#performance' : location.pathname + location.search); render(); }; }
 function pill(sr, db, have, after) {
   if (!have) return '<span class="pill p-na">ไม่มีข้อมูลใน Dashboard</span>';
   if (after) return '<span class="pill p-na">Self Refresh ยังไม่ถึงวันนี้</span>';
@@ -107,7 +120,10 @@ function monthRows() {
 function render() {
   if (lnOnly(S.p)) S.sc = 'LN';
   seg('fP', PRODS.map(p => [p, PN[p]]), 'p'); seg('fS', (lnOnly(S.p) ? [['LN', 'Lower North']] : [['LN', 'Lower North'], ['UPC I', 'UPC I'], ['ALL', 'WW ทั้งประเทศ']]), 'sc');
-  compare(); seg('fM', [[0, 'จำนวน'], [1, 'ยอดเงิน Net (บาท)']], 'mt');
+  seg('fV', [['rc', '🔍 Reconcile'], ['pf', '📈 Performance (Self Refresh)']], 'v');
+  $('vPF').hidden = S.v !== 'pf'; $('vRC').hidden = S.v === 'pf';
+  $('ttl').innerHTML = S.v === 'pf' ? 'Performance ยอดขาย <small>Self Refresh (HQ) · MTD MoM · WoW</small>' : 'Reconcile ยอดขาย <small>Self Refresh (HQ) เทียบ Dashboard</small>';
+  compare(); perf(); seg('fM', [[0, 'จำนวน'], [1, 'ยอดเงิน Net (บาท)']], 'mt');
   const a = asof(); $('asof').textContent = 'Self Refresh ' + PN[S.p] + ' ข้อมูลถึง ' + (a ? dLab(a) + ' ' + (+a.slice(0, 4) + 543) : '—');
   const MR = monthRows(); if (!S.m || !DATA.months.includes(S.m)) S.m = [...MR].reverse().find(([m, t]) => t[0] || t[2])?.[0] || DATA.months[DATA.months.length - 1];
   // KPI: months both sides have, through the Self Refresh as-of
@@ -172,6 +188,46 @@ function compare() {
   $('csSub').textContent = T ? `MTD ${rng(T.P.m)} เทียบ ${rng(T.P.pm)} · สัปดาห์ ${rng(T.P.w)} เทียบ ${rng(T.P.pw)} · ${S.mt ? 'ยอดเงิน Net (บาท)' : 'จำนวน'} · เรียง %MoM น้อยไปมาก · คลิกสาขาเพื่อดูรายวัน` : '';
   $('tCS').innerHTML = `<thead><tr><th class="l">สาขา</th>${CH}</tr></thead><tbody>` + rows.map(({ s, r }) => `<tr class="ck${s === S.shop ? ' sel' : ''}" data-s="${s}"><td>${DATA.shops[s][0] || s} <span class="mut">${s}</span></td>${cmpCells(r)}</tr>`).join('') + '</tbody>' + (T ? `<tfoot><tr><td>รวม Lower North</td>${cmpCells(T)}</tr></tfoot>` : '');
   $('tCS').onclick = e => { const r = e.target.closest('tr[data-s]'); if (r) { S.sc = 'LN'; S.shop = S.shop === r.dataset.s ? null : r.dataset.s; render(); $('dH').scrollIntoView({ behavior: 'smooth' }); } };
+}
+// ---- Performance view (Self Refresh only) ----
+const pctTxt = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%', pcls = v => v == null ? 'mut' : v < 0 ? 'neg' : 'pos';
+function perf() {
+  if (S.v !== 'pf') return;
+  const i = S.mt ? 1 : 0, key = S.shop || S.sc, where = S.shop ? DATA.shops[S.shop][0] : SN[S.sc], unit = S.mt ? 'ยอดเงิน Net (บาท)' : 'จำนวน';
+  // product cards
+  $('pK').innerHTML = PRODS.map(p => { const ok = !(lnOnly(p) && S.sc !== 'LN'), r = ok ? cmpRow(p, key, i) : null;
+    return `<div class="card pc ck${p === S.p ? ' sel' : ''}" data-p="${p}"><span>${PN[p]} · ${unit}${r ? ' · ถึง ' + dLab(r.a) : ''}</span><b>${r ? f0(r.m) : '—'}</b>` +
+      (r ? `<div class="r"><span>MoM <b class="${pcls(r.mom)}" style="display:inline;font-size:13px">${pctTxt(r.mom)}</b></span><span>WoW <b class="${pcls(r.wow)}" style="display:inline;font-size:13px">${pctTxt(r.wow)}</b></span></div>` : `<div class="r mut">${ok ? 'ไม่มีข้อมูล' : 'มีเฉพาะ Lower North'}</div>`) + '</div>'; }).join('');
+  $('pK').onclick = e => { const c = e.target.closest('[data-p]'); if (c) { S.p = c.dataset.p; render(); } };
+  // shop x product (Lower North shops have day rows)
+  const shops = Object.keys(DATA.shops).filter(s => DATA.shops[s][2] === 1).sort((a, b) => (DATA.shops[a][0] || a).localeCompare(DATA.shops[b][0] || b));
+  $('xSub').textContent = `${unit} · สาขา Lower North (ไฟล์ Self Refresh มีรายวันรายสาขาเฉพาะ Lower North) · แต่ละสินค้านับถึงวันที่ข้อมูลของสินค้านั้น · คลิกสาขาเพื่อดูสะสมรายวัน`;
+  const cell = r => r ? `<td class="bl">${f0(r.m)}</td><td class="${pcls(r.mom)}">${pctTxt(r.mom)}</td><td class="${pcls(r.wow)}">${pctTxt(r.wow)}</td>` : '<td class="bl mut">—</td><td></td><td></td>';
+  const xr = (lab, k, attr = '') => `<tr ${attr}><td>${lab}</td>${PRODS.map(p => cell(cmpRow(p, k, i))).join('')}</tr>`;
+  $('tX').innerHTML = `<thead><tr><th></th>${PRODS.map(p => `<th class="grp bl" colspan="3">${PN[p]}</th>`).join('')}</tr><tr><th class="l">สาขา</th>${PRODS.map(() => '<th class="bl">MTD</th><th>%MoM</th><th>%WoW</th>').join('')}</tr></thead><tbody>` +
+    shops.filter(s => PRODS.some(p => { const r = cmpRow(p, s, i); return r && (r.m || r.pm || r.w || r.pw); })).map(s => xr(`${DATA.shops[s][0] || s} <span class="mut">${s}</span>`, s, `class="ck${s === S.shop ? ' sel' : ''}" data-s="${s}"`)).join('') + `</tbody><tfoot>${xr('รวม Lower North', 'LN')}</tfoot>`;
+  $('tX').onclick = e => { const r = e.target.closest('tr[data-s]'); if (r) { S.sc = 'LN'; S.shop = S.shop === r.dataset.s ? null : r.dataset.s; render(); $('cdH').scrollIntoView({ behavior: 'smooth' }); } };
+  // monthly trend (Self Refresh only)
+  const a = asof(), MR = monthRows().map(([m, t]) => [m, S.mt ? t[1] : t[0]]);
+  $('tmH').textContent = 'รายเดือน · ' + PN[S.p] + ' · ' + where;
+  $('tmSub').textContent = `Self Refresh · ${unit} · เดือนปัจจุบัน = MTD ถึง ${a ? dLab(a) : '—'} (MoM ของเดือนนี้เทียบวันเดียวกันของเดือนก่อน)`;
+  const mv = m => { if (!S.shop) return (MR.find(x => x[0] === m) || [0, 0])[1]; const mm = ((DATA.m[S.p] || {})[m] || {})[S.shop]; return mm ? mm[i] : 0; };
+  const rowsM = DATA.months.filter(m => !a || m <= a.slice(0, 7)).map((m, j, arr) => { const v = mv(m), pm = j ? arr[j - 1] : null; let pv = pm ? mv(pm) : null;
+    if (a && m === a.slice(0, 7) && pm) { const r = cmpRow(S.p, key, i); if (r) pv = r.pm; }
+    return `<tr><td>${mLab(m)}${a && m === a.slice(0, 7) ? ' <span class="pill p-na">MTD</span>' : ''}</td><td>${f0(v)}</td><td>${pv == null ? '—' : f0(pv)}</td><td class="${pcls(pct(v, pv))}">${pv == null ? '—' : pctTxt(pct(v, pv))}</td></tr>`; });
+  $('tTM').innerHTML = `<thead><tr><th class="l">เดือน</th><th>Self Refresh</th><th>เดือนก่อน</th><th>%MoM</th></tr></thead><tbody>${rowsM.reverse().join('')}</tbody>`;
+  // cumulative by day: this month vs last month
+  $('cdH').textContent = 'สะสมรายวัน · ' + PN[S.p] + ' · ' + where;
+  if (!a) { $('tCD').innerHTML = ''; return; }
+  const P = periods(a), dd = +a.slice(8), prevAll = new Date(Date.UTC(+P.pm[0].slice(0, 4), +P.pm[0].slice(5, 7), 0)).getUTCDate();
+  $('cdSub').textContent = `${mLab(a.slice(0, 7))} เทียบ ${mLab(P.pm[0].slice(0, 7))} วันต่อวัน · ${unit} · ข้อมูลถึง ${dLab(a)}`;
+  let c1 = 0, c2 = 0, body = '';
+  for (let d = 1; d <= Math.max(dd, 1); d++) { const ds = a.slice(0, 8) + String(d).padStart(2, '0'), ps = P.pm[0].slice(0, 8) + String(d).padStart(2, '0');
+    const x = sumDays(S.p, key, ds, ds, i), y = d <= prevAll ? sumDays(S.p, key, ps, ps, i) : 0; c1 += x; c2 += y;
+    body += `<tr><td>${d}</td><td>${f0(x)}</td><td>${f0(y)}</td><td class="bl"><b>${f0(c1)}</b></td><td>${f0(c2)}</td><td class="${pcls(pct(c1, c2))}">${pctTxt(pct(c1, c2))}</td></tr>`; }
+  const full = sumDays(S.p, key, P.pm[0], P.pm[0].slice(0, 8) + String(prevAll).padStart(2, '0'), i);
+  $('tCD').innerHTML = `<thead><tr><th class="l">วันที่</th><th>เดือนนี้</th><th>เดือนก่อน</th><th class="bl">สะสมเดือนนี้</th><th>สะสมเดือนก่อน</th><th>%MoM สะสม</th></tr></thead><tbody>${body}</tbody>` +
+    `<tfoot><tr><td colspan="4">เดือนก่อนทั้งเดือน</td><td>${f0(full)}</td><td class="mut">${full ? 'MTD = ' + (100 * c1 / full).toFixed(1) + '% ของเดือนก่อน' : ''}</td></tr></tfoot>`;
 }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
