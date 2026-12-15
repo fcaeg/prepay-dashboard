@@ -99,12 +99,13 @@ def _prepay(month, shops):
 def _gia(month, shops):
     import gia
     s = _load(f'gia_sales_{month}.csv.gz')
-    if s is None: return pd.DataFrame(columns=['day', 'hour', 'tm', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n', 'code'])
+    if s is None: return pd.DataFrame(columns=['day', 'hour', 'tm', 'shop', 'grp', 'desc', 'emp', 'ename', 'q', 'n', 'code', 'sec'])
     s = s[s.SHOP_CODE.isin(shops)].copy(); bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce')
     s = s[bd.notna()]; bd = bd[bd.notna()]
     s['grp'] = s.DESCRIPTION.map(gia.group); s = s[s.grp.notna()]; bd = bd[s.index]
     return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'tm': bd.dt.strftime('%H:%M'), 'shop': s.SHOP_CODE, 'grp': s.grp, 'desc': s.DESCRIPTION, 'emp': s.SALE_CODE.fillna(''),
-                         'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT), 'code': s.PRODUCT_CODE.astype(str).str.strip()})
+                         'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT), 'code': s.PRODUCT_CODE.astype(str).str.strip(),
+                         'sec': bd.dt.hour * 3600 + bd.dt.minute * 60 + bd.dt.second})
 
 def _dev_lines(month, shops):
     import perf
@@ -120,7 +121,8 @@ def _dev_lines(month, shops):
         return (' '.join(p[1:4] if p[0] == 'IPAD' else p[2:5]) or desc, b)
     lab = [label(c, d) for c, d in zip(s.PRODUCT_CODE, s.DESCRIPTION)]
     return pd.DataFrame({'day': bd.dt.day, 'hour': bd.dt.hour, 'tm': bd.dt.strftime('%H:%M'), 'shop': s.SHOP_CODE, 'model': [x[0] for x in lab], 'brand': [x[1] for x in lab],
-                         'emp': s.SALE_CODE.fillna(''), 'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT)})
+                         'emp': s.SALE_CODE.fillna(''), 'ename': s.SALE_NAME.fillna(''), 'q': _num(s.QTY), 'n': _num(s.NET_AMOUNT),
+                         'sec': bd.dt.hour * 3600 + bd.dt.minute * 60 + bd.dt.second})
 
 def _pm(month):
     y, m = map(int, month.split('-')); return f'{y - (m == 1)}-{12 if m == 1 else m - 1:02d}'
@@ -209,6 +211,36 @@ def _gcls(code, desc):
     code = str(code).strip()
     b = _IM[code][1] if code in _IM and isinstance(_IM[code][1], str) and _IM[code][1] else _brand_sub(code, desc, 'G', _IM)[0]
     return [_bkey(b), pdt.gia_type(code, desc, _IM)]
+
+def _gmodel(code, desc):
+    """GIA line -> model name: perf_items model, else the description without the group, H/S tag and colour (e.g. 'NOTHING BUDS NEO')"""
+    _gcls(code, desc)  # loads _IM
+    code = str(code).strip()
+    if code in _IM and isinstance(_IM[code][0], str) and _IM[code][0].strip(): return _IM[code][0].strip()
+    p = [x.strip().upper() for x in str(desc).split(',')][1:]
+    p = [x for x in p if x and x not in ('H/S', 'HS', 'IOT')]
+    return ' '.join(p[:2]) or str(desc)
+
+ATTACH_SEC = 15 * 60  # GIA by the same salesperson within 15 minutes of a Device bill counts as sold with it (my rule, Nami 15 Dec 2026)
+
+def _attach(dev, gia):
+    """GIA sold with a Device (Nami 15 Dec 2026: Attach Rate): same shop and day, and either the same bill time to the second (the same bill,
+    whoever keyed it) or the same salesperson within ATTACH_SEC. Each GIA line goes to the nearest Device line.
+    -> ({device index: [GIA qty, GIA net]}, {GIA indexes sold with a Device})"""
+    da, ga = {}, set()
+    if dev is None or not len(dev) or gia is None or not len(gia): return da, ga
+    dv = dev[dev.q > 0]
+    by = {}
+    for r in dv.itertuples(): by.setdefault((r.shop, r.day), []).append(r)
+    for r in gia[gia.q > 0].itertuples():
+        best = None
+        for d in by.get((r.shop, r.day), ()):
+            dt = abs(int(r.sec) - int(d.sec))
+            if dt == 0 or (r.emp and r.emp == d.emp and dt <= ATTACH_SEC):
+                if best is None or dt < best[0]: best = (dt, d.Index)
+        if best is None: continue
+        ga.add(r.Index); x = da.setdefault(best[1], [0, 0]); x[0] = round(x[0] + float(r.q), 2); x[1] = round(x[1] + float(r.n), 2)
+    return da, ga
 
 def _sub_targets(months, shops):
     """{month: {shop: {D: {brand: [q, n]}, Dm: {'BRAND|MODEL': [q, n]}, Gb: {brand: [q, n]}, Gt: {type: [q, n]}}}}"""
@@ -388,12 +420,15 @@ def _monitor(month, shops, names):
     tl = []
     for m in ms[-2:]:
         lines = _dev_lines(m, shops)
-        if lines is not None and len(lines):
-            tl += [[_kday(y0, m, r.day), r.tm, 'D', r.shop, r.emp, (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2),
-                    None, None, _bkey(r.brand), _bkey(r.brand) + '|' + str(r.model).strip().upper()] for r in lines.itertuples()]
         g = _gia(m, shops)
+        da, ga = _attach(lines, g)
+        if lines is not None and len(lines):
+            # + [GIA qty, GIA net] sold with this Device line (Nami 15 Dec 2026: GIA Attach Rate)
+            tl += [[_kday(y0, m, r.day), r.tm, 'D', r.shop, r.emp, (r.brand + ' ' + r.model).strip() if r.brand and not str(r.model).upper().startswith(str(r.brand).upper()) else r.model, round(float(r.q), 2), round(float(r.n), 2),
+                    None, None, _bkey(r.brand), _bkey(r.brand) + '|' + str(r.model).strip().upper(), *da.get(r.Index, [0, 0])] for r in lines.itertuples()]
+        # + [model, 1 = sold with a Device] (Nami 15 Dec 2026: GIA down to the model, Attach Rate)
         tl += [[_kday(y0, m, r.day), r.tm, 'G', r.shop, r.emp, (r.grp + ' · ' + (str(r.desc).split(',', 1)[1] if ',' in str(r.desc) else str(r.desc))), round(float(r.q), 2), round(float(r.n), 2),
-                None, None, *_gcls(r.code, r.desc)] for r in g.itertuples()]
+                None, None, *_gcls(r.code, r.desc), _gmodel(r.code, r.desc), int(r.Index in ga)] for r in g.itertuples()]
         pr = _prepay(m, shops)
         tl += [[_kday(y0, m, r.day), r.tm, 'R', r.shop, r.emp, str(r.desc).split(',', 2)[2] if str(r.desc).count(',') >= 2 else str(r.desc), round(float(r.q), 2), round(float(r.n), 2)] for r in pr.itertuples()]
         fo = _forms(m, shops)
