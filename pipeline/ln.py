@@ -221,11 +221,11 @@ def _gmodel(code, desc):
     p = [x for x in p if x and x not in ('H/S', 'HS', 'IOT')]
     return ' '.join(p[:2]) or str(desc)
 
-ATTACH_SEC = 30 * 60  # GIA by the same salesperson within ±30 minutes of a Device order counts as sold with it (Nami 15 Dec 2026)
+ATTACH_SEC = 60 * 60  # GIA by the same salesperson within ±1 hour of a Device order counts as sold with it (Nami 16 Dec 2026, was ±30 min)
 
 def _attach(dev, gia):
     """GIA sold with a Device (Nami 15 Dec 2026: Attach Rate): same shop and day, and either the same bill time to the second (the same bill,
-    whoever keyed it) or the same salesperson within ATTACH_SEC (±30 min). Each GIA line goes to the nearest Device line.
+    whoever keyed it) or the same salesperson within ATTACH_SEC (±1 hour). Each GIA line goes to the nearest Device line.
     -> ({device index: [GIA qty, GIA net]}, {GIA indexes sold with a Device})"""
     da, ga = {}, set()
     if dev is None or not len(dev) or gia is None or not len(gia): return da, ga
