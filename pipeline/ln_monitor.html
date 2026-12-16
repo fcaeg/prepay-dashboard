@@ -531,6 +531,7 @@ function weights(m, p) {
   const D = dim(m), w = new Array(D + 1).fill(1 / D); w[0] = 0;
   const sp = splitFor(m);
   if (S.split === 'flat' || !sp || !sp[p]) return w;
+  if (sp[p].length === D) { const t = sp[p].reduce((x, v) => x + v, 0); for (let d = 1; d <= D; d++) w[d] = sp[p][d - 1] / t; return w; }  // Nami 16 Dec 2026: Phasing file = one weight per day (8-7-7-9 × Weekday/Weekend)
   let day = 1; BUCKETS(D).forEach((len, b) => { for (let i = 0; i < len; i++) w[day++] = sp[p][b] / len; });
   return w;
 }
@@ -1359,7 +1360,7 @@ function header() {
   else if (typeof LF !== 'undefined' && LF.err) $('fasof').textContent += ` (ดึงสดไม่ได้: ${LF.err})`;
   $('nShops').textContent = `· ${DATA.shops.length} สาขา`;
   $('foot').innerHTML = `ที่มา: Device / GIA / Prepay = ไฟล์ daily_sales (TSM) ใน Google Drive ดึงอัตโนมัติทุก 15 นาที · Postpay / True Online = ฟอร์ม POSTPAID 101 By Shop / Register True Online By Shop (นับเฉพาะปิดการขายได้ เบอร์ซ้ำนับครั้งเดียว; เดือนก่อนมีฟอร์มใช้ Rawdata ของ HQ) · True Online นับจำนวน Register<br>
-    เป้ารายวัน: <b>8779</b> = แบ่งเดือนเป็น 4 ช่วง 8-7-7-9 วัน (เดือน 30 วัน = 8778, 28 วัน = 8776) แต่ละช่วงได้สัดส่วนเป้าตามไฟล์ Summary 877X (ค่าเฉลี่ย 3 เดือน แยกสินค้า) แล้วเฉลี่ยเท่ากันทุกวันในช่วง · <b>Flat Rate</b> = เป้าเดือน ÷ จำนวนวัน<br>
+    เป้ารายวัน: <b>8779</b> = แบ่งเดือนเป็น 4 ช่วง 8-7-7-9 วัน (เดือน 30 วัน = 8778, 28 วัน = 8776) แต่ละช่วงได้สัดส่วนเป้าแยกสินค้า · ตั้งแต่ ธ.ค. 2569 ใช้ไฟล์ Phasing Weekday/Weekend: สัดส่วนช่วงจากยอด Net Amount เดือนก่อน และในช่วงเดียวกัน วันเสาร์–อาทิตย์ได้เป้ามากกว่าวันธรรมดาตาม Index (ยอดเฉลี่ยต่อวัน WE ÷ WD ของช่วงนั้นเดือนก่อน) แยกแต่ละสินค้า (เดือนก่อนหน้านั้นใช้ไฟล์ Summary 877X เฉลี่ยเท่ากันทุกวันในช่วง) · <b>Flat Rate</b> = เป้าเดือน ÷ จำนวนวัน<br>
     <b>Normal</b> = เป้าแต่ละวันคงที่ตามข้างบน · <b>Rollover</b> = เป้าที่เหลือของเดือน (เป้าเดือน − ยอดสะสมก่อนวันแรกของช่วง) กระจายใหม่ให้วันที่เหลือตามสัดส่วนเดียวกัน ขายขาดเป้าเมื่อวาน → เป้าวันนี้สูงขึ้น (มีผลกับ Today, WOW และ Heatmap รายวัน · MTD/YTD เท่ากับ Normal เพราะเริ่มต้นเดือน) · %ACH = ยอด ÷ เป้าของช่วงที่เลือก<br>
     WOW = เลือกเป็น Week (ISO Week 1–52, จ.–อา.) · เป้า = Week Target (เป้ารายวันรวม 7 วันของสัปดาห์) · WoW = เทียบ Week ก่อนหน้า · สัปดาห์ที่ยังไม่จบแสดงเป็น RR (ยอดจริง ÷ จำนวนวันที่มีข้อมูล × 7) เทียบ Week Target และยอดจริงทั้งสัปดาห์ของ Week ก่อน · MTD = 1 ถึงวันที่เลือก · YTD = 1 ม.ค. ถึงวันที่เลือก · สร้างหน้า ${BUILT}`;
 }
