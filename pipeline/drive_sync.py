@@ -14,6 +14,7 @@ Files are recognised by name (zip, csv or xlsx; zips are unpacked):
   *Serial*Expire* / SN sim* / แจ้งเตือนซิม*  -> expiring-SIM watch lists (SN expiry snapshot from HQ)
   Master Prepaid*                      -> matcode master
   Summary_877X* / *877X*.xlsx          -> Lower North Sale Monitoring: 8779 target split per product (ln.merge_split)
+  *Phasing*.xlsx                       -> same, daily weights per product: 8-7-7-9 periods × Weekday/Weekend index
   *War Room*.xlsx (or a Google Sheet)  -> Lower North Sale Monitoring: War Room tab (ln.merge_warroom)
   *ตารางงาน*.xlsx (or a Google Sheet)   -> Lower North staff schedule / days off (dayoff.merge_file; newest wins over the schedule Google Sheet)
 Every run (new files or not) also re-reads the Lower North schedule Google Sheet (dayoff.update), so days off follow the sales round.
@@ -92,7 +93,7 @@ def kind(name):
     if n.startswith('daily_sales'): return 'sales'
     if 'สินเชื่อ' in n and n.endswith(('.xlsx', '.xlsm', '.zip')): return 'loan'
     if re.search(r'trade[ _-]?in', n) and n.endswith(('.csv', '.xlsx', '.zip')): return 'tradein'
-    if '877x' in n and n.endswith('.xlsx'): return 'lnsplit'
+    if ('877x' in n or 'phasing' in n) and n.endswith('.xlsx'): return 'lnsplit'  # Nami 16 Dec 2026: '<Month> Phasing Weekday Weekend 8-7-7-9.xlsx' = daily weights
     if re.search(r'war[ _-]?room', n) and n.endswith(('.xlsx', '.csv')): return 'lnwar'
     if 'ตารางงาน' in n and (n.endswith(('.xlsx', '.xlsm', '.xls', '.zip')) or not re.search(r'\.[a-z0-9]{2,4}$', n)): return 'lnsched'  # no extension = Google Sheet (exported as .xlsx)
     if re.match(r'^20\d{4}_target (by brand|gia by category)', n): return 'mixtarget'

@@ -321,10 +321,73 @@ def merge_warroom(fp):
     json.dump(out, open(_p('ln_warroom.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'ln: war room {len(items)} items from {out["file"]} ({", ".join(sorted({i["board"] for i in items}))})')
 
+PHASE_COLS = {'P': ('POST',), 'D': ('DEVICE',), 'G': ('GIA',), 'T': ('TOL', 'TRUE ONLINE'), 'R': ('PRE', 'PREPAID', 'PREPAY')}
+
+def _phasing_daily(xlsx):
+    """Nami 16 Dec 2026: 'December Phasing Weekday Weekend 8-7-7-9' xlsx. Per product: share of each 8-7-7-9 period from last month's
+    Net Amount ('<Mon> Data' sheet), split inside the period by a Weekend/Weekday index (avg per WE day ÷ avg per WD day of that period
+    last month) -> one weight per day. Reads the '<Mon> Daily' sheet (Day / Date / '<product> %' columns, cached values); if the cached
+    values are missing it recomputes them from the Net Amount sheet. Returns (month 'YYYY-MM', {P/D/G/T/R: [day 1 .. day D]}) or None."""
+    import re, openpyxl
+    wb = openpyxl.load_workbook(xlsx, data_only=True)
+    def hdr(ws):
+        for r in ws.iter_rows(min_row=1, max_row=5):
+            h = [str(c.value).strip().upper() if c.value is not None else '' for c in r]
+            if 'DAY' in h: return r[0].row, h
+        return None, None
+    def pcol(h, suffix):
+        out = {}
+        for k, keys in PHASE_COLS.items():
+            for i, c in enumerate(h):
+                if c.endswith(suffix) and c[:-len(suffix)].strip() in keys: out[k] = i; break
+        return out
+    daily = next((ws for ws in wb if hdr(ws)[0] and pcol(hdr(ws)[1], '%')), None)
+    base = next((ws for ws in wb if hdr(ws)[0] and pcol(hdr(ws)[1], 'NET AMOUNT')), None)
+    if daily is None and base is None: return None
+    month = None
+    if daily is not None:
+        r0, h = hdr(daily); cols = pcol(h, '%'); dc = h.index('DATE') if 'DATE' in h else None
+        rows = [r for r in daily.iter_rows(min_row=r0 + 1, values_only=True) if isinstance(r[h.index('DAY')], (int, float))]
+        if dc is not None and isinstance(rows[0][dc], datetime.datetime): month = rows[0][dc].strftime('%Y-%m')
+        out = {k: [r[i] for r in rows] for k, i in cols.items()}
+        if not all(isinstance(v, (int, float)) for vs in out.values() for v in vs): out = None
+    else: out = None
+    if month is None:
+        m = re.search(r'(?<![a-z])(' + '|'.join(MONS3) + r')', (daily or base).title.lower() + ' ' + os.path.basename(xlsx).lower())
+        now = datetime.date.today(); mo = MONS3.index(m.group(1)) + 1 if m else now.month
+        month = f'{now.year + (mo < now.month - 6)}-{mo:02d}'
+    y, mo = map(int, month.split('-')); D = (datetime.date(y + mo // 12, mo % 12 + 1, 1) - datetime.timedelta(days=1)).day
+    if out is None:  # recompute from last month's Net Amount
+        r0, h = hdr(base); cols = pcol(h, 'NET AMOUNT')
+        rows = [r for r in base.iter_rows(min_row=r0 + 1, values_only=True) if isinstance(r[h.index('DAY')], (int, float))]
+        bm = re.search(r'(?<![a-z])(' + '|'.join(MONS3) + r')', base.title.lower())  # base month = the sheet's name ('Oct Data'), else last month
+        pm = MONS3.index(bm.group(1)) + 1 if bm else (12 if mo == 1 else mo - 1); py = y - (pm > mo)
+        def per(d, n): return 0 if d <= 8 else 1 if d <= 15 else 2 if d <= 22 else 3
+        we = lambda yy, mm, d: datetime.date(yy, mm, d).weekday() >= 5
+        out = {}
+        for k, i in cols.items():
+            v = {int(r[h.index('DAY')]): float(r[i] or 0) for r in rows}; tot = sum(v.values()); w = []
+            for b in range(4):
+                pd_ = [d for d in v if per(d, 0) == b]; cd = [d for d in range(1, D + 1) if per(d, 0) == b]
+                wd = [v[d] for d in pd_ if not we(py, pm, d)]; wk = [v[d] for d in pd_ if we(py, pm, d)]
+                idx = (sum(wk) / len(wk)) / (sum(wd) / len(wd)) if wk and wd and sum(wd) else 1.0
+                nwd = sum(1 for d in cd if not we(y, mo, d)); nwe = len(cd) - nwd
+                a = sum(v[d] for d in pd_) / tot / (nwd + idx * nwe)
+                w.append((a, a * idx))
+            out[k] = [w[per(d, 0)][1 if we(y, mo, d) else 0] for d in range(1, D + 1)]
+    out = {k: [round(float(a) / sum(vs), 7) for a in vs] for k, vs in out.items() if len(vs) == D and sum(vs) > 0}
+    return month, out
+
 def merge_split(xlsx, month=None):
     """'Summary_877X <Mon>' xlsx: one sheet per product, rows = week buckets 8 / 7 / 7 / 9 days, column AVG (3-month average Net) ->
-    state/ln_split.json {month: {P/D/G/T/R: [w1, w2, w3, w4]}} (shares of the month target per bucket; the page uses the latest month <= the one shown)"""
+    state/ln_split.json {month: {P/D/G/T/R: [w1, w2, w3, w4]}} or, from a 'Phasing' file, one weight per day of the month (shares of the month target per bucket; the page uses the latest month <= the one shown)"""
     import re
+    ph = _phasing_daily(xlsx) if 'phasing' in os.path.basename(str(xlsx)).lower() else None
+    if ph and ph[1]:  # Nami 16 Dec 2026: daily weights (8-7-7-9 periods × Weekday/Weekend index, per product)
+        mo, out = ph; month = month or mo
+        allx = json.load(open(_p('ln_split.json'))) if os.path.exists(_p('ln_split.json')) else {}
+        allx[month] = out; json.dump(allx, open(_p('ln_split.json'), 'w'), indent=1)
+        print(f'ln: 8779 WD/WE phasing {month}: ' + ' · '.join(f'{k} WD {min(v):.2%}–WE {max(v):.2%}' for k, v in out.items())); return
     x = pd.read_excel(xlsx, sheet_name=None, header=None)
     if month is None:
         m = re.search(r'(?<![a-z])(' + '|'.join(MONS3) + r')(?![a-z])', os.path.basename(xlsx).lower())

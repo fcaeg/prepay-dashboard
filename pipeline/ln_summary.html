@@ -325,7 +325,7 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
       <summary class="note">วิธีคำนวณ</summary>
       <ul class="note">
         <li>WoW = สัปดาห์ จันทร์–อาทิตย์ เทียบสัปดาห์ก่อนหน้าในจำนวนวันเท่ากัน · MoM = ตั้งแต่วันที่ 1 ถึงวันล่าสุดของเดือน เทียบเดือนก่อนในจำนวนวันเท่ากัน</li>
-        <li>เป้า = เป้าเดือนของสาขา (หรือรายบุคคล) กระจายเป็นรายวัน แบบ 8779 (สัดส่วนสัปดาห์ 8/7/7/9 วัน ตามไฟล์ Summary_877X) หรือ Flat Rate (เท่ากันทุกวัน) แล้วรวมเฉพาะวันในช่วงที่เลือก</li>
+        <li>เป้า = เป้าเดือนของสาขา (หรือรายบุคคล) กระจายเป็นรายวัน แบบ 8779 (ช่วง 8/7/7/9 วัน แยกสินค้า · ตั้งแต่ ธ.ค. 2569 ในแต่ละช่วงวันเสาร์–อาทิตย์ได้เป้ามากกว่าวันธรรมดาตาม Index WE/WD ของเดือนก่อน ตามไฟล์ Phasing) หรือ Flat Rate (เท่ากันทุกวัน) แล้วรวมเฉพาะวันในช่วงที่เลือก</li>
         <li>PDT = ยอด ÷ จำนวนพนักงานขาย ÷ จำนวนวันในช่วง · พนักงานตาม Headcount HR (ไม่นับ RM, Assist Sale, Retention Master, FRM, Rescue) · Area = Lower North 11 สาขา · UPC I = Central NE, Lower North, Lower NE, Upper North, Upper NE · Retail = ทุกสาขา WW · UPC I และ Retail ใช้ยอด MTD ของเดือนล่าสุดเท่านั้น</li>
         <li>เบอร์มงคล และ Device Bundle อยู่เป็น Section ใน Tab Postpay · เบอร์มงคล = Postpay ประเภท Sim Only (เบอร์สวย-เบอร์มงคล) และ Device Bundle = ไฟล์ Self Refresh ของ HQ: Postpaid ที่ GP_SKU เป็น Device Bundling / Migrate / MNP / Sim Only และ CONVERSION = DEVICE BUNDLING (ระหว่างรอไฟล์ Postpaid ใช้ CONVERSION ในไฟล์ Device) (มีตั้งแต่ 1 ธ.ค. 2026 ไม่มีเป้า) · True Online ไม่มียอดเงินในฟอร์ม จึงแสดงเป็นจำนวนเสมอ</li>
         <li>Device Bundle %Contribute = จำนวน Postpay แบบ Device Bundling ÷ จำนวนเครื่อง (Device) ที่ขายได้จริงในช่วงเดียวกัน (นับเป็นจำนวนเสมอ) · ในสาขาและพนักงานใช้ข้อมูล Lower North (ฟอร์ม + TSM) · เทียบเขตอื่นใช้ไฟล์ Self Refresh Device ของ HQ ทั้งตัวตั้งและตัวหาร: เครื่องที่ CONVERSION เป็น Postpay New / Migrate / MNP / P2P = Bundle (ไม่นับ Postpay Existing) ตัดวันเดียวกันทุกเขต</li>
@@ -502,7 +502,8 @@ function weights(m, p) {
   const key = m + p + S.split; if (WC.has(key)) return WC.get(key);
   const D = dim(m), w = new Array(D + 1).fill(1 / D); w[0] = 0;
   const sp = splitFor(m);
-  if (S.split === 'w' && sp && sp[p]) { let day = 1; BUCKETS(D).forEach((len, b) => { for (let i = 0; i < len; i++) w[day++] = sp[p][b] / len; }); }
+  if (S.split === 'w' && sp && sp[p] && sp[p].length === D) { const t = sp[p].reduce((x, v) => x + v, 0); for (let d = 1; d <= D; d++) w[d] = sp[p][d - 1] / t; }  // Nami 16 Dec 2026: daily Phasing (8-7-7-9 × Weekday/Weekend)
+  else if (S.split === 'w' && sp && sp[p]) { let day = 1; BUCKETS(D).forEach((len, b) => { for (let i = 0; i < len; i++) w[day++] = sp[p][b] / len; }); }
   WC.set(key, w); return w;
 }
 // Device filtered by brand: HQ brand targets (ptg, Nami 8 Dec 2026); a single model has no target
