@@ -204,8 +204,10 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
         <div class="cards" id="anAtCards" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))"></div>
         <h2 style="font-size:15px;margin-top:6px">รายสาขา <span class="mut" style="font-size:12.5px;font-weight:400">· กดชื่อสาขาเพื่อดูรายพนักงาน</span></h2>
         <div class="tw"><table id="anAtShop"></table></div>
-        <div class="flt" style="margin-top:6px"><h2 style="font-size:15px">รายพนักงาน</h2><label class="fld">แสดง</label><div class="seg" id="anAtF"><button data-v="all">ทุกคน</button><button data-v="below">เฉพาะคนที่ต่ำกว่าค่าเฉลี่ย</button></div></div>
+        <div class="flt" style="margin-top:6px"><h2 style="font-size:15px">รายพนักงาน</h2><label class="fld">แสดง</label><div class="seg" id="anAtF"><button data-v="all">ทุกคน</button><button data-v="below">เฉพาะคนที่ต่ำกว่าค่าเฉลี่ย</button><button data-v="never">ยังไม่เคยขาย GIA คู่ Device</button></div></div>
+        <div class="cards" id="anAtStCards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div>
         <div class="tw"><table id="anAtStaff"></table></div>
+        <p class="note" id="anAtStNote"></p>
         <h2 style="font-size:15px;margin-top:6px">Attach Rate ตาม Brand Device</h2>
         <div class="tw"><table id="anAtBrand"></table></div>
         <h2 style="font-size:15px;margin-top:6px">ประเภท GIA: ขายพร้อม Device เทียบขายแยก</h2>
@@ -1507,7 +1509,8 @@ function renderQuad(groups, noPrev, ks, BM, u, dd, i, ppl) {
   });
   // ---- cards: projected month (RR) now vs after the improvement, overall and per quadrant
   const inPlot = groups.reduce((x, [, l]) => x + l.length, 0), base = G2.reduce((x, g) => x + g.pdt0, 0) * full.length, addAll = G2.reduce((x, g) => x + g.add, 0);
-  ANX.imp = { addAll, hz, hzl, BM, groups: G2.filter(g => g.add > 0).map(g => [g.g, g.need, g.add]) };
+  ANX.imp = { addAll, hz, hzl, BM, groups: G2.filter(g => g.add > 0).map(g => [g.g, g.need, g.add]),
+    pp: Object.fromEntries(G2.flatMap(g => g.rows.filter(r => r.pl && r.pl.add > 0).map(r => [r.q.r.s.e, { g: g.g, add: r.pl.add, name: r.q.r.s.name }]))) };
   const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   const pctAdd = (a, b) => b > 0 ? sgn(a / b) : '–';
   $('anImpCards').innerHTML = card('ยอดเพิ่มถ้า Improve ทั้งหมด', `+${fmt(addAll)}`, `${u} ${hzl}`, `RR ${fmt(base)} → <b>${fmt(base + addAll)}</b> (${pctAdd(addAll, base)})`, 'ok') +
@@ -2015,7 +2018,11 @@ function atPlan(codes, kE) {
     return { c, x, rrD, rrA, rate: x.dq ? x.du / x.dq : null, add, avgN, avgQ, own, n: add * avgN, q: add * avgQ, perDay: left ? add / left : null };
   });
   const T = rows.reduce((o, r) => { o.rrD += r.rrD; o.rrA += r.rrA; o.add += r.add; o.n += r.n; o.q += r.q; o.dq += r.x.dq; o.du += r.x.du; return o; }, { rrD: 0, rrA: 0, add: 0, n: 0, q: 0, dq: 0, du: 0 });
-  return { mo, days, mtd: mk.length, left, kE, rows, T };
+  // per person (Nami 16 Dec 2026): the same 50% gap on the person's own Device RR, valued at the own shop's average
+  const SE = {}, sav = Object.fromEntries(rows.map(r => [r.c, [r.avgN, r.avgQ]])), f = days / mk.length;
+  for (const st of STAFF.filter(x => codes.includes(x.sh))) { const x = A.E[st.e]; if (!x || !x.dq) continue;
+    const add = Math.max(0, AT_TGT * x.dq * f - x.du * f), [aN, aQ] = sav[st.sh] || [0, 0]; SE[st.e] = { add, n: add * aN, q: add * aQ }; }
+  return { mo, days, mtd: mk.length, left, kE, rows, T, staff: SE };
 }
 function renderAtPlan(codes, ks) {
   const P = atPlan(codes, ks[ks.length - 1]), T = P.T; ANX.atPlan = P;
@@ -2037,6 +2044,7 @@ function renderAtPlan(codes, ks) {
 function renderAttach(ks, pk, codes, staff) {
   const sec = $('anAtSec'); sec.hidden = !(S.anPs.includes('G') || S.anPs.includes('D')); if (sec.hidden) return;
   if (!S.atF) S.atF = 'all'; setSeg('anAtF', S.atF);
+  renderAtPlan(codes, ks); const SP = (ANX.atPlan || {}).staff || {};
   const A = atAgg(ks), B = pk.length ? atAgg(pk) : { E: {}, SH: {} }, Z = { dq: 0, du: 0, aq: 0, an: 0, gq: 0, gn: 0, gaq: 0, gan: 0, ty: {} };
   const rt = x => x && x.dq > 0 ? x.du / x.dq : null, sum = L => L.reduce((o, x) => { if (x) for (const k of ['dq', 'du', 'aq', 'an', 'gq', 'gn', 'gaq', 'gan']) o[k] += x[k]; return o; }, { ...Z });
   // benchmarks: Shop Type (LN shops) and position + Shop Type (LN people)
@@ -2075,10 +2083,25 @@ function renderAttach(ks, pk, codes, staff) {
     rs.forEach(r => { r.hidden = !open; }); tr.querySelector('.atar').textContent = open ? '▾' : '▸'; };
   // staff list: lowest Attach Rate first (people with Device sales), then people who sold GIA without any Device
   let st = staff.filter(s => !/^dummy/i.test(s.name)).map(s => ({ s, x: A.E[s.e] || Z, b: staffB(s) }));
+  { // staff summary cards (Nami 16 Dec 2026)
+    const sel = st, dv = sel.filter(o => o.x.dq > 0), ok50 = dv.filter(o => rt(o.x) >= AT_TGT), below = dv.filter(o => rt(o.b) != null && rt(o.x) < rt(o.b));
+    const never = dv.filter(o => !o.x.du), neverD = never.reduce((a, o) => a + o.x.dq, 0), onlyG = sel.filter(o => !o.x.dq && o.x.gn > 0);
+    const noAny = sel.filter(o => !o.x.dq && !o.x.gn), pAdd = dv.reduce((a, o) => a + ((SP[o.s.e] || {}).add || 0), 0), pN = dv.reduce((a, o) => a + ((SP[o.s.e] || {}).n || 0), 0);
+    const nm = L => L.slice(0, 4).map(o => esc(o.s.name.split(' ')[0])).join(', ') + (L.length > 4 ? ' …' : '');
+    $('anAtStCards').innerHTML = [
+      card('พนักงานที่ขาย Device', `${fmt(dv.length)} <span style="font-size:14px;font-weight:400">/ ${fmt(sel.length)} คน</span>`, `ขาย GIA อย่างเดียว ${onlyG.length} คน · ไม่มียอดทั้งคู่ ${noAny.length} คน`, ''),
+      card('Attach ≥ 50%', `<span class="ok">${fmt(ok50.length)}</span> <span style="font-size:14px;font-weight:400">คน</span>`, `ต่ำกว่า 50% ${dv.length - ok50.length} คน (${pct(dv.length ? (dv.length - ok50.length) / dv.length : null)})`, nm(ok50)),
+      card('ต่ำกว่าค่าเฉลี่ยตำแหน่ง', `<span class="warn">${fmt(below.length)}</span> <span style="font-size:14px;font-weight:400">คน</span>`, 'เทียบตำแหน่งเดียวกันใน Type Shop เดียวกัน', nm(below)),
+      card('ยังไม่เคยขาย GIA คู่ Device', `<span class="bad">${fmt(never.length)}</span> <span style="font-size:14px;font-weight:400">คน</span>`, `ขาย Device รวม ${fmt(neverD)} เครื่องโดยไม่มี GIA`, nm(never)),
+      card('ถ้าทุกคนถึง 50% (RR สิ้นเดือน)', `+${fmt(pN)}`, `บาท · ต้องมี GIA คู่เพิ่ม ${fmt(pAdd, 1)} เครื่อง`, 'ราคาเฉลี่ย GIA ต่อเครื่องของสาขาตัวเอง'),
+    ].join('');
+    $('anAtStNote').textContent = `การ์ดนับพนักงานของสาขาที่เลือกทุกคน (ไม่ขึ้นกับแท็บ) · ยังไม่เคยขาย GIA คู่ Device = มียอด Device ในช่วงนี้แต่ไม่มีเครื่องไหนที่ขาย GIA คู่เลย · ถ้าทุกคนถึง 50% = (50% × RR Device ของคนนั้น − RR เครื่องที่มี GIA) × GIA เฉลี่ยต่อเครื่องของสาขา (เดือนของวันสุดท้ายที่เลือก)`;
+  }
   if (S.atF === 'below') st = st.filter(o => rt(o.x) != null && rt(o.b) != null && rt(o.x) < rt(o.b));
+  if (S.atF === 'never') st = st.filter(o => o.x.dq > 0 && !o.x.du);
   st.sort((a, b) => (rt(a.x) ?? 9) - (rt(b.x) ?? 9) || b.x.dq - a.x.dq);
   $('anAtStaff').innerHTML = head('<th class="l">พนักงาน</th><th class="l">สาขา</th><th class="l">ตำแหน่ง</th>') + '<th class="l">ประเภท GIA ที่ขายคู่ (บาท)</th></tr></thead><tbody>' +
-    (st.map(o => stRow(o.s, '')).join('') || '<tr><td class="l mut" colspan="16">ไม่มีพนักงานที่ต่ำกว่าค่าเฉลี่ย</td></tr>') + '</tbody>';
+    (st.map(o => stRow(o.s, '')).join('') || `<tr><td class="l mut" colspan="16">${S.atF === 'never' ? 'ทุกคนที่ขาย Device เคยขาย GIA คู่แล้ว' : 'ไม่มีพนักงานที่ต่ำกว่าค่าเฉลี่ย'}</td></tr>`) + '</tbody>';
   // Device brand
   // brands come from the picked shops only
   const brG = {}; for (const r of DATA.tl || []) { if (r[2] !== 'D' || !codes.includes(r[3]) || !ks.includes(r[0]) || dfSkip(r) || (+r[6] || 0) <= 0) continue;
@@ -2092,7 +2115,6 @@ function renderAttach(ks, pk, codes, staff) {
   $('anAtType').innerHTML = '<thead><tr><th class="l">ประเภท GIA</th><th>พร้อม Device (ชิ้น)</th><th>พร้อม Device (บาท)</th><th>ขายแยก (ชิ้น)</th><th>ขายแยก (บาท)</th><th>% ยอดที่มาจาก Device</th><th class="l">รุ่นที่ขายคู่ Device มากสุด</th></tr></thead><tbody>' +
     Object.entries(TY).sort((a, b) => (b[1].an + b[1].sn) - (a[1].an + a[1].sn)).map(([t, x]) => { const m = Object.entries(x.m).sort((a, b) => b[1] - a[1]).slice(0, 3);
       return `<tr><td class="l">${esc(t)}</td><td>${fmt(x.aq)}</td><td>${fmt(x.an)}</td><td>${fmt(x.sq)}</td><td>${fmt(x.sn)}</td><td>${pct(x.an + x.sn ? x.an / (x.an + x.sn) : null)}</td><td class="l" style="font-size:12.5px">${m.map(([k, v]) => `${esc(k)} (${fmt(v)})`).join(', ') || '<span class="mut">–</span>'}</td></tr>`; }).join('') + '</tbody>';
-  renderAtPlan(codes, ks);
   $('anAtTitle').textContent = `3 · GIA Attach Rate กับ Device · ${perLab(ks)}`;
   $('anAtNote').textContent = `Attach Rate = เครื่อง Device ที่มี GIA ขายคู่อย่างน้อย 1 ชิ้น ÷ เครื่อง Device ทั้งหมด (TSM) · ขายคู่ = สาขาเดียวกัน วันเดียวกัน และเป็นบิลเวลาเดียวกัน หรือพนักงานคนเดียวกันขาย GIA ภายใน ±1 ชั่วโมงจาก Order เครื่อง · ` +
     `ยอดของพนักงานนับที่คนขาย Device · สาขาเทียบค่าเฉลี่ยสาขา Type Shop เดียวกันใน Lower North · พนักงานเทียบค่าเฉลี่ยตำแหน่งเดียวกันใน Type Shop เดียวกัน (มีคนขาย Device ไม่ถึง 2 คนใช้ตำแหน่งเดียวกันทุก Type) · ` +
@@ -2132,6 +2154,24 @@ function renderImp(p, ks, codes) {
   const giaIn = p === 'G' || (p === 'X' && S.anPs.includes('G')), atp = ANX.atPlan;
   if (giaIn && atp && !$('anAtSec').hidden) rows.push(mRow({ k: 'att', lab: `${rows.length + 1} · GIA Attach Rate ทุกสาขา ≥ 50%`,
     how: `${atp.rows.filter(r => r.add > 0).length} สาขาต่ำกว่า 50% · ต้องมี GIA คู่เพิ่ม ${fmt(atp.T.add, 1)} เครื่อง (50% × RR Device ${fmt(atp.T.rrD)} − ${fmt(atp.T.rrA)}) × GIA เฉลี่ยต่อเครื่องของสาขาตัวเอง` }, i ? atp.T.n : atp.T.q));
+  // Overlap (Nami 16 Dec 2026): a person in both the PDT "ต้องฟื้นฟู" plan (row 1) and the GIA Attach plan counts once,
+  // in the plan that adds more for that person; the other plan's amount for that person comes off its row
+  const attR = rows.find(r => r.k === 'att');
+  if (attR && imp.pp && atp.staff) {
+    let dP = 0, dA = 0; const ov = [];
+    for (const [e, o] of Object.entries(imp.pp)) {
+      if (o.g !== 'ต้องฟื้นฟู') continue; const sp = atp.staff[e]; if (!sp) continue;
+      const a = (i ? sp.n : sp.q) * wSh; if (!(a > 0)) continue;
+      if (o.add >= a) { dA += a; ov.push(`${o.name.split(' ')[0]} → PDT`); } else { dP += o.add; ov.push(`${o.name.split(' ')[0]} → Attach`); }
+    }
+    if (ov.length) {
+      const pA = Math.min(dP, rows[0].add), aA = Math.min(dA, attR.add);
+      rows[0].add -= pA; rows[0].mAdd = Math.max(0, rows[0].mAdd - pA / hz * mLeft);
+      attR.add -= aA; attR.mAdd = Math.max(0, attR.mAdd - (wSh ? aA / wSh : 0));
+      rows[0].how += ` · ทับซ้อน GIA Attach ${ov.length} คน (หัก ${fmt(pA)})`;
+      const nP = ov.filter(x => x.endsWith('PDT')).length; attR.how += ` · ทับซ้อนกับ PDT ต้องฟื้นฟู ${ov.length} คน: นับที่ PDT ${nP} คน · นับที่ Attach ${ov.length - nP} คน (หัก ${fmt(aA)})`;
+    }
+  }
   // Power Bank Monitor Sale 16–31 Dec 2026 (Nami 16 Dec 2026): what each shop still misses of the board target at its RR, × RRP of the reference model
   const pb = ANX.pb;
   if (giaIn && pb && !$('anPbSec').hidden && kE <= pb.k1 && kMonth(kE) === kMonth(pb.k1)) { const pbN = pb.T.add * pb.rrp, pbQ = pb.T.add;
@@ -2163,7 +2203,7 @@ function renderImp(p, ks, codes) {
     `2 = รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0: อัตราขายต่อวันก่อนของหมด × ${left || full.length} วัน × ราคาขายจริง (เมื่อเติมของได้ทันที) · ` +
     (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × Net Amount เฉลี่ยต่อเครื่องที่ขายได้จริงใน Lower North เดือนนี้ · 5 = หัวข้อ Target สินเชื่อ Device (เพิ่มจาก RR เดิม) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
     (rows.some(r => r.k === 'pb') ? `Power Bank Monitor = หัวข้อ Power Bank Monitor Sale (เป้าทั้งกระดาน − RR ของแต่ละสาขา) × RRP รุ่นอ้างอิง · ` : '') +
-    (rows.some(r => r.k === 'att') ? `GIA Attach Rate = แผนในหัวข้อ GIA Attach Rate (50% × RR Device สิ้นเดือน − RR เครื่องที่มี GIA) × ยอด GIA เฉลี่ยต่อเครื่องของสาขาตัวเอง · ` : '') +
+    (rows.some(r => r.k === 'att') ? `GIA Attach Rate = แผนในหัวข้อ GIA Attach Rate (50% × RR Device สิ้นเดือน − RR เครื่องที่มี GIA) × ยอด GIA เฉลี่ยต่อเครื่องของสาขาตัวเอง · คนที่อยู่ทั้งกลุ่ม PDT ต้องฟื้นฟู และแผน Attach นับครั้งเดียวในแผนที่เพิ่มได้มากกว่าของคนนั้น (หักยอดของอีกแผนออก) · ` : '') +
     `แต่ละข้ออาจซ้อนกันบางส่วน (เช่น คนที่ต้องพัฒนาขายเครื่องโหลเพิ่ม) จึงเป็นเพดานบนของการ Improve · %ACH = RR ÷ เป้าทั้ง${per}` +
     (wk ? ` · WoW: ข้อ 3–5 เป็นเป้ารายเดือน จึงนับในสัปดาห์นี้ตามสัดส่วนวันที่เหลือของสัปดาห์ ÷ วันที่เหลือของเดือน (${left}/${mLeft}) · การ์ด MTD = ยอด 1–${kDay(kE)} ${mLab(mo)} · สิ้นเดือนหลัง Improve = RR เดือน + ส่วนเพิ่มทั้งเดือน (ข้อ 1–2 ต่อวัน × ${mLeft} วันที่เหลือ, ข้อ 3–5 เต็มเดือน)` : '');
 }
