@@ -36,7 +36,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font); font-variant-numeric: tabular-nums; }
 .wrap { max-width: 92rem; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left)) 40px; }
-header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
+header.top { padding-top: 34px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
 h1 { font-size: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
 h1 small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; }
 .asof { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
@@ -215,7 +215,8 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header class="top" style="position:relative">
+    <button id="fbBtn" class="linebtn" style="position:absolute;top:0;right:0;background:var(--bad,#c53b32);font-size:13.5px;padding:6px 14px" title="สรุปสาขาที่ไม่ผ่านเป้าขั้นต่ำของวัน (Postpay 70% · Device 60% · GIA 60% เป้า Standard Flat Rate) ส่ง LINE">🚨 สาขาไม่ผ่านเป้าขั้นต่ำ</button>
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
     <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button><a href="recon/" class="linebtn" style="background:var(--dev);color:#fff;text-decoration:none">🔁 Reconcile Self Refresh</a></span></div>
   </header>
@@ -2925,6 +2926,50 @@ async function check() {
 setInterval(check, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 </script>
 <script>
+// ---------- Feedback ยอดสิ้นวัน (Nami 16 Dec 2026): สาขาที่ไม่ผ่านเป้าขั้นต่ำของวัน · เป้า Standard = เป้าเดือน ÷ จำนวนวัน (Flat Rate · Normal) ไม่ขึ้นกับตัวเลือก 8779 / Rollover บนหน้า
+const FB_MIN = [['P', 0, .7, '📶', 'Postpay', 'เลขหมาย'], ['D', 1, .6, '📱', 'Device', 'บาท'], ['G', 1, .6, '🎧', 'GIA', 'บาท']];
+function fbText() {
+  const k = Math.min(S.k, LAST), m = kMonth(k), D = dim(m), y = String(kDate(k).getUTCFullYear() + 543).slice(2);
+  const tsmOk = k <= TSM_LAST, shops = selShops();
+  const scope = S.shop ? short(shops[0] ? shops[0].name : S.shop) : S.type ? 'Lower North · ' + S.type : 'Lower North';
+  const v = (x, u) => u === 'บาท' ? fmt(Math.round(x)) : fmt(x, x % 1 ? 1 : 0);
+  const rows = [], cnt = {}, tot = {};
+  for (const s of shops) {
+    const fails = [];
+    for (const [p, i, min, , name, u] of FB_MIN) {
+      if (p !== 'P' && !tsmOk) continue;
+      const M = shopT(m, s.c, p, i); if (M == null || M <= 0) continue;
+      const t = M / D, a = act(A[p][s.c], k, i), r = a / t;
+      const o = tot[p] = tot[p] || { a: 0, t: 0, n: 0 }; o.a += a; o.t += t; o.n++;
+      if (r < min) { fails.push({ name, r, a, t, u }); cnt[p] = (cnt[p] || 0) + 1; }
+    }
+    rows.push({ s, fails });
+  }
+  const L = [`🚨 สาขาไม่ผ่านเป้าขั้นต่ำ · ${scope}`, `ยอดสิ้นวัน ${DOW[kDate(k).getUTCDay()]} ${kLab(k)} ${y}`,
+    `เกณฑ์ (เป้า Standard Flat Rate รายวัน = เป้าเดือน ÷ ${D} วัน): ${FB_MIN.map(f => `${f[4]} ≥ ${f[2] * 100}%`).join(' · ')}`, ''];
+  for (const [p, , min, ic, name] of FB_MIN) {
+    if (p !== 'P' && !tsmOk) { L.push(`${ic} ${name}: ยังไม่มียอด TSM ของวันนี้ (มีถึง ${kLab(TSM_LAST)})`); continue; }
+    const o = tot[p]; if (!o) { L.push(`${ic} ${name}: ไม่มีเป้า`); continue; }
+    L.push(`${ic} ${name} Lower North ${pct(o.a / o.t)} · ไม่ผ่าน ${cnt[p] || 0}/${o.n} สาขา`);
+  }
+  const bad = rows.filter(x => x.fails.length).sort((a, b) => b.fails.length - a.fails.length || a.fails.reduce((z, f) => z + f.r, 0) / a.fails.length - b.fails.reduce((z, f) => z + f.r, 0) / b.fails.length);
+  L.push('');
+  if (!bad.length) L.push('✅ ทุกสาขาผ่านเป้าขั้นต่ำ 👏');
+  else {
+    L.push(`❌ สาขาที่ไม่ผ่าน ${bad.length} สาขา`);
+    bad.forEach((x, n) => {
+      L.push(`${n + 1}. ${short(x.s.name)}`);
+      for (const f of x.fails) L.push(`   • ${f.name} ${pct(f.r)} (ได้ ${v(f.a, f.u)} / เป้า ${v(f.t, f.u)} ${f.u})`);
+    });
+    const ok = rows.filter(x => !x.fails.length).map(x => short(x.s.name));
+    if (ok.length) L.push('', `✅ ผ่านครบ: ${ok.join(', ')}`);
+    L.push('', '🙏 รบกวนสาขาที่ไม่ผ่าน Feedback สาเหตุ และแผนแก้ไขพรุ่งนี้ ในกลุ่มนี้ด้วยนะ');
+  }
+  L.push('', 'ดูรายละเอียด: ' + location.origin + location.pathname);
+  return L.join('\n');
+}
+$('fbBtn').onclick = () => { dtkOpenMsg('สาขาไม่ผ่านเป้าขั้นต่ำ (Feedback ยอดสิ้นวัน)', fbText()); $('lineSub').textContent = 'วันที่ / สาขาตามตัวกรองด้านบน · เป้า Standard Flat Rate รายวัน · Postpay 70% · Device 60% · GIA 60% · แก้ข้อความได้ก่อนส่ง'; };
+
 // ---------- LINE summary · One Page · Tracking (moved from the earlier page, Nami 2 Dec 2026): the earlier page's code on DATA.m1, run with the filters of this page
 (function (MS, MD) {
 const DATA = { ...MD, months: MD.m1 };
