@@ -1897,7 +1897,7 @@ function anRenum() {
   }
 }
 // ---------- GIA Attach Rate with Device (Nami 15 Dec 2026). A Device line carries the GIA sold with it (r[12] qty, r[13] baht):
-// same shop and day, same bill time or the same salesperson within ±30 minutes (pipeline ln._attach). A GIA line carries r[13] = 1 when sold with a Device.
+// same shop and day, same bill time or the same salesperson within ±1 hour (pipeline ln._attach). A GIA line carries r[13] = 1 when sold with a Device.
 // Attach Rate = Device units sold with at least one GIA ÷ Device units. Benchmarks: shop vs the LN shops of the same Shop Type,
 // person vs the LN people of the same position in the same Shop Type (fewer than 2 -> the same position in every type).
 function atAgg(ks) {
@@ -2010,7 +2010,7 @@ function renderAttach(ks, pk, codes, staff) {
       return `<tr><td class="l">${esc(t)}</td><td>${fmt(x.aq)}</td><td>${fmt(x.an)}</td><td>${fmt(x.sq)}</td><td>${fmt(x.sn)}</td><td>${pct(x.an + x.sn ? x.an / (x.an + x.sn) : null)}</td><td class="l" style="font-size:12.5px">${m.map(([k, v]) => `${esc(k)} (${fmt(v)})`).join(', ') || '<span class="mut">–</span>'}</td></tr>`; }).join('') + '</tbody>';
   renderAtPlan(codes, ks);
   $('anAtTitle').textContent = `3 · GIA Attach Rate กับ Device · ${perLab(ks)}`;
-  $('anAtNote').textContent = `Attach Rate = เครื่อง Device ที่มี GIA ขายคู่อย่างน้อย 1 ชิ้น ÷ เครื่อง Device ทั้งหมด (TSM) · ขายคู่ = สาขาเดียวกัน วันเดียวกัน และเป็นบิลเวลาเดียวกัน หรือพนักงานคนเดียวกันขาย GIA ภายใน ±30 นาทีจาก Order เครื่อง · ` +
+  $('anAtNote').textContent = `Attach Rate = เครื่อง Device ที่มี GIA ขายคู่อย่างน้อย 1 ชิ้น ÷ เครื่อง Device ทั้งหมด (TSM) · ขายคู่ = สาขาเดียวกัน วันเดียวกัน และเป็นบิลเวลาเดียวกัน หรือพนักงานคนเดียวกันขาย GIA ภายใน ±1 ชั่วโมงจาก Order เครื่อง · ` +
     `ยอดของพนักงานนับที่คนขาย Device · สาขาเทียบค่าเฉลี่ยสาขา Type Shop เดียวกันใน Lower North · พนักงานเทียบค่าเฉลี่ยตำแหน่งเดียวกันใน Type Shop เดียวกัน (มีคนขาย Device ไม่ถึง 2 คนใช้ตำแหน่งเดียวกันทุก Type) · ` +
     `${pl} = ช่วงวันเดียวกัน · โอกาส = เครื่องที่ต้องมี GIA เพิ่มเพื่อให้ถึงค่าเฉลี่ย × GIA เฉลี่ยต่อเครื่องที่มี GIA ใน Lower North (${fmt(perAtt)} บาท)` + (DFON ? ' · ตอนนี้กรอง Device ตาม Brand / รุ่นที่เลือก (ตารางประเภท GIA ไม่กรอง)' : '');
 }
