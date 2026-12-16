@@ -1903,7 +1903,9 @@ function renderLoanDev(staff, ks) {
 // by Shop Type (Nami 16 Dec 2026, 2nd version: Matching 3, Dtac Hall 2, Non Matching 2, shops looked after by an FRM 1; Dtac Coco 1 kept; FRM wins over the type).
 // Baht = units × the RRP of the reference model: among the Power Bank models with high stock in Lower North (≥ 50% of the stock of
 // the model with the most), the one with the lowest RRP. RRP per model = DATA.pbr (pipeline ln_page.pb_rrp).
-const PBM = { from: [2026, 12, 16], to: [2026, 12, 31], t: { 'Matching Shop': 3, 'Dtac Hall': 2, 'Non Matching': 2, Coco: 1 }, frm: 1, hi: 0.5 };
+// Nami 16 Dec 2026 (3rd version): target per shop = its Power Bank units/day of MTD 1–15 Dec × 1.5 (+50%); a shop with no sale in 1–15 Dec
+// keeps the Shop Type target (t / frm, Nami's 2nd version) so it still has one
+const PBM = { base: [2026, 12, 1], up: 1.5, from: [2026, 12, 16], to: [2026, 12, 31], t: { 'Matching Shop': 3, 'Dtac Hall': 2, 'Non Matching': 2, Coco: 1 }, frm: 1, hi: 0.5 };
 const pbFrm = c => FRM.some(f => f.shops[c]);
 const pbTgt = c => pbFrm(c) ? PBM.frm : (PBM.t[TYOF[c]] ?? PBM.t['Non Matching']);
 const pbIs = (t, m) => t === 'POWERBANK' || /\bPWB\b|POWER ?BANK/i.test(String(m || ''));
@@ -1920,7 +1922,8 @@ function pbRef() {
 }
 function pbPlan(codes, kE) {
   const k0 = dateK(...PBM.from), k1 = dateK(...PBM.to), days = k1 - k0 + 1, kc = Math.min(kE, k1), el = Math.max(0, kc - k0 + 1), left = days - el;
-  const R = pbRef(), rrp = R.ref ? R.ref.rrp : 0, S2 = {}, E = {}, D = {};
+  const R = pbRef(), rrp = R.ref ? R.ref.rrp : 0, S2 = {}, E = {}, D = {}, B = {}, kb = dateK(...PBM.base), bd = k0 - kb;
+  for (const r of DATA.tl || []) if (r[2] === 'G' && r[0] >= kb && r[0] < k0 && codes.includes(r[3]) && pbIs(r[11], r[12])) B[r[3]] = (B[r[3]] || 0) + (+r[6] || 0);
   for (const r of DATA.tl || []) {
     if (r[2] !== 'G' || r[0] < k0 || r[0] > kc || !codes.includes(r[3]) || !pbIs(r[11], r[12])) continue;
     const q = +r[6] || 0, n = +r[7] || 0, x = S2[r[3]] || (S2[r[3]] = { q: 0, n: 0, m: {} });
@@ -1928,10 +1931,10 @@ function pbPlan(codes, kE) {
     if (r[4]) { const y = E[r[4]] || (E[r[4]] = { q: 0, n: 0 }); y.q += q; y.n += n; }
     const dk = r[3] + '|' + r[0]; D[dk] = (D[dk] || 0) + q;
   }
-  const rows = codes.map(c => { const t = pbTgt(c), x = S2[c] || { q: 0, n: 0, m: {} }, tP = t * days, tD = t * el, rr = el ? x.q / el * days : 0, add = Math.max(0, tP - rr), need = Math.max(0, tP - x.q);
-    return { c, t, x, tP, tD, rr, add, need, perDay: left ? need / left : null, ach: tD ? x.q / tD : null }; });
-  const T = rows.reduce((o, r) => { o.t += r.t; o.tP += r.tP; o.tD += r.tD; o.q += r.x.q; o.n += r.x.n; o.rr += r.rr; o.add += r.add; o.need += r.need; return o; }, { t: 0, tP: 0, tD: 0, q: 0, n: 0, rr: 0, add: 0, need: 0 });
-  return { k0, k1, kc, days, el, left, R, rrp, rows, T, E, D };
+  const rows = codes.map(c => { const b = B[c] || 0, fb = !(b > 0), t = fb ? pbTgt(c) : b / bd * PBM.up, x = S2[c] || { q: 0, n: 0, m: {} }, tP = t * days, tD = t * el, rr = el ? x.q / el * days : 0, add = Math.max(0, tP - rr), need = Math.max(0, tP - x.q);
+    return { c, b, fb, t, x, tP, tD, rr, add, need, perDay: left ? need / left : null, ach: tD ? x.q / tD : null }; });
+  const T = rows.reduce((o, r) => { o.b += r.b; o.t += r.t; o.tP += r.tP; o.tD += r.tD; o.q += r.x.q; o.n += r.x.n; o.rr += r.rr; o.add += r.add; o.need += r.need; return o; }, { b: 0, t: 0, tP: 0, tD: 0, q: 0, n: 0, rr: 0, add: 0, need: 0 });
+  return { kb, bd, k0, k1, kc, days, el, left, R, rrp, rows, T, E, D };
 }
 function renderPowerBank(staff, codes, ks) {
   ANX.pb = null;
@@ -1940,7 +1943,7 @@ function renderPowerBank(staff, codes, ks) {
   const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   const per = `${kLab(P.k0)}–${kLab(P.k1)}`, achT = T.tD ? T.q / T.tD : null, achP = T.tP ? T.q / T.tP : null;
   $('anPbCards').innerHTML =
-    card(`เป้าทั้งกระดาน ${per}`, fmt(T.tP), `ชิ้น = ${fmt(T.t)} ชิ้น/วัน × ${P.days} วัน`, rrp ? `≈ ${fmt(T.tP * rrp)} บาท (RRP ${fmt(rrp)})` : 'ยังไม่มี RRP') +
+    card(`เป้าทั้งกระดาน ${per}`, fmt(T.tP), `ชิ้น = ${fmt(T.t, 2)} ชิ้น/วัน × ${P.days} วัน · MTD ${kLab(P.kb)}–${kLab(P.k0 - 1)} ${fmt(T.b)} ชิ้น +50%`, rrp ? `≈ ${fmt(T.tP * rrp)} บาท (RRP ${fmt(rrp)})` : 'ยังไม่มี RRP') +
     card(P.el ? `ขายได้ ${kLab(P.k0)}–${kLab(P.kc)}` : 'ขายได้', fmt(T.q), `ชิ้น · Net ${fmt(T.n)} บาท`, P.el ? `เป้าถึงวันนี้ ${fmt(T.tD)} · %ACH <b class="${achCls(achT)}">${pct(achT)}</b>` : `กระดานเริ่ม ${kLab(P.k0)}`) +
     card('RR ถึงสิ้นกระดาน', fmt(T.rr), `ชิ้น · %ACH <b class="${achCls(T.tP ? T.rr / T.tP : null)}">${pct(T.tP ? T.rr / T.tP : null)}</b>`, `ทำได้แล้ว ${pct(achP)} ของเป้าทั้งกระดาน`) +
     card('ยังต้องขาย', fmt(T.need), `ชิ้น${P.left ? ` · อีก ${P.left} วัน = ${fmt(T.need / P.left, 1)} ชิ้น/วัน` : ''}`, rrp ? `≈ ${fmt(T.need * rrp)} บาท` : '', T.need > 0 ? 'bad' : 'ok') +
@@ -1952,21 +1955,21 @@ function renderPowerBank(staff, codes, ks) {
   const dks = range(P.k0, P.k1), dCell = (c, k, t) => { if (k > P.kc) return '<td class="mut" style="font-size:11.5px">·</td>'; const q = P.D[c + '|' + k] || 0;
     return `<td style="font-size:12px"><span class="pill ${q >= t ? 'ok' : q > 0 ? 'warn' : 'bad'}" style="padding:0 6px">${fmt(q)}</span></td>`; };
   const rows = P.rows.slice().sort((a, b) => (b.ach ?? -1) - (a.ach ?? -1) || b.x.q - a.x.q);
-  $('anPbT').innerHTML = `<thead><tr><th class="l">สาขา / พนักงาน</th><th class="l">Type</th><th>เป้า/วัน</th><th>เป้าถึงวันนี้</th><th>ขายได้</th><th>%ACH</th><th>เป้าทั้งกระดาน</th><th>RR</th><th>ยังต้องขาย</th><th>ต่อวัน</th><th>ยอด (บาท RRP)</th><th class="l">รุ่นที่ขาย</th>${dks.map(k => `<th style="font-size:11.5px">${kDay(k)}</th>`).join('')}</tr></thead><tbody>` +
+  $('anPbT').innerHTML = `<thead><tr><th class="l">สาขา / พนักงาน</th><th class="l">Type</th><th>MTD ${kDay(P.kb)}–${kLab(P.k0 - 1)}</th><th>เฉลี่ย/วัน</th><th>เป้า/วัน (+50%)</th><th>เป้าถึงวันนี้</th><th>ขายได้</th><th>%ACH</th><th>เป้าทั้งกระดาน</th><th>RR</th><th>ยังต้องขาย</th><th>ต่อวัน</th><th>ยอด (บาท RRP)</th><th class="l">รุ่นที่ขาย</th>${dks.map(k => `<th style="font-size:11.5px">${kDay(k)}</th>`).join('')}</tr></thead><tbody>` +
     rows.map(r => { const ms = Object.entries(r.x.m).sort((a, b) => b[1] - a[1]);
-      const head = `<tr class="pbsh" data-c="${r.c}" style="cursor:pointer"><td class="l"><span class="pbar">▸</span> <b>${esc(SNAME[r.c])}</b></td><td class="l">${pbFrm(r.c) ? 'by FRM' : esc(TYOF[r.c] || '')}</td><td>${r.t}</td><td>${fmt(r.tD)}</td>` +
+      const head = `<tr class="pbsh" data-c="${r.c}" style="cursor:pointer"><td class="l"><span class="pbar">▸</span> <b>${esc(SNAME[r.c])}</b></td><td class="l">${pbFrm(r.c) ? 'by FRM' : esc(TYOF[r.c] || '')}</td><td>${fmt(r.b)}</td><td>${fmt(r.b / P.bd, 2)}</td><td${r.fb ? ' class="warn" title="ไม่มียอด MTD 1–15 ธ.ค. ใช้เป้าตาม Type Shop"' : ''}>${fmt(r.t, 2)}${r.fb ? '*' : ''}</td><td>${fmt(r.tD)}</td>` +
         `<td><b>${fmt(r.x.q)}</b></td><td>${r.ach == null ? '–' : `<span class="pill ${achCls(r.ach)}">${pct(r.ach)}</span>`}</td><td>${fmt(r.tP)}</td><td>${fmt(r.rr, 1)}</td><td class="${r.need > 0 ? 'bad' : 'ok'}">${r.need > 0 ? fmt(r.need) : 'ถึงแล้ว'}</td>` +
         `<td>${r.need > 0 && r.perDay != null ? fmt(r.perDay, 1) : '–'}</td><td>${fmt(r.x.q * rrp)}</td><td class="l" style="font-size:12px">${ms.length ? `<span title="${esc(ms.map(([m, q]) => `${m} × ${fmt(q)}`).join('\n'))}">${esc(ms[0][0])} × ${fmt(ms[0][1])}${ms.length > 1 ? ` +${ms.length - 1}` : ''}</span>` : '<span class="mut">–</span>'}</td>` +
         dks.map(k => dCell(r.c, k, r.t)).join('') + '</tr>';
       const st = staff.filter(s => s.sh === r.c && !/^dummy/i.test(s.name)).map(s => ({ s, y: P.E[s.e] || { q: 0, n: 0 } })).sort((a, b) => b.y.q - a.y.q || a.s.name.localeCompare(b.s.name));
-      const sub = st.map(o => `<tr class="pbst" data-c="${r.c}" hidden><td class="l" style="padding-left:28px">${esc(o.s.name)}${mpTag(o.s.e)}</td><td class="l">${esc(ROLE_LAB[o.s.role] || o.s.role)}</td><td></td><td></td><td>${o.y.q ? fmt(o.y.q) : '<span class="bad">0</span>'}</td><td class="mut">${r.x.q ? pct(o.y.q / r.x.q) : '–'}</td><td colspan="5"></td><td class="l mut" style="font-size:12px">Net ${fmt(o.y.n)} บาท</td><td colspan="${dks.length}"></td></tr>`).join('');
+      const sub = st.map(o => `<tr class="pbst" data-c="${r.c}" hidden><td class="l" style="padding-left:28px">${esc(o.s.name)}${mpTag(o.s.e)}</td><td class="l">${esc(ROLE_LAB[o.s.role] || o.s.role)}</td><td></td><td></td><td></td><td></td><td>${o.y.q ? fmt(o.y.q) : '<span class="bad">0</span>'}</td><td class="mut">${r.x.q ? pct(o.y.q / r.x.q) : '–'}</td><td colspan="5"></td><td class="l mut" style="font-size:12px">Net ${fmt(o.y.n)} บาท</td><td colspan="${dks.length}"></td></tr>`).join('');
       return head + sub; }).join('') +
-    `<tr class="tot"><td class="l">รวม ${rows.length} สาขา</td><td></td><td>${fmt(T.t)}</td><td>${fmt(T.tD)}</td><td>${fmt(T.q)}</td><td>${achT == null ? '–' : `<span class="pill ${achCls(achT)}">${pct(achT)}</span>`}</td><td>${fmt(T.tP)}</td><td>${fmt(T.rr, 1)}</td><td>${fmt(T.need)}</td><td>${P.left ? fmt(T.need / P.left, 1) : '–'}</td><td>${fmt(T.q * rrp)}</td><td></td>` +
+    `<tr class="tot"><td class="l">รวม ${rows.length} สาขา</td><td></td><td>${fmt(T.b)}</td><td>${fmt(T.b / P.bd, 2)}</td><td>${fmt(T.t, 2)}</td><td>${fmt(T.tD)}</td><td>${fmt(T.q)}</td><td>${achT == null ? '–' : `<span class="pill ${achCls(achT)}">${pct(achT)}</span>`}</td><td>${fmt(T.tP)}</td><td>${fmt(T.rr, 1)}</td><td>${fmt(T.need)}</td><td>${P.left ? fmt(T.need / P.left, 1) : '–'}</td><td>${fmt(T.q * rrp)}</td><td></td>` +
     dks.map(k => k > P.kc ? '<td></td>' : `<td style="font-size:12px">${fmt(P.rows.reduce((a, r) => a + (P.D[r.c + '|' + k] || 0), 0))}</td>`).join('') + '</tr></tbody>';
   $('anPbT').onclick = e => { const tr = e.target.closest('tr.pbsh'); if (!tr) return; const rs = $('anPbT').querySelectorAll(`tr.pbst[data-c="${tr.dataset.c}"]`), open = rs.length && rs[0].hidden;
     rs.forEach(x => { x.hidden = !open; }); tr.querySelector('.pbar').textContent = open ? '▾' : '▸'; };
   $('anPbTitle').textContent = `14 · Power Bank Monitor Sale · ${per} ${String(PBM.from[0] + 543)}`;
-  $('anPbNote').textContent = `เป้าต่อวันต่อสาขา: Matching 3 · Dtac Hall 2 · Non Matching 2 · สาขาที่ FRM ดูแล 1 · Dtac Coco 1 ชิ้น (สาขา FRM ใช้ 1 แม้ Type อื่น) · กระดาน ${per} ${P.days} วัน · ` +
+  $('anPbNote').textContent = `เป้าต่อวันต่อสาขา = ยอด Power Bank เฉลี่ยต่อวันของ MTD ${kLab(P.kb)}–${kLab(P.k0 - 1)} (${P.bd} วัน) × 1.5 (เพิ่ม 50%) · * = สาขาที่ไม่มียอดช่วงนั้น ใช้เป้าตาม Type Shop แทน (Matching 3 · Dtac Hall 2 · Non Matching 2 · FRM 1 · Dtac Coco 1) · กระดาน ${per} ${P.days} วัน · ` +
     `ขายได้ = GIA ประเภท Power Bank (TSM) ${P.el ? `ถึง ${kLab(P.kc)} ตามวันสุดท้ายที่เลือก` : ''} · RR = ขายได้ ÷ ${P.el || 0} วัน × ${P.days} วัน · ` +
     `บาท = ชิ้น × RRP ของรุ่นอ้างอิง: รุ่นที่มี Stock ใน Lower North ≥ 50% ของรุ่นที่ Stock มากสุด แล้วเลือกรุ่นที่ RRP ต่ำสุด${R.ref ? ` = ${R.ref.m} ${fmt(rrp)} บาท` : ''} · ` +
     `RRP = ราคาสูงสุดที่ขายได้อย่างน้อย 5% ของชิ้นในทุกสาขา WW 2 เดือนล่าสุด (ไฟล์ GIA ไม่มีราคาตั้ง จึงถือว่าราคาต่ำกว่านั้นเป็นโปรโมชัน)${DATA.pbr && DATA.pbr.asof ? ` ข้อมูลถึง ${DATA.pbr.asof}` : ''} · Stock ${DATA.stk && DATA.stk.asof ? 'ถึง ' + DATA.stk.asof : ''} · ` +
