@@ -150,6 +150,30 @@ def rrp_models():
     g = d.groupby('m')[['q', 'a']].sum()
     return {'asof': last, 'm': {m: round(r.a / r.q) for m, r in g.iterrows() if r.q >= 1}}
 
+def pb_rrp():
+    """Power Bank RRP per model for the Power Bank Monitor board (Nami 16 Dec 2026). The GIA files carry no list price, so RRP = the
+    highest unit price (Net ÷ QTY) that carries at least 5% of the model's units, every WW shop, the last two months (lower prices are
+    promotions). Model names follow ln._gmodel like the GIA lines of the page. -> {asof, m: {model: [rrp, avg net, units]}}"""
+    import glob, pandas as pd, ln
+    st = os.path.join(HERE, 'state'); fs = sorted(glob.glob(os.path.join(st, 'gia_sales_20??-??.csv.gz')))[-2:]
+    if not fs: return None
+    d = pd.concat([pd.read_csv(f, dtype=str, usecols=['BILL_DATE', 'PRODUCT_CODE', 'DESCRIPTION', 'QTY', 'NET_AMOUNT']) for f in fs])
+    d['q'] = pd.to_numeric(d.QTY, errors='coerce').fillna(0); d['n'] = pd.to_numeric(d.NET_AMOUNT, errors='coerce').fillna(0)
+    d = d[(d.q > 0) & (d.n > 0)]
+    keys = d[['PRODUCT_CODE', 'DESCRIPTION']].drop_duplicates()
+    ty = {(c, x): ln._gcls(c, x)[1] for c, x in keys.itertuples(index=False)}
+    d = d[[ty[(c, x)] == 'POWERBANK' for c, x in zip(d.PRODUCT_CODE, d.DESCRIPTION)]].copy()
+    if not len(d): return None
+    d['m'] = [ln._gmodel(c, x) for c, x in zip(d.PRODUCT_CODE, d.DESCRIPTION)]
+    d['u'] = (d.n / d.q).round()
+    out = {}
+    for m, g in d.groupby('m'):
+        q = g.q.sum(); pu = g.groupby('u').q.sum()
+        ok = pu[pu >= max(1, 0.05 * q)]
+        out[m] = [int((ok if len(ok) else pu).index.max()), round(g.n.sum() / q), int(q)]
+    asof = pd.to_datetime(d.BILL_DATE, errors='coerce').max()
+    return {'asof': asof.strftime('%Y-%m-%d') if pd.notna(asof) else None, 'm': out}
+
 def tol_staff():
     """True Online (Connect) per salesperson per day, latest month, HQ Self Refresh: state/sr_tol_emp.csv.gz (TrueOnline Rawdata SALE_ID,
     perf.merge_raw), else the All Product file's TRUEONLINE sheet (state/perf_allprod.csv) when that is newer.
@@ -197,6 +221,8 @@ def summary(full, now):
     data['ptg'] = {m: {sh: {k: v for k, v in o.items() if k in ('D', 'Dm', 'Gt')} for sh, o in by.items()} for m, by in (full.get('ptg') or {}).items()}
     try: data['rrp'] = rrp_models()
     except Exception as e: print('summary rrp: WARNING', repr(e)); data['rrp'] = None
+    try: data['pbr'] = pb_rrp()  # Power Bank Monitor Sale 16–31 Dec 2026 (Nami): RRP per Power Bank model
+    except Exception as e: print('summary pbr: WARNING', repr(e)); data['pbr'] = None
     try: data['upm'] = upc_models()  # UPC top Device models for Analysis (Nami 8 Dec 2026)
     except Exception as e: print('summary upm: WARNING', repr(e)); data['upm'] = None
     try:
