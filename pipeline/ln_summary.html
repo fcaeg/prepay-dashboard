@@ -298,6 +298,7 @@ details.dr .tw { border: 0; border-top: 1px solid var(--line); border-radius: 0 
       </div>
       <div class="sec">
         <h2 id="anSumTitle">15 · สรุป: ถ้า Improve ได้ตามแผน จะได้ RR และ %ACH เท่าไหร่</h2>
+        <div class="flt"><label class="fld">ทุก Action ทำได้</label><div class="seg" id="anSumAch"><button data-v="1">100%</button><button data-v="0.85">85%</button></div></div>
         <div class="cards" id="anSumCards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
         <div class="tw"><table id="anSumT"></table></div>
         <p class="note" id="anSumNote"></p>
@@ -994,6 +995,7 @@ $('anXlsx').addEventListener('click', () => anExport());
 $('anLoanM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.loanM = b.dataset.v; render(); });
 $('anTinM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tinM = b.dataset.v; render(); });
 $('anTinF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tinF = b.dataset.v; render(); });
+$('anSumAch').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.sumAch = b.dataset.v; render(); });
 $('anAtF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.atF = b.dataset.v; render(); });
 $('anProd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.v; setAnProds(S.anPs.includes(k) ? S.anPs.filter(x => x !== k) : [...S.anPs, k]); render(); });
 bindSeg('anGrp', 'anG'); bindSeg('anBm', 'anB');
@@ -2179,6 +2181,9 @@ function renderImp(p, ks, codes) {
       how: `ส่วนเพิ่มจาก RR เดิม ${fmt(pbQ, 1)} ชิ้น (${pb.rows.filter(r => r.add > 0).length} สาขา) × RRP ${fmt(pb.rrp)} บาท` }, i ? pbN : pbQ)); }
   // MTD (month of the last day): actual so far, the month's RR and where it ends with the whole-month adds
   const mk = mFull.filter(k => k <= kE), XM = shopStats(p, codes, mk, i), ftM = shopStats(p, codes, mFull, i).t, rrM = mk.length ? XM.a / mk.length * mFull.length : 0;
+  // Nami 16 Dec 2026: every Improve action at 100% or 85% achievement (button in this section)
+  if (!S.sumAch) S.sumAch = '1'; setSeg('anSumAch', S.sumAch); const AF = +S.sumAch || 1;
+  if (AF !== 1) rows.forEach(r => { r.add *= AF; r.mAdd = (r.mAdd || 0) * AF; });
   const totM = rows.reduce((a, r) => a + (r.mAdd || 0), 0), rrM1 = rrM + totM, achM0 = ftM ? rrM / ftM : null, achM1 = ftM ? rrM1 / ftM : null;
   const tot = rows.reduce((a, r) => a + r.add, 0), rr1 = rr + tot;
   // Nami 9 Dec 2026: MTD %ACH at the close of the week = MTD now + the week's remaining days at the current rate + the week's improve (days of this month only)
@@ -2188,7 +2193,7 @@ function renderImp(p, ks, codes) {
   const ach0 = ft ? rr / ft : null, ach1 = ft ? rr1 / ft : null, per = S.mode === 'm' ? 'เดือน' : 'สัปดาห์';
   const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   $('anSumCards').innerHTML = card(`RR ตอนนี้ · ${esc(P.t)}`, fmt(rr), `${u} · เป้าทั้ง${per} ${fmt(ft)}`, `RR %ACH <b class="${achCls(ach0)}">${pct(ach0)}</b>`) +
-    card('ส่วนเพิ่มถ้า Improve', `+${fmt(tot)}`, `${u} · ${left ? `อีก ${left} วันถึงสิ้น${per}` : `ทั้ง${per}`}`, rr ? `${sgn(tot / rr)} จาก RR เดิม` : '', 'ok') +
+    card(`ส่วนเพิ่มถ้า Improve ${fmt(AF * 100, 0)}%`, `+${fmt(tot)}`, `${u} · ${left ? `อีก ${left} วันถึงสิ้น${per}` : `ทั้ง${per}`}`, rr ? `${sgn(tot / rr)} จาก RR เดิม` : '', 'ok') +
     card('RR หลัง Improve', fmt(rr1), `${u}`, ft ? `ขาด / เกินเป้า ${rr1 - ft >= 0 ? '+' : ''}${fmt(rr1 - ft)}` : '') +
     (wk ? '' : card('RR %ACH หลัง Improve', `<span class="${achCls(ach1)}">${pct(ach1)}</span>`, ach0 != null ? `จาก ${pct(ach0)} → ${ach1 - ach0 >= 0 ? '+' : ''}${fmt((ach1 - ach0) * 100, 2)} pt` : 'ไม่มีเป้า', wk && ft ? `เทียบ Target Week ${fmt(ft)}` : '')) +
     (wk ? card(`MTD ${mLab(mo)} (1–${kDay(kE)})`, fmt(XM.a), `${u} · เป้าเดือน ${fmt(ftM)} · %ACH MTD <b class="${achCls(ftM ? XM.a / ftM : null)}">${pct(ftM ? XM.a / ftM : null)}</b>`, `RR เดือน ${fmt(rrM)} · RR %ACH <b class="${achCls(achM0)}">${pct(achM0)}</b>`) +
@@ -2207,7 +2212,7 @@ function renderImp(p, ks, codes) {
       (wk ? `<td class="${r.mAdd > 0 ? 'ok' : 'mut'}">${r.mAdd > 0 ? '+' + fmt(r.mAdd) : '0'}</td><td>${aM != null ? `<span class="pill ${achCls(aM)}">${pct(aM)}</span>` : '–'}</td>` : '') + '</tr>'; }).join('') +
     `<tr class="tot"><td class="l">รวมหลัง Improve</td><td class="l"></td><td>+${fmt(tot)}</td><td>${fmt(rr1)}</td><td>${ft ? `<span class="pill ${achCls(ach1)}">${pct(ach1)}</span>` : '–'}</td><td>${tot ? '100.00%' : '–'}</td>${wk ? `<td>+${fmt(totM)}</td><td>${ftM ? `<span class="pill ${achCls(achM1)}">${pct(achM1)}</span>` : '–'}</td>` : ''}</tr></tbody>`;
   $('anSumTitle').textContent = `15 · สรุป: ถ้า Improve ได้ตามแผน · ${P.t} (${u})`;
-  $('anSumNote').textContent = `RR = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · 1 = ยอดที่เพิ่มจากแผนรายคนใน "จัดกลุ่มพนักงาน" (คนที่ PDT ต่ำกว่าค่าเฉลี่ยตำแหน่งเดียวกัน ขายรุ่นขายดีตามจำนวนที่คำนวณไว้) · ` +
+  $('anSumNote').textContent = (AF !== 1 ? `ทุก Action คิดที่ ${fmt(AF * 100, 0)}% ของแผน (ส่วนเพิ่มทุกข้อ × ${AF}) · ` : '') + `RR = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · 1 = ยอดที่เพิ่มจากแผนรายคนใน "จัดกลุ่มพนักงาน" (คนที่ PDT ต่ำกว่าค่าเฉลี่ยตำแหน่งเดียวกัน ขายรุ่นขายดีตามจำนวนที่คำนวณไว้) · ` +
     `2 = รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0: อัตราขายต่อวันก่อนของหมด × ${left || full.length} วัน × ราคาขายจริง (เมื่อเติมของได้ทันที) · ` +
     (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × Net Amount เฉลี่ยต่อเครื่องที่ขายได้จริงใน Lower North เดือนนี้ · 5 = หัวข้อ Target สินเชื่อ Device (เพิ่มจาก RR เดิม) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
     (rows.some(r => r.k === 'pb') ? `Power Bank Monitor = เฉพาะยอดที่เพิ่มจาก RR เดิม (เป้าทั้งกระดาน − RR ของแต่ละสาขา ที่ยังไม่ถึงเป้า) × RRP รุ่นอ้างอิง · ` : '') +
