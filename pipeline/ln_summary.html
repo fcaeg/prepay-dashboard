@@ -1898,10 +1898,10 @@ function renderLoanDev(staff, ks) {
     `Guideline: Samsung A27 → A57 (รุ่น A57 อยู่ในรายการแทน A27 · สาขาที่ไม่มี Stock A57 ใช้ A27 ในรุ่นแนะนำ${noTo.length ? `: ${noTo.map(c => SNAME[c]).join(', ')}` : ''}) · ส่วนเพิ่ม = เครื่อง × RRP เฉลี่ยของรุ่นที่มีโอกาส · รุ่นแนะนำ = รุ่นที่มีโอกาสที่คนนั้นยังไม่ได้ขาย · ไฟล์สินเชื่อของ HQ ไม่มีจำนวนเครื่องรายคน จึงแสดงเป็นประเภทที่ทำ${DFON && S.dbr ? ` · กรองเฉพาะ Brand ${S.dbr}` : ''}`;
 }
 // ---------- Power Bank Monitor Sale (Nami 16 Dec 2026): a board for 16–31 Dec 2026 with a Power Bank target per shop per day
-// by Shop Type (Matching 4, Dtac Hall 3, Non Matching 2, Dtac Coco and the shops looked after by an FRM 1; FRM wins over the type).
+// by Shop Type (Nami 16 Dec 2026, 2nd version: Matching 3, Dtac Hall 2, Non Matching 2, shops looked after by an FRM 1; Dtac Coco 1 kept; FRM wins over the type).
 // Baht = units × the RRP of the reference model: among the Power Bank models with high stock in Lower North (≥ 50% of the stock of
 // the model with the most), the one with the lowest RRP. RRP per model = DATA.pbr (pipeline ln_page.pb_rrp).
-const PBM = { from: [2026, 12, 16], to: [2026, 12, 31], t: { 'Matching Shop': 4, 'Dtac Hall': 3, 'Non Matching': 2, Coco: 1 }, frm: 1, hi: 0.5 };
+const PBM = { from: [2026, 12, 16], to: [2026, 12, 31], t: { 'Matching Shop': 3, 'Dtac Hall': 2, 'Non Matching': 2, Coco: 1 }, frm: 1, hi: 0.5 };
 const pbFrm = c => FRM.some(f => f.shops[c]);
 const pbTgt = c => pbFrm(c) ? PBM.frm : (PBM.t[TYOF[c]] ?? PBM.t['Non Matching']);
 const pbIs = (t, m) => t === 'POWERBANK' || /\bPWB\b|POWER ?BANK/i.test(String(m || ''));
@@ -1964,11 +1964,11 @@ function renderPowerBank(staff, codes, ks) {
   $('anPbT').onclick = e => { const tr = e.target.closest('tr.pbsh'); if (!tr) return; const rs = $('anPbT').querySelectorAll(`tr.pbst[data-c="${tr.dataset.c}"]`), open = rs.length && rs[0].hidden;
     rs.forEach(x => { x.hidden = !open; }); tr.querySelector('.pbar').textContent = open ? '▾' : '▸'; };
   $('anPbTitle').textContent = `14 · Power Bank Monitor Sale · ${per} ${String(PBM.from[0] + 543)}`;
-  $('anPbNote').textContent = `เป้าต่อวันต่อสาขา: Matching 4 · Dtac Hall 3 · Non Matching 2 · Dtac Coco และสาขาที่ FRM ดูแล 1 ชิ้น (สาขา FRM ใช้ 1 แม้ Type อื่น) · กระดาน ${per} ${P.days} วัน · ` +
+  $('anPbNote').textContent = `เป้าต่อวันต่อสาขา: Matching 3 · Dtac Hall 2 · Non Matching 2 · สาขาที่ FRM ดูแล 1 · Dtac Coco 1 ชิ้น (สาขา FRM ใช้ 1 แม้ Type อื่น) · กระดาน ${per} ${P.days} วัน · ` +
     `ขายได้ = GIA ประเภท Power Bank (TSM) ${P.el ? `ถึง ${kLab(P.kc)} ตามวันสุดท้ายที่เลือก` : ''} · RR = ขายได้ ÷ ${P.el || 0} วัน × ${P.days} วัน · ` +
     `บาท = ชิ้น × RRP ของรุ่นอ้างอิง: รุ่นที่มี Stock ใน Lower North ≥ 50% ของรุ่นที่ Stock มากสุด แล้วเลือกรุ่นที่ RRP ต่ำสุด${R.ref ? ` = ${R.ref.m} ${fmt(rrp)} บาท` : ''} · ` +
     `RRP = ราคาสูงสุดที่ขายได้อย่างน้อย 5% ของชิ้นในทุกสาขา WW 2 เดือนล่าสุด (ไฟล์ GIA ไม่มีราคาตั้ง จึงถือว่าราคาต่ำกว่านั้นเป็นโปรโมชัน)${DATA.pbr && DATA.pbr.asof ? ` ข้อมูลถึง ${DATA.pbr.asof}` : ''} · Stock ${DATA.stk && DATA.stk.asof ? 'ถึง ' + DATA.stk.asof : ''} · ` +
-    `ส่วนเพิ่มใน Bottom Line = เป้าทั้งกระดาน − RR ของแต่ละสาขา (สาขาที่ถึงแล้วเป็น 0) × RRP`;
+    `Bottom Line นับเฉพาะส่วนที่เพิ่มจาก RR เดิม = เป้าทั้งกระดาน − RR ของแต่ละสาขา (สาขาที่ RR ถึงเป้าแล้วเป็น 0) × RRP`;
 }
 // ---------- 14. Summary (Nami 9 Dec 2026): what the month (or week) ends at if the plans of this tab are done: the PDT plan of the
 // Quadrants (people below the benchmark), out-of-stock best sellers back in stock for the days left, and the POP 20 / Entry Model
@@ -2175,8 +2175,8 @@ function renderImp(p, ks, codes) {
   // Power Bank Monitor Sale 16–31 Dec 2026 (Nami 16 Dec 2026): what each shop still misses of the board target at its RR, × RRP of the reference model
   const pb = ANX.pb;
   if (giaIn && pb && !$('anPbSec').hidden && kE <= pb.k1 && kMonth(kE) === kMonth(pb.k1)) { const pbN = pb.T.add * pb.rrp, pbQ = pb.T.add;
-    rows.push(mRow({ k: 'pb', lab: `${rows.length + 1} · Power Bank Monitor ${kLab(pb.k0)}–${kLab(pb.k1)} ถึงเป้ารายสาขา`,
-      how: `เป้า ${fmt(pb.T.tP)} ชิ้น − RR ${fmt(pb.T.rr, 1)} = ${fmt(pbQ, 1)} ชิ้น (${pb.rows.filter(r => r.add > 0).length} สาขาที่ยังไม่ถึง) × RRP ${pb.R.ref ? pb.R.ref.m + ' ' : ''}${fmt(pb.rrp)} บาท` }, i ? pbN : pbQ)); }
+    rows.push(mRow({ k: 'pb', lab: `${rows.length + 1} · Power Bank Monitor ${kLab(pb.k0)}–${kLab(pb.k1)} (ส่วนเพิ่มจาก RR เดิม)`,
+      how: `ส่วนเพิ่มจาก RR เดิม ${fmt(pbQ, 1)} ชิ้น (${pb.rows.filter(r => r.add > 0).length} สาขา) × RRP ${fmt(pb.rrp)} บาท` }, i ? pbN : pbQ)); }
   // MTD (month of the last day): actual so far, the month's RR and where it ends with the whole-month adds
   const mk = mFull.filter(k => k <= kE), XM = shopStats(p, codes, mk, i), ftM = shopStats(p, codes, mFull, i).t, rrM = mk.length ? XM.a / mk.length * mFull.length : 0;
   const totM = rows.reduce((a, r) => a + (r.mAdd || 0), 0), rrM1 = rrM + totM, achM0 = ftM ? rrM / ftM : null, achM1 = ftM ? rrM1 / ftM : null;
@@ -2210,7 +2210,7 @@ function renderImp(p, ks, codes) {
   $('anSumNote').textContent = `RR = ยอดเฉลี่ยต่อวัน × ${full.length} วัน · 1 = ยอดที่เพิ่มจากแผนรายคนใน "จัดกลุ่มพนักงาน" (คนที่ PDT ต่ำกว่าค่าเฉลี่ยตำแหน่งเดียวกัน ขายรุ่นขายดีตามจำนวนที่คำนวณไว้) · ` +
     `2 = รุ่นที่ขายได้ ≥ 2 ชิ้นใน 28 วันแต่ Stock เป็น 0: อัตราขายต่อวันก่อนของหมด × ${left || full.length} วัน × ราคาขายจริง (เมื่อเติมของได้ทันที) · ` +
     (devIn && pop ? `3–4 = เครื่องที่ยังขาดเป้าต่อคน (POP 20 ${POP_F.t} / Entry ${POP_E.t} เครื่อง, MTD ${pop.n} คน) × Net Amount เฉลี่ยต่อเครื่องที่ขายได้จริงใน Lower North เดือนนี้ · 5 = หัวข้อ Target สินเชื่อ Device (เพิ่มจาก RR เดิม) · ` : (DFON ? 'POP 20 / Entry Model ไม่รวมเมื่อกรอง Brand / รุ่น · ' : 'POP 20 / Entry Model นับเฉพาะเมื่อเลือก Device · ')) +
-    (rows.some(r => r.k === 'pb') ? `Power Bank Monitor = หัวข้อ Power Bank Monitor Sale (เป้าทั้งกระดาน − RR ของแต่ละสาขา) × RRP รุ่นอ้างอิง · ` : '') +
+    (rows.some(r => r.k === 'pb') ? `Power Bank Monitor = เฉพาะยอดที่เพิ่มจาก RR เดิม (เป้าทั้งกระดาน − RR ของแต่ละสาขา ที่ยังไม่ถึงเป้า) × RRP รุ่นอ้างอิง · ` : '') +
     (rows.some(r => r.k === 'att') ? `GIA Attach Rate = แผนในหัวข้อ GIA Attach Rate (50% × RR Device สิ้นเดือน − RR เครื่องที่มี GIA) × ยอด GIA เฉลี่ยต่อเครื่องของสาขาตัวเอง · คนที่อยู่ทั้งกลุ่ม PDT ต้องฟื้นฟู และแผน Attach นับครั้งเดียวในแผนที่เพิ่มได้มากกว่าของคนนั้น (หักยอดของอีกแผนออก) · ` : '') +
     `แต่ละข้ออาจซ้อนกันบางส่วน (เช่น คนที่ต้องพัฒนาขายเครื่องโหลเพิ่ม) จึงเป็นเพดานบนของการ Improve · %ACH = RR ÷ เป้าทั้ง${per}` +
     (wk ? ` · WoW: ข้อ 3–5 เป็นเป้ารายเดือน จึงนับในสัปดาห์นี้ตามสัดส่วนวันที่เหลือของสัปดาห์ ÷ วันที่เหลือของเดือน (${left}/${mLeft}) · การ์ด MTD = ยอด 1–${kDay(kE)} ${mLab(mo)} · สิ้นเดือนหลัง Improve = RR เดือน + ส่วนเพิ่มทั้งเดือน (ข้อ 1–2 ต่อวัน × ${mLeft} วันที่เหลือ, ข้อ 3–5 เต็มเดือน)` : '');
