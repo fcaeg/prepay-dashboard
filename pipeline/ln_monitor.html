@@ -216,7 +216,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
 <body>
 <div class="wrap">
   <header class="top" style="position:relative">
-    <button id="fbBtn" class="linebtn" style="position:absolute;top:0;right:0;background:var(--bad,#c53b32);font-size:13.5px;padding:6px 14px" title="สรุปสาขาที่ไม่ผ่านเป้าขั้นต่ำของวัน (Postpay 70% · Device 60% · GIA 60% เป้า Standard Flat Rate) ส่ง LINE">🚨 สาขาไม่ผ่านเป้าขั้นต่ำ</button>
+    <button id="fbBtn" class="linebtn" style="position:absolute;top:0;right:0;background:var(--bad,#c53b32);font-size:13.5px;padding:6px 14px" title="สรุปสาขาที่ไม่ผ่านเป้าขั้นต่ำของวัน (Postpay 70% · Device 60% · GIA 60% เป้า Standard Flat Rate) ส่ง LINE · Net Amount">🚨 สาขาไม่ผ่านเป้าขั้นต่ำ</button>
     <h1>Lower North Sale Monitoring <small id="nShops"></small></h1>
     <div class="asof"><span class="live"><i></i><span id="asof"></span></span><span id="fasof"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button id="lineBtn" class="linebtn">💬 สรุปส่ง LINE</button><button id="opBtn" class="linebtn" style="background:var(--accent)">📄 One Page รายสาขา</button><button id="trkBtn" class="linebtn" style="background:var(--post)">📋 Tracking Postpay / True Online</button><a href="recon/" class="linebtn" style="background:var(--dev);color:#fff;text-decoration:none">🔁 Reconcile Self Refresh</a></span></div>
   </header>
@@ -2926,8 +2926,8 @@ async function check() {
 setInterval(check, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 </script>
 <script>
-// ---------- Feedback ยอดสิ้นวัน (Nami 16 Dec 2026): สาขาที่ไม่ผ่านเป้าขั้นต่ำของวัน · เป้า Standard = เป้าเดือน ÷ จำนวนวัน (Flat Rate · Normal) ไม่ขึ้นกับตัวเลือก 8779 / Rollover บนหน้า
-const FB_MIN = [['P', 0, .7, '📶', 'Postpay', 'เลขหมาย'], ['D', 1, .6, '📱', 'Device', 'บาท'], ['G', 1, .6, '🎧', 'GIA', 'บาท']];
+// ---------- Feedback ยอดสิ้นวัน (Nami 16 Dec 2026, ทุกตัวคิด Net Amount): สาขาที่ไม่ผ่านเป้าขั้นต่ำของวัน · เป้า Standard = เป้าเดือน ÷ จำนวนวัน (Flat Rate · Normal) ไม่ขึ้นกับตัวเลือก 8779 / Rollover บนหน้า
+const FB_MIN = [['P', 1, .7, '📶', 'Postpay', 'บาท'], ['D', 1, .6, '📱', 'Device', 'บาท'], ['G', 1, .6, '🎧', 'GIA', 'บาท']];
 function fbText() {
   const k = Math.min(S.k, LAST), m = kMonth(k), D = dim(m), y = String(kDate(k).getUTCFullYear() + 543).slice(2);
   const tsmOk = k <= TSM_LAST, shops = selShops();
@@ -2946,7 +2946,7 @@ function fbText() {
     rows.push({ s, fails });
   }
   const L = [`🚨 สาขาไม่ผ่านเป้าขั้นต่ำ · ${scope}`, `ยอดสิ้นวัน ${DOW[kDate(k).getUTCDay()]} ${kLab(k)} ${y}`,
-    `เกณฑ์ (เป้า Standard Flat Rate รายวัน = เป้าเดือน ÷ ${D} วัน): ${FB_MIN.map(f => `${f[4]} ≥ ${f[2] * 100}%`).join(' · ')}`, ''];
+    `เกณฑ์ Net Amount (เป้า Standard Flat Rate รายวัน = เป้าเดือน ÷ ${D} วัน): ${FB_MIN.map(f => `${f[4]} ≥ ${f[2] * 100}%`).join(' · ')}`, ''];
   for (const [p, , min, ic, name] of FB_MIN) {
     if (p !== 'P' && !tsmOk) { L.push(`${ic} ${name}: ยังไม่มียอด TSM ของวันนี้ (มีถึง ${kLab(TSM_LAST)})`); continue; }
     const o = tot[p]; if (!o) { L.push(`${ic} ${name}: ไม่มีเป้า`); continue; }
@@ -2968,7 +2968,7 @@ function fbText() {
   L.push('', 'ดูรายละเอียด: ' + location.origin + location.pathname);
   return L.join('\n');
 }
-$('fbBtn').onclick = () => { dtkOpenMsg('สาขาไม่ผ่านเป้าขั้นต่ำ (Feedback ยอดสิ้นวัน)', fbText()); $('lineSub').textContent = 'วันที่ / สาขาตามตัวกรองด้านบน · เป้า Standard Flat Rate รายวัน · Postpay 70% · Device 60% · GIA 60% · แก้ข้อความได้ก่อนส่ง'; };
+$('fbBtn').onclick = () => { dtkOpenMsg('สาขาไม่ผ่านเป้าขั้นต่ำ (Feedback ยอดสิ้นวัน)', fbText()); $('lineSub').textContent = 'วันที่ / สาขาตามตัวกรองด้านบน · Net Amount · เป้า Standard Flat Rate รายวัน · Postpay 70% · Device 60% · GIA 60% · แก้ข้อความได้ก่อนส่ง'; };
 
 // ---------- LINE summary · One Page · Tracking (moved from the earlier page, Nami 2 Dec 2026): the earlier page's code on DATA.m1, run with the filters of this page
 (function (MS, MD) {
