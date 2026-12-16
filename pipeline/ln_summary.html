@@ -2184,6 +2184,7 @@ function renderImp(p, ks, codes) {
   // Nami 9 Dec 2026: MTD %ACH at the close of the week = MTD now + the week's remaining days at the current rate + the week's improve (days of this month only)
   const wEnd = full[full.length - 1], lIn = full.filter(k => k > kE && k <= mFull[mFull.length - 1]).length, inSh = left ? lIn / left : 0;
   const mtdC0 = XM.a + (ks.length ? X.a / ks.length * lIn : 0), mtdC1 = mtdC0 + tot * inSh, achC0 = ftM ? mtdC0 / ftM : null, achC1 = ftM ? mtdC1 / ftM : null;
+  const wcE = Math.min(wEnd, mFull[mFull.length - 1]), tW = shopStats(p, codes, mFull.filter(k => k <= wcE), i).t, achW0 = tW ? mtdC0 / tW : null, achW1 = tW ? mtdC1 / tW : null;
   const ach0 = ft ? rr / ft : null, ach1 = ft ? rr1 / ft : null, per = S.mode === 'm' ? 'เดือน' : 'สัปดาห์';
   const card = (k, v, s1, s2, cls) => `<div class="card kpi"><span class="k">${k}</span><span class="v ${cls || ''}">${v}</span>${s1 ? `<span class="s">${s1}</span>` : ''}${s2 ? `<span class="s">${s2}</span>` : ''}</div>`;
   $('anSumCards').innerHTML = card(`RR ตอนนี้ · ${esc(P.t)}`, fmt(rr), `${u} · เป้าทั้ง${per} ${fmt(ft)}`, `RR %ACH <b class="${achCls(ach0)}">${pct(ach0)}</b>`) +
@@ -2191,10 +2192,14 @@ function renderImp(p, ks, codes) {
     card('RR หลัง Improve', fmt(rr1), `${u}`, ft ? `ขาด / เกินเป้า ${rr1 - ft >= 0 ? '+' : ''}${fmt(rr1 - ft)}` : '') +
     (wk ? '' : card('RR %ACH หลัง Improve', `<span class="${achCls(ach1)}">${pct(ach1)}</span>`, ach0 != null ? `จาก ${pct(ach0)} → ${ach1 - ach0 >= 0 ? '+' : ''}${fmt((ach1 - ach0) * 100, 2)} pt` : 'ไม่มีเป้า', wk && ft ? `เทียบ Target Week ${fmt(ft)}` : '')) +
     (wk ? card(`MTD ${mLab(mo)} (1–${kDay(kE)})`, fmt(XM.a), `${u} · เป้าเดือน ${fmt(ftM)} · %ACH MTD <b class="${achCls(ftM ? XM.a / ftM : null)}">${pct(ftM ? XM.a / ftM : null)}</b>`, `RR เดือน ${fmt(rrM)} · RR %ACH <b class="${achCls(achM0)}">${pct(achM0)}</b>`) +
-      card(`MTD ณ ปิด Week ${isoWk(full[0])} (1–${kDay(Math.min(wEnd, mFull[mFull.length - 1]))} ${mLab(mo)})`, `<span class="${achCls(achC1)}">${pct(achC1)}</span>`, `ถ้าตาม RR: ${fmt(mtdC0)} (${pct(achC0)}) · หลัง Improve ${fmt(mtdC1)} ${u}`, `เป้าเดือน ${fmt(ftM)}`, 'ok') +
-      // Nami 16 Dec 2026: the last card = the week's RR as it is + the improve plan for the days of the week -> %ACH at the close of the week
+      // Nami 16 Dec 2026: week card = the week's RR as it is + the improve plan for the days of the week vs Target Week
       card(`จบ Week ${isoWk(full[0])} (${kDay(full[0])}–${kDay(wEnd)}) · RR เดิม + Improve`, `<span class="${achCls(ach1)}">${pct(ach1)}</span>`,
-        `RR เดิม ${fmt(rr)} + Improve ${fmt(tot)} = <b>${fmt(rr1)}</b> ${u}`, ft ? `Target Week ${fmt(ft)} · ${rr1 - ft >= 0 ? 'เกิน' : 'ขาด'} ${fmt(Math.abs(rr1 - ft))} · จาก ${pct(ach0)} (+${fmt(((ach1 ?? 0) - (ach0 ?? 0)) * 100, 2)} pt)` : 'ไม่มีเป้า Week') : '');
+        `RR เดิม ${fmt(rr)} + Improve ${fmt(tot)} = <b>${fmt(rr1)}</b> ${u}`, ft ? `Target Week ${fmt(ft)} · ${rr1 - ft >= 0 ? 'เกิน' : 'ขาด'} ${fmt(Math.abs(rr1 - ft))} · จาก ${pct(ach0)} (+${fmt(((ach1 ?? 0) - (ach0 ?? 0)) * 100, 2)} pt)` : 'ไม่มีเป้า Week') +
+      // Nami 16 Dec 2026: the last card = MTD at the close of the week (MTD now + RR of the week's days left + improve per day for them)
+      // ÷ Target MTD up to the week's last day (days of this month only)
+      card(`MTD ณ ปิด Week ${isoWk(full[0])} (1–${kDay(wcE)} ${mLab(mo)}) · เทียบ Target MTD`, `<span class="${achCls(achW1)}">${pct(achW1)}</span>`,
+        `MTD ${fmt(XM.a)} + RR ${lIn} วัน ${fmt(mtdC0 - XM.a)} + Improve ${fmt(tot * inSh)} = <b>${fmt(mtdC1)}</b> ${u}`,
+        tW ? `Target MTD 1–${kDay(wcE)} ${fmt(tW)} · ${mtdC1 - tW >= 0 ? 'เกิน' : 'ขาด'} ${fmt(Math.abs(mtdC1 - tW))} · ถ้าตาม RR ${pct(achW0)}` : 'ไม่มีเป้า') : '');
   let run = rr, runM = rrM;
   $('anSumT').innerHTML = `<thead><tr><th class="l">เรื่องที่ Improve</th><th class="l">ที่มา</th><th>ส่วนเพิ่ม (${u})</th><th>RR สะสม</th><th>RR %ACH สะสม</th><th>% ของส่วนเพิ่ม</th>${wk ? '<th>ส่วนเพิ่มทั้งเดือน</th><th>%ACH เดือน สะสม</th>' : ''}</tr></thead><tbody>` +
     `<tr class="grp"><td class="l">RR ตอนนี้</td><td class="l mut">ยอด ${fmt(X.a)} ÷ ${ks.length} วัน × ${full.length} วัน</td><td>–</td><td>${fmt(rr)}</td><td>${ft ? `<span class="pill ${achCls(ach0)}">${pct(ach0)}</span>` : '–'}</td><td></td>${wk ? `<td class="mut">RR เดือน ${fmt(rrM)}</td><td>${ftM ? `<span class="pill ${achCls(achM0)}">${pct(achM0)}</span>` : '–'}</td>` : ''}</tr>` +
