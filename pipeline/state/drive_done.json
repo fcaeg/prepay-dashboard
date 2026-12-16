@@ -1900,5 +1900,17 @@
   "kind": "postpay",
   "at": "2026-12-16 19:30",
   "ok": true
+ },
+ "1HntQhb5uBJxdhluiKmGNyJiwDWvng98K": {
+  "name": "3.Self Refresh Device Rawdata This year Jan 2026 for DB.xlsx",
+  "kind": "srdev",
+  "at": "2026-12-16 19:43",
+  "ok": true
+ },
+ "1bYB8wyhGFa83-3YAJCquZCu1sqQM66e4": {
+  "name": "3.Self Refresh Device Rawdata This year .xlsx",
+  "kind": "srdev",
+  "at": "2026-12-16 19:43",
+  "ok": true
  }
 }
