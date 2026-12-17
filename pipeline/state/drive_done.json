@@ -1942,5 +1942,11 @@
   "kind": "sales",
   "at": "2026-12-17 13:42",
   "ok": true
+ },
+ "1iShX8gZNi3PdteVkTdtA31r3W-JmVFsf": {
+  "name": "daily_sales (32).zip",
+  "kind": "sales",
+  "at": "2026-12-17 17:11",
+  "ok": true
  }
 }
