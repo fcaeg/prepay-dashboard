@@ -1283,59 +1283,8 @@
 }
 },
 {
-"area": "UPC - Lower North",
-"rank": 3,
-"tpd": 12.0,
-"target": 36.0,
-"actual": 33.0,
-"ach": 0.917,
-"mv": [
-[
-8,
-0.8333,
-10.0
-],
-[
-10,
-0.75,
-8.0
-],
-[
-3,
-0.917,
-15.0
-]
-],
-"rm": {
-"14": [
-10,
-37,
-"ประหยัดค่าใช้จ่าย",
-14,
-"Central Phitsanulok",
-4
-],
-"15": [
-8,
-16,
-"ประหยัดค่าใช้จ่าย",
-9,
-"Central Phitsanulok",
-4
-],
-"16": [
-16,
-11,
-"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-5,
-"Central Phitsanulok",
-4
-]
-}
-},
-{
 "area": "UPC - Upper South",
-"rank": 4,
+"rank": 3,
 "tpd": 16.0,
 "target": 48.0,
 "actual": 44.0,
@@ -1352,7 +1301,7 @@
 13.0
 ],
 [
-4,
+3,
 0.917,
 13.0
 ]
@@ -1381,6 +1330,57 @@
 86,
 "Central Festival Phuket",
 5
+]
+}
+},
+{
+"area": "UPC - Lower North",
+"rank": 4,
+"tpd": 12.0,
+"target": 36.0,
+"actual": 33.0,
+"ach": 0.917,
+"mv": [
+[
+8,
+0.8333,
+10.0
+],
+[
+10,
+0.75,
+8.0
+],
+[
+4,
+0.917,
+15.0
+]
+],
+"rm": {
+"14": [
+10,
+37,
+"ประหยัดค่าใช้จ่าย",
+14,
+"Central Phitsanulok",
+4
+],
+"15": [
+8,
+16,
+"ประหยัดค่าใช้จ่าย",
+9,
+"Central Phitsanulok",
+4
+],
+"16": [
+16,
+11,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+5,
+"Central Phitsanulok",
+4
 ]
 }
 },
@@ -2537,12 +2537,32 @@
 "BMA II - South West": 14,
 "UPC - Upper North": 15
 }
+],
+[
+"20:35",
+{
+"UPC - Upper South": 1,
+"UPC - Central Northeast": 2,
+"BMA V - Central": 3,
+"UPC - West": 4,
+"BMA I - North West": 5,
+"UPC - Lower North": 6,
+"UPC - Upper Northeast": 7,
+"UPC - Central": 8,
+"BMA III - North East": 9,
+"UPC - East": 10,
+"UPC - Lower South": 11,
+"BMA IV - South East": 12,
+"UPC - Lower Northeast": 13,
+"BMA II - South West": 14,
+"UPC - Upper North": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-17 20:01",
+"asof": "2026-12-17 20:35",
 "month": "2026-12"
 }
