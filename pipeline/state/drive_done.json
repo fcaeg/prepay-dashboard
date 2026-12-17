@@ -1960,5 +1960,11 @@
   "kind": "sales",
   "at": "2026-12-17 18:03",
   "ok": true
+ },
+ "1o2Uyjfkz9_A4KfszjQu6ob9eDPv73bE6": {
+  "name": "daily_sales (2).zip",
+  "kind": "sales",
+  "at": "2026-12-17 19:47",
+  "ok": true
  }
 }
