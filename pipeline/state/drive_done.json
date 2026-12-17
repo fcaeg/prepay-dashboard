@@ -1966,5 +1966,17 @@
   "kind": "sales",
   "at": "2026-12-17 19:47",
   "ok": true
+ },
+ "1VJ1w1Wzd6urcn1qKS54K4Y_LbZ2ztmz_": {
+  "name": "daily_sales (23).zip",
+  "kind": "sales",
+  "at": "2026-12-17 20:04",
+  "ok": true
+ },
+ "1evnkX0sdX3e4IfnIbYor7gC_p8eH8trk": {
+  "name": "daily_sales - 2026-12-17T200117.012.zip",
+  "kind": "sales",
+  "at": "2026-12-17 20:04",
+  "ok": true
  }
 }
