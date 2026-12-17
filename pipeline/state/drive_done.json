@@ -1978,5 +1978,11 @@
   "kind": "sales",
   "at": "2026-12-17 20:04",
   "ok": true
+ },
+ "1dsNDYrGHBPs7uM4xXXuupVmpUJ4lr70b": {
+  "name": "daily_sales - 2026-12-17T202450.286.zip",
+  "kind": "sales",
+  "at": "2026-12-17 20:27",
+  "ok": true
  }
 }
