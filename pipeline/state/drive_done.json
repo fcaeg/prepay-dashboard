@@ -1990,5 +1990,11 @@
   "kind": "sales",
   "at": "2026-12-18 10:14",
   "ok": true
+ },
+ "1HlYo30KYGtD5PruEP6Hl5BvPFM6IbKXd": {
+  "name": "daily_sales (25).zip",
+  "kind": "sales",
+  "at": "2026-12-18 11:19",
+  "ok": true
  }
 }
