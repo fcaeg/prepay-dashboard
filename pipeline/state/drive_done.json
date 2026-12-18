@@ -1996,5 +1996,11 @@
   "kind": "sales",
   "at": "2026-12-18 11:19",
   "ok": true
+ },
+ "1jPChRXBE5U3F74G5KzoP87CpnV8fXplL": {
+  "name": "daily_sales (26).zip",
+  "kind": "sales",
+  "at": "2026-12-18 12:22",
+  "ok": true
  }
 }
