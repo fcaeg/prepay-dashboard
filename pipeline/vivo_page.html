@@ -1641,7 +1641,7 @@ function daySumText() {
   const fl = filterParts(); const L = [];
   L.push(`📊 Vivo Dashboard · สรุปยอด ${q ? 'QTY' : MLAB()}`); L.push(`📅 ${thDate(X.day)}${X.day === (D.meta.sales_asof || '').slice(0, 10) ? ` (ข้อมูลถึง ${(D.meta.sales_asof || '').slice(11, 16)} น.)` : ''}`);
   if (fl.length) L.push('📍 ' + fl.join(' · '));
-  L.push('', '━━━━━━━━━━━━', `☀️ ยอดวันที่ ${shortD(X.day)}`, `${q ? '📱' : '💰'} ${fm(a.d)}`, `🎯 Target วันนี้ ${fm(a.tpd)} (Flat Rate)`, `${dot(a.dach)} Achievement วันนี้ ${pf(a.dach)}`,
+  L.push('', '━━━━━━━━━━━━', `☀️ ยอดวันที่ ${shortD(X.day)}`, `${q ? '📱' : '💰'} ${fm(a.d)}`, `🎯 Target วันนี้ ${fm(a.tpd)}`, `${dot(a.dach)} Achievement วันนี้ ${pf(a.dach)}`,
     a.dgap < 0 ? `📉 Gap วันนี้: ขาดอีก ${fm(-a.dgap)}` : `✅ ทะลุ Target วันนี้ +${fm(a.dgap)}`);
   L.push('', '━━━━━━━━━━━━', `📆 ยอดสะสม MTD (${X.n > 1 ? '1–' : ''}${shortD(X.day)})`, `${q ? '📱' : '💰'} ${fm(a.m)}`, `🎯 Target ถึงวันนี้ ${fm(a.ttd)} · Target เดือน ${fm(a.t)}`,
     `${dot(a.mach)} Achievement MTD ${pf(a.mach)} (ของ Target เดือน ${pf(a.full)})`, a.mgap < 0 ? `📉 Gap ถึงวันนี้: ขาดอีก ${fm(-a.mgap)}` : `✅ เกิน Target ถึงวันนี้ +${fm(a.mgap)}`);
@@ -1651,9 +1651,9 @@ function daySumText() {
   const top = (rows, ak, vk, tk, ic) => rows.slice(0, 3).map((r, i) => `${ic[i]} ${nm(r.name)} ${pf(r[ak])} (${fm(r[vk])} / ${fm(r[tk])})`);
   const dv = X.areas.filter((r) => r.dach != null), mv = X.areas.filter((r) => r.mach != null).sort((x, y) => y.mach - x.mach);
   L.push('', '━━━━━━━━━━━━', '🏆 Top 3 Achievement วันนี้', ...top(dv, 'dach', 'd', 'tpd', medal));
-  L.push('', '🆘 3 อันดับ Achievement ต่ำสุดวันนี้', ...top([...dv].reverse(), 'dach', 'd', 'tpd', nb));
+  L.push('', '🆘 Bottom 3 Achievement วันนี้', ...top([...dv].reverse(), 'dach', 'd', 'tpd', nb));
   L.push('', '━━━━━━━━━━━━', '🏆 Top 3 Achievement MTD', ...top(mv, 'mach', 'm', 'ttd', medal));
-  L.push('', '🆘 3 อันดับ Achievement MTD ต่ำสุด', ...top([...mv].reverse(), 'mach', 'm', 'ttd', nb));
+  L.push('', '🆘 Bottom 3 Achievement MTD', ...top([...mv].reverse(), 'mach', 'm', 'ttd', nb));
   return L.join('\n');
 }
 function daySumPNG() {
