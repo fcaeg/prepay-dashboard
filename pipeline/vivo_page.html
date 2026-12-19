@@ -1659,7 +1659,7 @@ function daySumText() {
 function daySumPNG() {
   const X = daySum(), a = X.all, q = S.metric === 'q', u = q ? 'เครื่อง' : 'บาท'; const dl = `วันที่ ${shortD(X.day)}`, ml = `MTD ${X.n > 1 ? '1–' : ''}${shortD(X.day)}`;
   const C = [['Target/วัน', 'tpd', dl], ['Actual', 'd', dl], ['%Ach วันนี้', 'dach', dl, 'ach'], ['Gap วันนี้', 'dgap', dl],
-    ['Target ถึงวันนี้', 'ttd', ml], ['Actual MTD', 'm', ml], ['%Ach ถึงวันนี้', 'mach', ml, 'ach'], ['Gap ถึงวันนี้', 'mgap', ml], ['Target เดือน', 't', ''], ['% ของ Target เดือน', 'full', '', 'pct']];
+    ['Target ถึงวันนี้', 'ttd', ml], ['Actual MTD', 'm', ml], ['%Ach ถึงวันนี้', 'mach', ml, 'ach'], ['Gap ถึงวันนี้', 'mgap', ml]];
   const R = (x) => (v) => typeof v === 'number' && !/ach|full/.test(x) ? (q && /tpd/.test(x) ? Math.round(v * 10) / 10 : Math.round(v)) : v;
   const sheet = (title, first, rows) => ({ title, head: [...first.map((f) => f[0]), ...C.map((c) => c[0])], kinds: [...first.map(() => 'text'), ...C.map((c) => c[3] || 'num')],
     groups: [...first.map(() => ''), ...C.map((c) => c[2])], rowCls: rows.map((r) => r._cls || ''), body: rows.map((r) => [...first.map((f) => f[1](r)), ...C.map((c) => R(c[1])(r[c[1]]))]) });
