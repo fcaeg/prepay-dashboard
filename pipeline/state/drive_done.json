@@ -2122,5 +2122,11 @@
   "kind": "sales",
   "at": "2026-12-19 20:05",
   "ok": true
+ },
+ "1iSWnVzzA-etO1gEPP7esY_7t25d9yCMl": {
+  "name": "daily_sales (89).rar",
+  "kind": "sales",
+  "at": "2026-12-20 12:30",
+  "ok": false
  }
 }
