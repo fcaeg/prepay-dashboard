@@ -2248,5 +2248,11 @@
   "kind": "sales",
   "at": "2026-12-21 17:03",
   "ok": true
+ },
+ "1lRhwM2m5cX8TRsCdfqKq-gIgboIFgL8U": {
+  "name": "daily_sales (8).zip",
+  "kind": "sales",
+  "at": "2026-12-21 17:30",
+  "ok": true
  }
 }
