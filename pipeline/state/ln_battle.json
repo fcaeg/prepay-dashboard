@@ -9,19 +9,19 @@
 "rank": 1,
 "tpd": 68100.0,
 "target": 612900.0,
-"actual": 35276.0,
+"actual": 35575.0,
 "ach": 0.057999999999999996,
 "mv": [
 [
 1,
 0.058,
-35276.0
+35575.0
 ]
 ],
 "rm": {
 "23": [
 60,
-204,
+205,
 "ลูกค้าเป็น BL True",
 84,
 "Central Nakhonpathom",
@@ -55,15 +55,40 @@
 }
 },
 {
-"area": "BMA I - North West",
+"area": "BMA III - North East",
 "rank": 3,
+"tpd": 79900.0,
+"target": 719100.0,
+"actual": 36225.0,
+"ach": 0.05,
+"mv": [
+[
+3,
+0.05,
+36225.0
+]
+],
+"rm": {
+"23": [
+65,
+89,
+"ลูกค้าเป็น BL True",
+30,
+"Fashion Island (D)",
+21
+]
+}
+},
+{
+"area": "BMA I - North West",
+"rank": 4,
 "tpd": 114100.0,
 "target": 1026900.0,
 "actual": 50839.0,
 "ach": 0.05,
 "mv": [
 [
-3,
+4,
 0.05,
 50839.0
 ]
@@ -80,40 +105,40 @@
 }
 },
 {
-"area": "BMA III - North East",
-"rank": 4,
-"tpd": 79900.0,
-"target": 719100.0,
-"actual": 35082.0,
-"ach": 0.049,
+"area": "UPC - Upper North",
+"rank": 5,
+"tpd": 77700.0,
+"target": 699300.0,
+"actual": 31894.0,
+"ach": 0.046,
 "mv": [
 [
-4,
-0.049,
-35082.0
+5,
+0.046,
+31894.0
 ]
 ],
 "rm": {
 "23": [
-63,
-89,
-"ลูกค้าเป็น BL True",
-30,
-"Fashion Island (D)",
-19
+56,
+28,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+7,
+"Central Festival Chiangmai",
+15
 ]
 }
 },
 {
 "area": "UPC - Upper South",
-"rank": 5,
+"rank": 6,
 "tpd": 79600.0,
 "target": 716400.0,
 "actual": 32416.0,
 "ach": 0.045,
 "mv": [
 [
-5,
+6,
 0.045,
 32416.0
 ]
@@ -121,7 +146,7 @@
 "rm": {
 "23": [
 40,
-97,
+98,
 "อื่นๆ",
 21,
 "Central Festival Samui (D)",
@@ -131,14 +156,14 @@
 },
 {
 "area": "UPC - Upper Northeast",
-"rank": 6,
+"rank": 7,
 "tpd": 113800.0,
 "target": 1024200.0,
 "actual": 45718.0,
 "ach": 0.045,
 "mv": [
 [
-6,
+7,
 0.045,
 45718.0
 ]
@@ -151,31 +176,6 @@
 8,
 "Central Khonkaen",
 9
-]
-}
-},
-{
-"area": "UPC - Upper North",
-"rank": 7,
-"tpd": 77700.0,
-"target": 699300.0,
-"actual": 30996.0,
-"ach": 0.044000000000000004,
-"mv": [
-[
-7,
-0.044,
-30996.0
-]
-],
-"rm": {
-"23": [
-54,
-25,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-7,
-"Central Festival Chiangmai",
-15
 ]
 }
 },
@@ -220,12 +220,12 @@
 ],
 "rm": {
 "23": [
-24,
+25,
 87,
 "ใช้เติมเงิน รู้สึกประหยัดกว่า",
 19,
 "Central Nakorn Sithammarat (D)",
-9
+10
 ]
 }
 },
@@ -271,7 +271,7 @@
 "rm": {
 "23": [
 49,
-231,
+233,
 "ลูกค้าเป็น BL True",
 58,
 "Central Rayong (D)",
@@ -296,7 +296,7 @@
 "rm": {
 "23": [
 47,
-193,
+194,
 "ลูกค้าเป็น BL True",
 42,
 "The Mall Bangkapi",
@@ -305,47 +305,22 @@
 }
 },
 {
-"area": "BMA II - South West",
+"area": "UPC - Central",
 "rank": 13,
-"tpd": 71100.0,
-"target": 639900.0,
-"actual": 20727.0,
-"ach": 0.032,
+"tpd": 65300.0,
+"target": 587700.0,
+"actual": 19853.0,
+"ach": 0.034,
 "mv": [
 [
 13,
-0.032,
-20727.0
+0.034,
+19853.0
 ]
 ],
 "rm": {
 "23": [
-36,
-141,
-"ลูกค้าเป็น BL True",
-33,
-"Central Pinklao 3Fl.",
-12
-]
-}
-},
-{
-"area": "UPC - Central",
-"rank": 14,
-"tpd": 65300.0,
-"target": 587700.0,
-"actual": 18955.0,
-"ach": 0.032,
-"mv": [
-[
-14,
-0.032,
-18955.0
-]
-],
-"rm": {
-"23": [
-33,
+35,
 24,
 "ลูกค้าเป็น BL True",
 13,
@@ -355,22 +330,47 @@
 }
 },
 {
+"area": "BMA II - South West",
+"rank": 14,
+"tpd": 71100.0,
+"target": 639900.0,
+"actual": 20727.0,
+"ach": 0.032,
+"mv": [
+[
+14,
+0.032,
+20727.0
+]
+],
+"rm": {
+"23": [
+36,
+142,
+"ลูกค้าเป็น BL True",
+33,
+"Central Pinklao 3Fl.",
+12
+]
+}
+},
+{
 "area": "BMA V - Central",
 "rank": 15,
 "tpd": 86800.0,
 "target": 781200.0,
-"actual": 17726.0,
+"actual": 18325.0,
 "ach": 0.023,
 "mv": [
 [
 15,
 0.023,
-17726.0
+18325.0
 ]
 ],
 "rm": {
 "23": [
-24,
+25,
 105,
 "ลูกค้าเป็น BL True",
 30,
@@ -791,6 +791,26 @@
 "UPC - Central": 14,
 "BMA V - Central": 15
 }
+],
+[
+"16:35",
+{
+"UPC - West": 1,
+"UPC - Lower Northeast": 2,
+"BMA III - North East": 3,
+"BMA I - North West": 4,
+"UPC - Upper North": 5,
+"UPC - Upper South": 6,
+"UPC - Upper Northeast": 7,
+"UPC - Central Northeast": 8,
+"UPC - Lower South": 9,
+"UPC - Lower North": 10,
+"UPC - East": 11,
+"BMA IV - South East": 12,
+"UPC - Central": 13,
+"BMA II - South West": 14,
+"BMA V - Central": 15
+}
 ]
 ],
 "v": 2
@@ -808,20 +828,20 @@
 "tpd": 24.0,
 "target": null,
 "actual": null,
-"ach": 0.92,
+"ach": 0.929,
 "mv": [
 [
 1,
-0.92,
+0.929,
 8.0
 ]
 ],
 "rm": {
 "23": [
 8,
-259,
+262,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-136,
+138,
 "Central Chonburi",
 5
 ]
@@ -833,20 +853,20 @@
 "tpd": 18.0,
 "target": null,
 "actual": null,
-"ach": 0.907,
+"ach": 0.9229999999999999,
 "mv": [
 [
 2,
-0.907,
+0.923,
 5.0
 ]
 ],
 "rm": {
 "23": [
 4,
-174,
+182,
 "มีใช้งานแล้ว ค่ายคู่แข่ง",
-64,
+69,
 "Station Lotus's Pranburi Prachuapkhirikhan",
 1
 ]
@@ -858,18 +878,18 @@
 "tpd": 28.0,
 "target": null,
 "actual": null,
-"ach": 0.6809999999999999,
+"ach": 0.685,
 "mv": [
 [
 3,
-0.681,
+0.685,
 6.0
 ]
 ],
 "rm": {
 "23": [
 6,
-162,
+163,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
 48,
 "Central Bangna",
@@ -883,11 +903,11 @@
 "tpd": 13.0,
 "target": null,
 "actual": null,
-"ach": 0.598,
+"ach": 0.644,
 "mv": [
 [
 4,
-0.598,
+0.644,
 1.0
 ]
 ],
@@ -908,18 +928,18 @@
 "tpd": 25.0,
 "target": null,
 "actual": null,
-"ach": 0.516,
+"ach": 0.524,
 "mv": [
 [
 5,
-0.516,
-5.0
+0.524,
+6.0
 ]
 ],
 "rm": {
 "23": [
-5,
-129,
+6,
+130,
 "ประหยัดค่าใช้จ่าย",
 43,
 "Central Rama 2",
@@ -958,20 +978,20 @@
 "tpd": 26.0,
 "target": null,
 "actual": null,
-"ach": 0.392,
+"ach": 0.4,
 "mv": [
 [
 7,
-0.392,
-13.0
+0.4,
+14.0
 ]
 ],
 "rm": {
 "23": [
-13,
-81,
+14,
+83,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-35,
+36,
 "Future Park Rangsit",
 5
 ]
@@ -983,11 +1003,11 @@
 "tpd": 31.0,
 "target": null,
 "actual": null,
-"ach": 0.38799999999999996,
+"ach": 0.397,
 "mv": [
 [
 8,
-0.388,
+0.397,
 7.0
 ]
 ],
@@ -1008,20 +1028,20 @@
 "tpd": 20.0,
 "target": null,
 "actual": null,
-"ach": 0.35100000000000003,
+"ach": 0.361,
 "mv": [
 [
 9,
-0.351,
+0.361,
 3.0
 ]
 ],
 "rm": {
 "23": [
 3,
-62,
+66,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-26,
+27,
 "Ayudhaya Park",
 1
 ]
@@ -1058,12 +1078,12 @@
 "tpd": 52.0,
 "target": null,
 "actual": null,
-"ach": 0.24100000000000002,
+"ach": 0.243,
 "mv": [
 [
 11,
-0.241,
-26.0
+0.243,
+27.0
 ]
 ],
 "rm": {
@@ -1635,6 +1655,6 @@
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-23 16:31",
+"asof": "2026-12-23 16:35",
 "month": "2026-12"
 }
