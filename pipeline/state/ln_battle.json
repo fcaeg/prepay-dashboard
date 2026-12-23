@@ -768,20 +768,20 @@
 "tpd": 24.0,
 "target": null,
 "actual": null,
-"ach": 0.782,
+"ach": 0.84,
 "mv": [
 [
 1,
-0.782,
+0.84,
 7.0
 ]
 ],
 "rm": {
 "23": [
 7,
-197,
+213,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-105,
+113,
 "Central Chonburi",
 5
 ]
@@ -793,72 +793,72 @@
 "tpd": 18.0,
 "target": null,
 "actual": null,
-"ach": 0.637,
+"ach": 0.6759999999999999,
 "mv": [
 [
 2,
-0.637,
+0.676,
 4.0
 ]
 ],
 "rm": {
 "23": [
 3,
-141,
+143,
 "มีใช้งานแล้ว ค่ายคู่แข่ง",
-55,
+56,
 "Station Lotus's Pranburi Prachuapkhirikhan",
 1
 ]
 }
 },
 {
-"area": "UPC - Lower South",
-"rank": 3,
-"tpd": 13.0,
-"target": null,
-"actual": null,
-"ach": 0.485,
-"mv": [
-[
-3,
-0.485,
-1.0
-]
-],
-"rm": {
-"23": [
-1,
-110,
-"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-42,
-"Central Festival Hadyai Songkhla",
-1
-]
-}
-},
-{
 "area": "BMA IV - South East",
-"rank": 4,
+"rank": 3,
 "tpd": 28.0,
 "target": null,
 "actual": null,
-"ach": 0.48200000000000004,
+"ach": 0.569,
 "mv": [
 [
-4,
-0.482,
+3,
+0.569,
 6.0
 ]
 ],
 "rm": {
 "23": [
 6,
-114,
+133,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-35,
+40,
 "Central Bangna",
 3
+]
+}
+},
+{
+"area": "UPC - Lower South",
+"rank": 4,
+"tpd": 13.0,
+"target": null,
+"actual": null,
+"ach": 0.545,
+"mv": [
+[
+4,
+0.545,
+1.0
+]
+],
+"rm": {
+"23": [
+1,
+125,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+46,
+"Central Festival Hadyai Songkhla",
+1
 ]
 }
 },
@@ -868,11 +868,11 @@
 "tpd": 25.0,
 "target": null,
 "actual": null,
-"ach": 0.456,
+"ach": 0.46,
 "mv": [
 [
 5,
-0.456,
+0.46,
 5.0
 ]
 ],
@@ -893,20 +893,20 @@
 "tpd": 31.0,
 "target": null,
 "actual": null,
-"ach": 0.369,
+"ach": 0.37200000000000005,
 "mv": [
 [
 6,
-0.369,
+0.372,
 6.0
 ]
 ],
 "rm": {
 "23": [
 6,
-101,
+103,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-40,
+41,
 "Central World 4Fl.",
 2
 ]
@@ -918,20 +918,20 @@
 "tpd": 26.0,
 "target": null,
 "actual": null,
-"ach": 0.327,
+"ach": 0.331,
 "mv": [
 [
 7,
-0.327,
+0.331,
 11.0
 ]
 ],
 "rm": {
 "23": [
 11,
-62,
+67,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-24,
+28,
 "Future Park Rangsit",
 4
 ]
@@ -943,18 +943,18 @@
 "tpd": 20.0,
 "target": null,
 "actual": null,
-"ach": 0.307,
+"ach": 0.317,
 "mv": [
 [
 8,
-0.307,
-2.0
+0.317,
+3.0
 ]
 ],
 "rm": {
 "23": [
-2,
-54,
+3,
+56,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
 25,
 "Ayudhaya Park",
@@ -963,52 +963,52 @@
 }
 },
 {
-"area": "UPC - Lower North",
-"rank": 9,
-"tpd": 17.0,
-"target": null,
-"actual": null,
-"ach": 0.28800000000000003,
-"mv": [
-[
-9,
-0.288,
-4.0
-]
-],
-"rm": {
-"23": [
-4,
-47,
-"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-16,
-"Mini Lomsak Phetchabun",
-1
-]
-}
-},
-{
 "area": "UPC - Upper South",
-"rank": 10,
+"rank": 9,
 "tpd": 25.0,
 "target": null,
 "actual": null,
-"ach": 0.23399999999999999,
+"ach": 0.315,
 "mv": [
 [
-10,
-0.234,
+9,
+0.315,
 12.0
 ]
 ],
 "rm": {
 "23": [
 11,
-62,
+75,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-20,
+24,
 "Central Festival Phuket",
 4
+]
+}
+},
+{
+"area": "UPC - Lower North",
+"rank": 10,
+"tpd": 17.0,
+"target": null,
+"actual": null,
+"ach": 0.3,
+"mv": [
+[
+10,
+0.3,
+4.0
+]
+],
+"rm": {
+"23": [
+4,
+54,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+19,
+"Mini Lomsak Phetchabun",
+1
 ]
 }
 },
@@ -1018,72 +1018,72 @@
 "tpd": 52.0,
 "target": null,
 "actual": null,
-"ach": 0.18600000000000003,
+"ach": 0.215,
 "mv": [
 [
 11,
-0.186,
-17.0
+0.215,
+23.0
 ]
 ],
 "rm": {
 "23": [
-16,
-64,
+21,
+73,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-47,
+49,
 "The Mall Korat (D)",
 3
 ]
 }
 },
 {
-"area": "UPC - Upper Northeast",
+"area": "BMA I - North West",
 "rank": 12,
-"tpd": 48.0,
+"tpd": 43.0,
 "target": null,
 "actual": null,
-"ach": 0.174,
+"ach": 0.19399999999999998,
 "mv": [
 [
 12,
-0.174,
-13.0
+0.194,
+15.0
 ]
 ],
 "rm": {
 "23": [
-14,
-28,
-"ประหยัดค่าใช้จ่าย",
-10,
-"Big C Phangkhon Sakonnakhon",
-2
+15,
+63,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+33,
+"Central West Gate",
+4
 ]
 }
 },
 {
-"area": "BMA I - North West",
+"area": "UPC - Upper Northeast",
 "rank": 13,
-"tpd": 43.0,
+"tpd": 48.0,
 "target": null,
 "actual": null,
-"ach": 0.171,
+"ach": 0.188,
 "mv": [
 [
 13,
-0.171,
+0.188,
 14.0
 ]
 ],
 "rm": {
 "23": [
-14,
-61,
-"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-32,
-"Central Ladprao",
-3
+15,
+31,
+"ประหยัดค่าใช้จ่าย",
+10,
+"Big C Phangkhon Sakonnakhon",
+2
 ]
 }
 },
@@ -1093,17 +1093,17 @@
 "tpd": 33.0,
 "target": null,
 "actual": null,
-"ach": 0.11699999999999999,
+"ach": 0.12300000000000001,
 "mv": [
 [
 14,
-0.117,
-9.0
+0.123,
+11.0
 ]
 ],
 "rm": {
 "23": [
-10,
+12,
 13,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
 7,
@@ -1118,22 +1118,22 @@
 "tpd": 34.0,
 "target": null,
 "actual": null,
-"ach": 0.047,
+"ach": 0.073,
 "mv": [
 [
 15,
-0.047,
-5.0
+0.073,
+8.0
 ]
 ],
 "rm": {
 "23": [
-5,
-19,
+8,
+24,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-9,
-"Robinson Roi-Et",
-1
+10,
+"Lotus's Ubonratchathani",
+2
 ]
 }
 }
@@ -1549,12 +1549,32 @@
 "UPC - Upper North": 14,
 "UPC - Central Northeast": 15
 }
+],
+[
+"15:59",
+{
+"UPC - East": 1,
+"UPC - West": 2,
+"BMA IV - South East": 3,
+"UPC - Lower South": 4,
+"BMA II - South West": 5,
+"BMA V - Central": 6,
+"BMA III - North East": 7,
+"UPC - Central": 8,
+"UPC - Upper South": 9,
+"UPC - Lower North": 10,
+"UPC - Lower Northeast": 11,
+"BMA I - North West": 12,
+"UPC - Upper Northeast": 13,
+"UPC - Upper North": 14,
+"UPC - Central Northeast": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-23 15:31",
+"asof": "2026-12-23 15:59",
 "month": "2026-12"
 }
