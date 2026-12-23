@@ -2332,5 +2332,11 @@
   "kind": "stock",
   "at": "2026-12-23 12:21",
   "ok": true
+ },
+ "1VEmbcFhyC0sGsmjXhI7n_x0unoCiJCEr": {
+  "name": "daily_sales - 2026-12-23T130847.480.zip",
+  "kind": "sales",
+  "at": "2026-12-23 13:11",
+  "ok": true
  }
 }
