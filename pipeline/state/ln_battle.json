@@ -10,8 +10,8 @@
 "rank": 1,
 "tpd": 68100.0,
 "target": 612900.0,
-"actual": 63130.0,
-"ach": 0.10300000000000001,
+"actual": 63629.0,
+"ach": 0.10400000000000001,
 "mv": [
 [
 1,
@@ -20,8 +20,8 @@
 ],
 [
 1,
-0.103,
-0
+0.104,
+499.0
 ]
 ],
 "rm": {
@@ -32,6 +32,14 @@
 107,
 "Central Salaya (D)",
 24
+],
+"24": [
+1,
+9,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+3,
+"Central Plaza Mahachai",
+1
 ]
 }
 },
@@ -65,9 +73,9 @@
 ],
 "24": [
 1,
-0,
-"",
-0,
+4,
+"ลูกค้าเป็น BL Dtac",
+1,
 "Ocean Complex Chumphon",
 1
 ]
@@ -78,8 +86,8 @@
 "rank": 3,
 "tpd": 113200.0,
 "target": 1018800.0,
-"actual": 92080.0,
-"ach": 0.09,
+"actual": 93178.0,
+"ach": 0.091,
 "mv": [
 [
 3,
@@ -88,8 +96,8 @@
 ],
 [
 3,
-0.09,
-998.0
+0.091,
+2096.0
 ]
 ],
 "rm": {
@@ -102,12 +110,12 @@
 20
 ],
 "24": [
+4,
 2,
-0,
-"",
-0,
-"Down Town Nakhonratchasima",
-1
+"Package รายเดือนยังไม่ถูกใจ",
+1,
+"Pakthongchai Nakhonratchasima",
+2
 ]
 }
 },
@@ -116,7 +124,7 @@
 "rank": 4,
 "tpd": 114100.0,
 "target": 1026900.0,
-"actual": 86120.0,
+"actual": 86419.0,
 "ach": 0.084,
 "mv": [
 [
@@ -127,7 +135,7 @@
 [
 4,
 0.084,
-0
+299.0
 ]
 ],
 "rm": {
@@ -140,12 +148,12 @@
 21
 ],
 "24": [
-0,
-2,
+1,
+4,
 "อื่นๆ",
 2,
-"",
-0
+"Big C Chaengwattana",
+1
 ]
 }
 },
@@ -180,72 +188,12 @@
 }
 },
 {
-"area": "UPC - Lower North",
-"rank": 6,
-"tpd": 40800.0,
-"target": 367200.0,
-"actual": 28975.0,
-"ach": 0.079,
-"mv": [
-[
-6,
-0.7102,
-28975.0
-],
-[
-6,
-0.079,
-0
-]
-],
-"rm": {
-"23": [
-48,
-83,
-"ลูกค้าเป็น BL True",
-20,
-"Central Phitsanulok",
-9
-]
-}
-},
-{
-"area": "UPC - Central Northeast",
-"rank": 7,
-"tpd": 76100.0,
-"target": 684900.0,
-"actual": 53741.0,
-"ach": 0.078,
-"mv": [
-[
-7,
-0.7062,
-53741.0
-],
-[
-7,
-0.078,
-0
-]
-],
-"rm": {
-"23": [
-94,
-38,
-"ลูกค้าเป็น BL True",
-8,
-"Lotus's Yasothon",
-15
-]
-}
-},
-{
 "area": "UPC - Lower South",
-"rank": 8,
+"rank": 6,
 "tpd": 36100.0,
 "target": 324900.0,
-"actual": 24343.0,
-"ach": 0.075,
+"actual": 26283.0,
+"ach": 0.081,
 "mv": [
 [
 8,
@@ -253,9 +201,9 @@
 23899.0
 ],
 [
-8,
-0.075,
-444.0
+6,
+0.081,
+2384.0
 ]
 ],
 "rm": {
@@ -268,12 +216,80 @@
 15
 ],
 "24": [
+6,
+8,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+5,
+"Ampur Ranot Songkhla (D)",
+2
+]
+}
+},
+{
+"area": "UPC - Central Northeast",
+"rank": 7,
+"tpd": 76100.0,
+"target": 684900.0,
+"actual": 54140.0,
+"ach": 0.079,
+"mv": [
+[
+7,
+0.7062,
+53741.0
+],
+[
+7,
+0.079,
+399.0
+]
+],
+"rm": {
+"23": [
+94,
+38,
+"ลูกค้าเป็น BL True",
+8,
+"Lotus's Yasothon",
+15
+],
+"24": [
 1,
 0,
 "",
 0,
-"Ampur Ranot Songkhla (D)",
+"Lotus's Talad Khunhan (D)",
 1
+]
+}
+},
+{
+"area": "UPC - Lower North",
+"rank": 8,
+"tpd": 40800.0,
+"target": 367200.0,
+"actual": 28975.0,
+"ach": 0.079,
+"mv": [
+[
+6,
+0.7102,
+28975.0
+],
+[
+8,
+0.079,
+0
+]
+],
+"rm": {
+"23": [
+48,
+83,
+"ลูกค้าเป็น BL True",
+20,
+"Central Phitsanulok",
+9
 ]
 }
 },
@@ -307,9 +323,9 @@
 ],
 "24": [
 2,
-0,
-"",
-0,
+1,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+1,
 "Mueang Loei",
 1
 ]
@@ -345,9 +361,9 @@
 ],
 "24": [
 1,
-5,
+9,
 "ลูกค้าเป็น BL True",
-4,
+6,
 "Lotus's Chonburi",
 1
 ]
@@ -358,8 +374,8 @@
 "rank": 11,
 "tpd": 88300.0,
 "target": 794700.0,
-"actual": 57452.0,
-"ach": 0.07200000000000001,
+"actual": 57851.0,
+"ach": 0.073,
 "mv": [
 [
 11,
@@ -368,8 +384,8 @@
 ],
 [
 11,
-0.072,
-444.0
+0.073,
+843.0
 ]
 ],
 "rm": {
@@ -382,12 +398,12 @@
 20
 ],
 "24": [
-1,
+2,
 0,
 "",
 0,
 "The Mall Bangkapi",
-1
+2
 ]
 }
 },
@@ -396,8 +412,8 @@
 "rank": 12,
 "tpd": 71100.0,
 "target": 639900.0,
-"actual": 44812.0,
-"ach": 0.07,
+"actual": 45211.0,
+"ach": 0.071,
 "mv": [
 [
 12,
@@ -406,8 +422,8 @@
 ],
 [
 12,
-0.07,
-0
+0.071,
+399.0
 ]
 ],
 "rm": {
@@ -418,6 +434,14 @@
 43,
 "Central Pinklao 3Fl.",
 20
+],
+"24": [
+1,
+0,
+"",
+0,
+"Central Pinklao 3Fl.",
+1
 ]
 }
 },
@@ -426,8 +450,8 @@
 "rank": 13,
 "tpd": 77700.0,
 "target": 699300.0,
-"actual": 48865.0,
-"ach": 0.07,
+"actual": 49364.0,
+"ach": 0.071,
 "mv": [
 [
 13,
@@ -436,8 +460,8 @@
 ],
 [
 13,
-0.07,
-0
+0.071,
+499.0
 ]
 ],
 "rm": {
@@ -448,6 +472,14 @@
 27,
 "Central Festival Chiangmai",
 18
+],
+"24": [
+1,
+0,
+"",
+0,
+"Mini Mueang Maehongson",
+1
 ]
 }
 },
@@ -478,6 +510,14 @@
 18,
 "Robinson Lopburi",
 14
+],
+"24": [
+0,
+2,
+"ลูกค้าเป็น BL True",
+2,
+"",
+0
 ]
 }
 },
@@ -703,6 +743,26 @@
 "UPC - Central": 14,
 "BMA V - Central": 15
 }
+],
+[
+"10:31",
+{
+"UPC - West": 1,
+"UPC - Upper South": 2,
+"UPC - Lower Northeast": 3,
+"BMA I - North West": 4,
+"BMA III - North East": 5,
+"UPC - Lower South": 6,
+"UPC - Central Northeast": 7,
+"UPC - Lower North": 8,
+"UPC - Upper Northeast": 9,
+"UPC - East": 10,
+"BMA IV - South East": 11,
+"BMA II - South West": 12,
+"UPC - Upper North": 13,
+"UPC - Central": 14,
+"BMA V - Central": 15
+}
 ]
 ],
 "v": 2
@@ -715,39 +775,164 @@
 ],
 "rows": [
 {
-"area": "UPC - Lower North",
+"area": "UPC - Upper South",
 "rank": 1,
-"tpd": 17.0,
+"tpd": 25.0,
 "target": null,
 "actual": null,
-"ach": 0.006,
+"ach": 0.081,
 "mv": [
 [
 1,
-0.006,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - East",
-"rank": 2,
-"tpd": 24.0,
-"target": null,
-"actual": null,
-"ach": 0.004,
-"mv": [
-[
-2,
-0.004,
+0.081,
 0
 ]
 ],
 "rm": {
 "24": [
 0,
-1,
+20,
+"มีใช้งานแล้ว ค่ายคู่แข่ง",
+7,
+"",
+0
+]
+}
+},
+{
+"area": "UPC - Lower South",
+"rank": 2,
+"tpd": 13.0,
+"target": null,
+"actual": null,
+"ach": 0.061,
+"mv": [
+[
+2,
+0.061,
+0
+]
+],
+"rm": {
+"24": [
+0,
+15,
+"ประหยัดค่าใช้จ่าย",
+9,
+"",
+0
+]
+}
+},
+{
+"area": "UPC - West",
+"rank": 3,
+"tpd": 18.0,
+"target": null,
+"actual": null,
+"ach": 0.038,
+"mv": [
+[
+3,
+0.038,
+0
+]
+],
+"rm": {
+"24": [
+0,
+8,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+5,
+"",
+0
+]
+}
+},
+{
+"area": "UPC - East",
+"rank": 4,
+"tpd": 24.0,
+"target": null,
+"actual": null,
+"ach": 0.017,
+"mv": [
+[
+4,
+0.017,
+0
+]
+],
+"rm": {
+"24": [
+0,
+2,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+2,
+"",
+0
+]
+}
+},
+{
+"area": "BMA V - Central",
+"rank": 5,
+"tpd": 31.0,
+"target": null,
+"actual": null,
+"ach": 0.016,
+"mv": [
+[
+5,
+0.016,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "UPC - Lower Northeast",
+"rank": 6,
+"tpd": 52.0,
+"target": null,
+"actual": null,
+"ach": 0.015,
+"mv": [
+[
+6,
+0.015,
+0
+]
+],
+"rm": {
+"24": [
+0,
+5,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+2,
+"",
+0
+]
+}
+},
+{
+"area": "UPC - Central",
+"rank": 7,
+"tpd": 20.0,
+"target": null,
+"actual": null,
+"ach": 0.01,
+"mv": [
+[
+7,
+0.01,
+0
+]
+],
+"rm": {
+"24": [
+0,
+2,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
 1,
 "",
@@ -756,31 +941,56 @@
 }
 },
 {
-"area": "UPC - Lower Northeast",
-"rank": 3,
-"tpd": 52.0,
+"area": "UPC - Lower North",
+"rank": 8,
+"tpd": 17.0,
 "target": null,
 "actual": null,
-"ach": 0.002,
+"ach": 0.006,
 "mv": [
 [
-3,
-0.002,
+8,
+0.006,
 0
 ]
 ],
 "rm": {}
 },
 {
+"area": "BMA I - North West",
+"rank": 9,
+"tpd": 43.0,
+"target": null,
+"actual": null,
+"ach": 0.005,
+"mv": [
+[
+9,
+0.005,
+0
+]
+],
+"rm": {
+"24": [
+0,
+2,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+2,
+"",
+0
+]
+}
+},
+{
 "area": "UPC - Upper Northeast",
-"rank": 4,
+"rank": 10,
 "tpd": 48.0,
 "target": null,
 "actual": null,
 "ach": 0.002,
 "mv": [
 [
-4,
+10,
 0.002,
 2.0
 ]
@@ -788,9 +998,9 @@
 "rm": {
 "24": [
 2,
-0,
-"",
-0,
+1,
+"ประหยัดค่าใช้จ่าย",
+1,
 "Wangsaphung Loei",
 1
 ]
@@ -798,113 +1008,8 @@
 },
 {
 "area": "BMA III - North East",
-"rank": 5,
-"tpd": 26.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-5,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Upper North",
-"rank": 6,
-"tpd": 33.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-6,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Upper South",
-"rank": 7,
-"tpd": 25.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-7,
-0.0,
-0
-]
-],
-"rm": {
-"24": [
-0,
-1,
-"อยู่หอพัก/อพาร์ทเมนท์/ไม่ให้ติดตั้ง",
-1,
-"",
-0
-]
-}
-},
-{
-"area": "BMA I - North West",
-"rank": 8,
-"tpd": 43.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-8,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - West",
-"rank": 9,
-"tpd": 18.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-9,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Central Northeast",
-"rank": 10,
-"tpd": 34.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-10,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "BMA V - Central",
 "rank": 11,
-"tpd": 31.0,
+"tpd": 26.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -918,9 +1023,9 @@
 "rm": {}
 },
 {
-"area": "UPC - Central",
+"area": "UPC - Upper North",
 "rank": 12,
-"tpd": 20.0,
+"tpd": 33.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -934,9 +1039,9 @@
 "rm": {}
 },
 {
-"area": "BMA II - South West",
+"area": "UPC - Central Northeast",
 "rank": 13,
-"tpd": 25.0,
+"tpd": 34.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -950,9 +1055,9 @@
 "rm": {}
 },
 {
-"area": "BMA IV - South East",
+"area": "BMA II - South West",
 "rank": 14,
-"tpd": 28.0,
+"tpd": 25.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -966,9 +1071,9 @@
 "rm": {}
 },
 {
-"area": "UPC - Lower South",
+"area": "BMA IV - South East",
 "rank": 15,
-"tpd": 13.0,
+"tpd": 28.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -1193,12 +1298,32 @@
 "BMA IV - South East": 14,
 "UPC - Lower South": 15
 }
+],
+[
+"10:31",
+{
+"UPC - Upper South": 1,
+"UPC - Lower South": 2,
+"UPC - West": 3,
+"UPC - East": 4,
+"BMA V - Central": 5,
+"UPC - Lower Northeast": 6,
+"UPC - Central": 7,
+"UPC - Lower North": 8,
+"BMA I - North West": 9,
+"UPC - Upper Northeast": 10,
+"BMA III - North East": 11,
+"UPC - Upper North": 12,
+"UPC - Central Northeast": 13,
+"BMA II - South West": 14,
+"BMA IV - South East": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-24 10:01",
+"asof": "2026-12-24 10:31",
 "month": "2026-12"
 }
