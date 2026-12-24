@@ -40,8 +40,8 @@
 "rank": 2,
 "tpd": 79600.0,
 "target": 716400.0,
-"actual": 68942.0,
-"ach": 0.096,
+"actual": 69541.0,
+"ach": 0.09699999999999999,
 "mv": [
 [
 2,
@@ -50,8 +50,8 @@
 ],
 [
 2,
-0.096,
-0
+0.097,
+599.0
 ]
 ],
 "rm": {
@@ -62,6 +62,14 @@
 43,
 "Central Festival Phuket",
 23
+],
+"24": [
+1,
+0,
+"",
+0,
+"Ocean Complex Chumphon",
+1
 ]
 }
 },
@@ -70,8 +78,8 @@
 "rank": 3,
 "tpd": 113200.0,
 "target": 1018800.0,
-"actual": 91082.0,
-"ach": 0.08900000000000001,
+"actual": 92080.0,
+"ach": 0.09,
 "mv": [
 [
 3,
@@ -80,8 +88,8 @@
 ],
 [
 3,
-0.089,
-0
+0.09,
+998.0
 ]
 ],
 "rm": {
@@ -92,6 +100,14 @@
 64,
 "The Mall Nakhonratchasima 3Fl.",
 20
+],
+"24": [
+2,
+0,
+"",
+0,
+"Down Town Nakhonratchasima",
+1
 ]
 }
 },
@@ -228,8 +244,8 @@
 "rank": 8,
 "tpd": 36100.0,
 "target": 324900.0,
-"actual": 23899.0,
-"ach": 0.07400000000000001,
+"actual": 24343.0,
+"ach": 0.075,
 "mv": [
 [
 8,
@@ -238,8 +254,8 @@
 ],
 [
 8,
-0.074,
-0
+0.075,
+444.0
 ]
 ],
 "rm": {
@@ -250,16 +266,62 @@
 43,
 "Central Plaza Nakhonsithammarat",
 15
+],
+"24": [
+1,
+0,
+"",
+0,
+"Ampur Ranot Songkhla (D)",
+1
+]
+}
+},
+{
+"area": "UPC - Upper Northeast",
+"rank": 9,
+"tpd": 113800.0,
+"target": 1024200.0,
+"actual": 75694.0,
+"ach": 0.07400000000000001,
+"mv": [
+[
+10,
+0.6573,
+74796.0
+],
+[
+9,
+0.074,
+898.0
+]
+],
+"rm": {
+"23": [
+123,
+30,
+"ชาวต่างชาติ พักอาศัยชั่วคราว",
+8,
+"Central Khonkaen",
+21
+],
+"24": [
+2,
+0,
+"",
+0,
+"Mueang Loei",
+1
 ]
 }
 },
 {
 "area": "UPC - East",
-"rank": 9,
+"rank": 10,
 "tpd": 89100.0,
 "target": 801900.0,
-"actual": 58647.0,
-"ach": 0.073,
+"actual": 59246.0,
+"ach": 0.07400000000000001,
 "mv": [
 [
 9,
@@ -267,9 +329,9 @@
 58647.0
 ],
 [
-9,
-0.073,
-0
+10,
+0.074,
+599.0
 ]
 ],
 "rm": {
@@ -282,42 +344,12 @@
 18
 ],
 "24": [
-0,
 1,
-"Package รายเดือนยังไม่ถูกใจ",
-1,
-"",
-0
-]
-}
-},
-{
-"area": "UPC - Upper Northeast",
-"rank": 10,
-"tpd": 113800.0,
-"target": 1024200.0,
-"actual": 74796.0,
-"ach": 0.073,
-"mv": [
-[
-10,
-0.6573,
-74796.0
-],
-[
-10,
-0.073,
-0
-]
-],
-"rm": {
-"23": [
-123,
-30,
-"ชาวต่างชาติ พักอาศัยชั่วคราว",
-8,
-"Central Khonkaen",
-21
+5,
+"ลูกค้าเป็น BL True",
+4,
+"Lotus's Chonburi",
+1
 ]
 }
 },
@@ -651,6 +683,26 @@
 "UPC - Central": 14,
 "BMA V - Central": 15
 }
+],
+[
+"10:01",
+{
+"UPC - West": 1,
+"UPC - Upper South": 2,
+"UPC - Lower Northeast": 3,
+"BMA I - North West": 4,
+"BMA III - North East": 5,
+"UPC - Lower North": 6,
+"UPC - Central Northeast": 7,
+"UPC - Lower South": 8,
+"UPC - Upper Northeast": 9,
+"UPC - East": 10,
+"BMA IV - South East": 11,
+"BMA II - South West": 12,
+"UPC - Upper North": 13,
+"UPC - Central": 14,
+"BMA V - Central": 15
+}
 ]
 ],
 "v": 2
@@ -663,15 +715,31 @@
 ],
 "rows": [
 {
-"area": "UPC - East",
+"area": "UPC - Lower North",
 "rank": 1,
+"tpd": 17.0,
+"target": null,
+"actual": null,
+"ach": 0.006,
+"mv": [
+[
+1,
+0.006,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "UPC - East",
+"rank": 2,
 "tpd": 24.0,
 "target": null,
 "actual": null,
 "ach": 0.004,
 "mv": [
 [
-1,
+2,
 0.004,
 0
 ]
@@ -688,22 +756,38 @@
 }
 },
 {
+"area": "UPC - Lower Northeast",
+"rank": 3,
+"tpd": 52.0,
+"target": null,
+"actual": null,
+"ach": 0.002,
+"mv": [
+[
+3,
+0.002,
+0
+]
+],
+"rm": {}
+},
+{
 "area": "UPC - Upper Northeast",
-"rank": 2,
+"rank": 4,
 "tpd": 48.0,
 "target": null,
 "actual": null,
 "ach": 0.002,
 "mv": [
 [
-2,
+4,
 0.002,
-1.0
+2.0
 ]
 ],
 "rm": {
 "24": [
-1,
+2,
 0,
 "",
 0,
@@ -713,41 +797,9 @@
 }
 },
 {
-"area": "UPC - Lower North",
-"rank": 3,
-"tpd": 17.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-3,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
 "area": "BMA III - North East",
-"rank": 4,
-"tpd": 26.0,
-"target": null,
-"actual": null,
-"ach": 0.0,
-"mv": [
-[
-4,
-0.0,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Upper North",
 "rank": 5,
-"tpd": 33.0,
+"tpd": 26.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -761,9 +813,9 @@
 "rm": {}
 },
 {
-"area": "UPC - Upper South",
+"area": "UPC - Upper North",
 "rank": 6,
-"tpd": 25.0,
+"tpd": 33.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -777,9 +829,9 @@
 "rm": {}
 },
 {
-"area": "UPC - Lower Northeast",
+"area": "UPC - Upper South",
 "rank": 7,
-"tpd": 52.0,
+"tpd": 25.0,
 "target": null,
 "actual": null,
 "ach": 0.0,
@@ -790,7 +842,16 @@
 0
 ]
 ],
-"rm": {}
+"rm": {
+"24": [
+0,
+1,
+"อยู่หอพัก/อพาร์ทเมนท์/ไม่ให้ติดตั้ง",
+1,
+"",
+0
+]
+}
 },
 {
 "area": "BMA I - North West",
@@ -1112,12 +1173,32 @@
 "BMA IV - South East": 14,
 "UPC - Lower South": 15
 }
+],
+[
+"10:01",
+{
+"UPC - Lower North": 1,
+"UPC - East": 2,
+"UPC - Lower Northeast": 3,
+"UPC - Upper Northeast": 4,
+"BMA III - North East": 5,
+"UPC - Upper North": 6,
+"UPC - Upper South": 7,
+"BMA I - North West": 8,
+"UPC - West": 9,
+"UPC - Central Northeast": 10,
+"BMA V - Central": 11,
+"UPC - Central": 12,
+"BMA II - South West": 13,
+"BMA IV - South East": 14,
+"UPC - Lower South": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-24 09:31",
+"asof": "2026-12-24 10:01",
 "month": "2026-12"
 }
