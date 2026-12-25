@@ -1782,11 +1782,8 @@ async function lfLive() {
 // Sales = TSM Device lines (DATA.tl), so a day shows once its TSM file has come in; the latest day = "Today", then cumulative to the end.
 // Area Rank = all 15 areas from the TSM daily_sales files (battle.gameplans, DATA.battle.gp, same key) vs HQ's per-area targets per day.
 // New plan = an entry here + one in pipeline/state/ln_gameplan.json (area targets) with the same gp key.
-const GPLANS = [
-  { gp: 'a08', title: 'Game Plan A08', match: 'GALAXY A08', prod: 'D', from: '2026-12-10', to: '2026-12-13', def: 3, shop: { '80101198': 4 },
-    groups: [{ t: 'FRM สิโรธร', shops: ['80101308', '80101658'], target: 2 }, { t: 'FRM พรสุดา', shops: ['80101656', '80100865', '80101665'], target: 2 }],
-    rule: 'Central Phitsanulok 4 เครื่อง/วัน · สาขาอื่น 3 เครื่อง/วัน · สาขาในความดูแลของ FRM รวมกัน 2 เครื่อง/วัน (ต่อ FRM)' },
-];
+// A08 plan ended and was removed from the page at Nami's request, 25 Dec 2026 (its history stays in pipeline/state/gp_a08*).
+const GPLANS = [];
 function gpModel(g) {
   const k0 = isoK(g.from), k1 = isoK(g.to), f = matcher(g.match), days = [];
   for (let k = k0; k <= k1; k++) days.push(k);
