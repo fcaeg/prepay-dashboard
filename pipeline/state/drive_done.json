@@ -2494,5 +2494,11 @@
   "kind": "postpay",
   "at": "2026-12-25 18:44",
   "ok": true
+ },
+ "16mQXmRwyhP5LYKEv53HKKynhyKkvZAoK": {
+  "name": "daily_sales (22).zip",
+  "kind": "sales",
+  "at": "2026-12-25 20:35",
+  "ok": true
  }
 }
