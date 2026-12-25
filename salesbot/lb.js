@@ -142,7 +142,7 @@
     opts = opts || {};
     const SK = 'lbv-shops';   // เลือกสาขา (Nami 11 Dec 2026) — จำไว้ในเครื่อง
     let saved = []; try { saved = JSON.parse(localStorage.getItem(SK) || '[]'); } catch (e) {}
-    const st = { per: 'today', date: '', g: 'loan', q: '', showMissing: true, d: null, sel: new Set(Array.isArray(saved) ? saved : []), fKey: '' };
+    const st = { per: 'today', date: '', g: 'loan', q: '', showMissing: true, d: null, sel: new Set(Array.isArray(saved) ? saved.map(String) : []), fKey: '' };
     el.classList.add('lbv');
     el.innerHTML = `<div class="lb-bar"><div class="lb-seg" data-k="per"><button data-v="today" class="on">วันนี้</button><button data-v="yest">เมื่อวาน</button><button data-v="mtd">MTD</button></div>
       <input type="date" aria-label="เลือกวันที่"><details class="lb-shopf"><summary class="lb-btn">🏬 สาขา: ทั้งหมด ▾</summary><div class="lb-pop"></div></details><button class="lb-btn" data-a="ref">↻ รีเฟรช</button><span class="lb-sp"></span>${opts.fullLink ? `<a class="lb-btn" href="${PAGE}" target="_blank" rel="noopener">เปิดหน้าเต็ม ↗</a>` : ''}</div>
@@ -168,7 +168,7 @@
       const d = st.d, M = model(d), one = d.from === d.to, A = aggregate(M, dates(d));
       const allShops = [...A.S.values()].filter(s => !s.extra || s.any);
       shopFilter(allShops);
-      const inSel = c => !st.sel.size || st.sel.has(c);
+      const inSel = c => !st.sel.size || st.sel.has(String(c));   // รหัสสาขาจากบอทเป็นตัวเลข แต่ค่าที่เลือกเป็นข้อความ
       const shops = allShops.filter(s => inSel(s.c));
       const G = M.groups, Fl = M.F, loanIdx = Fl.map((f, i) => f.group === 'loan' ? i : -1).filter(i => i >= 0);
       const totAll = shops.reduce((a, s) => add(a, s.total), M.zero()), gT = gsum(M, totAll);
@@ -242,10 +242,10 @@
     function saveSel() { try { localStorage.setItem(SK, JSON.stringify([...st.sel])); } catch (e) {} }
     // dropdown เลือกสาขา (เลือกได้หลายสาขา; ไม่ติ๊กเลย = ทุกสาขา)
     function shopFilter(list) {
-      const known = new Set(list.map(s => s.c));
+      const known = new Set(list.map(s => String(s.c)));
       if (list.length) [...st.sel].forEach(c => { if (!known.has(c)) st.sel.delete(c); });
       const sum = $('.lb-shopf summary'), n = st.sel.size;
-      sum.textContent = '🏬 สาขา: ' + (!n ? 'ทั้งหมด' : n === 1 ? shortShop((list.find(s => st.sel.has(s.c)) || {}).name) : n + ' สาขา') + ' ▾';
+      sum.textContent = '🏬 สาขา: ' + (!n ? 'ทั้งหมด' : n === 1 ? shortShop((list.find(s => st.sel.has(String(s.c))) || {}).name) : n + ' สาขา') + ' ▾';
       const key = list.map(s => s.c).join('|');
       const pop = $('.lb-pop');
       if (key !== st.fKey) {
