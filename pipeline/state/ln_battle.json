@@ -2,7 +2,8 @@
 "post": {
 "days": [
 23,
-24
+24,
+25
 ],
 "rows": [
 {
@@ -20,8 +21,13 @@
 ],
 [
 1,
-0.195,
+0.8768,
 56284.0
+],
+[
+1,
+0.195,
+0
 ]
 ],
 "rm": {
@@ -44,50 +50,12 @@
 }
 },
 {
-"area": "BMA I - North West",
-"rank": 2,
-"tpd": 114100.0,
-"target": 1026900.0,
-"actual": 180932.0,
-"ach": 0.17600000000000002,
-"mv": [
-[
-4,
-0.7522,
-85821.0
-],
-[
-2,
-0.176,
-95111.0
-]
-],
-"rm": {
-"23": [
-130,
-269,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-69,
-"Central West Gate",
-21
-],
-"24": [
-138,
-269,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-71,
-"Central West Gate",
-23
-]
-}
-},
-{
 "area": "UPC - Upper South",
-"rank": 3,
+"rank": 2,
 "tpd": 79600.0,
 "target": 716400.0,
-"actual": 125223.0,
-"ach": 0.175,
+"actual": 127054.0,
+"ach": 0.177,
 "mv": [
 [
 2,
@@ -96,8 +64,13 @@
 ],
 [
 3,
-0.175,
+0.7866,
 56281.0
+],
+[
+2,
+0.177,
+1831.0
 ]
 ],
 "rm": {
@@ -116,6 +89,65 @@
 67,
 "Central Festival Phuket",
 21
+],
+"25": [
+4,
+0,
+"",
+0,
+"Ocean Complex Chumphon",
+2
+]
+}
+},
+{
+"area": "BMA I - North West",
+"rank": 3,
+"tpd": 114100.0,
+"target": 1026900.0,
+"actual": 180932.0,
+"ach": 0.17600000000000002,
+"mv": [
+[
+4,
+0.7522,
+85821.0
+],
+[
+2,
+0.7929,
+95111.0
+],
+[
+3,
+0.176,
+0
+]
+],
+"rm": {
+"23": [
+130,
+269,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+69,
+"Central West Gate",
+21
+],
+"24": [
+138,
+269,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+71,
+"Central West Gate",
+23
+],
+"25": [
+0,
+1,
+"อื่นๆ",
+1,
+"",
+0
 ]
 }
 },
@@ -134,8 +166,13 @@
 ],
 [
 4,
-0.171,
+0.7699,
 83233.0
+],
+[
+4,
+0.171,
+0
 ]
 ],
 "rm": {
@@ -172,8 +209,13 @@
 ],
 [
 5,
-0.166,
+0.7463,
 59643.0
+],
+[
+5,
+0.166,
+0
 ]
 ],
 "rm": {
@@ -210,8 +252,13 @@
 ],
 [
 6,
-0.164,
+0.7359,
 65494.0
+],
+[
+6,
+0.164,
+0
 ]
 ],
 "rm": {
@@ -238,8 +285,8 @@
 "rank": 7,
 "tpd": 36100.0,
 "target": 324900.0,
-"actual": 52446.0,
-"ach": 0.161,
+"actual": 52890.0,
+"ach": 0.163,
 "mv": [
 [
 8,
@@ -248,8 +295,13 @@
 ],
 [
 7,
-0.161,
+0.7264,
 28547.0
+],
+[
+7,
+0.163,
+444.0
 ]
 ],
 "rm": {
@@ -268,6 +320,14 @@
 60,
 "Central Nakorn Sithammarat (D)",
 17
+],
+"25": [
+1,
+0,
+"",
+0,
+"Ampur Ranot Songkhla (D)",
+1
 ]
 }
 },
@@ -286,8 +346,13 @@
 ],
 [
 8,
-0.157,
+0.705,
 66977.0
+],
+[
+8,
+0.157,
+0
 ]
 ],
 "rm": {
@@ -324,8 +389,13 @@
 ],
 [
 9,
-0.155,
+0.6979,
 52473.0
+],
+[
+9,
+0.155,
+0
 ]
 ],
 "rm": {
@@ -362,8 +432,13 @@
 ],
 [
 10,
-0.149,
+0.6722,
 25874.0
+],
+[
+10,
+0.149,
+0
 ]
 ],
 "rm": {
@@ -400,8 +475,13 @@
 ],
 [
 11,
-0.149,
+0.6703,
 50505.0
+],
+[
+11,
+0.149,
+0
 ]
 ],
 "rm": {
@@ -438,8 +518,13 @@
 ],
 [
 12,
-0.149,
+0.6687,
 50914.0
+],
+[
+12,
+0.149,
+0
 ]
 ],
 "rm": {
@@ -476,8 +561,13 @@
 ],
 [
 13,
-0.148,
+0.6639,
 76316.0
+],
+[
+13,
+0.148,
+0
 ]
 ],
 "rm": {
@@ -504,7 +594,7 @@
 "rank": 14,
 "tpd": 88300.0,
 "target": 794700.0,
-"actual": 100589.0,
+"actual": 100938.0,
 "ach": 0.127,
 "mv": [
 [
@@ -514,8 +604,13 @@
 ],
 [
 14,
-0.127,
+0.5696,
 43581.0
+],
+[
+14,
+0.127,
+349.0
 ]
 ],
 "rm": {
@@ -534,6 +629,14 @@
 134,
 "The Mall Bangkapi",
 16
+],
+"25": [
+1,
+0,
+"",
+0,
+"The Mall Bangkapi",
+1
 ]
 }
 },
@@ -552,8 +655,13 @@
 ],
 [
 15,
-0.107,
+0.4829,
 44565.0
+],
+[
+15,
+0.107,
+0
 ]
 ],
 "rm": {
@@ -719,8 +827,8 @@
 ]
 ],
 "ws": 23,
-"we": 24,
-"L": 2,
+"we": 25,
+"L": 3,
 "id": "1fFn-bTNVjoU8ctyTKNqh4NXZaf9vFd2iMjnNnVzKl0U",
 "gid": 457438411,
 "fgid": 160212683
@@ -734,6 +842,26 @@
 "UPC - West": 1,
 "BMA I - North West": 2,
 "UPC - Upper South": 3,
+"UPC - Lower Northeast": 4,
+"BMA III - North East": 5,
+"UPC - Upper North": 6,
+"UPC - Lower South": 7,
+"UPC - East": 8,
+"UPC - Central Northeast": 9,
+"UPC - Lower North": 10,
+"BMA II - South West": 11,
+"UPC - Central": 12,
+"UPC - Upper Northeast": 13,
+"BMA IV - South East": 14,
+"BMA V - Central": 15
+}
+],
+[
+"09:31",
+{
+"UPC - West": 1,
+"UPC - Upper South": 2,
+"BMA I - North West": 3,
 "UPC - Lower Northeast": 4,
 "BMA III - North East": 5,
 "UPC - Upper North": 6,
@@ -764,43 +892,43 @@
 "tpd": 18.0,
 "target": null,
 "actual": null,
-"ach": 2.3409999999999997,
+"ach": 0.0,
 "mv": [
 [
 1,
-2.341,
+0.0,
 1.0
 ]
 ],
 "rm": {}
 },
 {
-"area": "BMA IV - South East",
+"area": "UPC - Upper North",
 "rank": 2,
-"tpd": 28.0,
+"tpd": 33.0,
 "target": null,
 "actual": null,
-"ach": 2.707,
+"ach": 0.0,
 "mv": [
 [
 2,
-2.707,
+0.0,
 0
 ]
 ],
 "rm": {}
 },
 {
-"area": "UPC - East",
+"area": "UPC - Lower North",
 "rank": 3,
-"tpd": 24.0,
+"tpd": 17.0,
 "target": null,
 "actual": null,
-"ach": 1.6219999999999999,
+"ach": 0.0,
 "mv": [
 [
 3,
-1.622,
+0.0,
 0
 ]
 ],
@@ -812,59 +940,11 @@
 "tpd": 26.0,
 "target": null,
 "actual": null,
-"ach": 1.3769999999999998,
+"ach": 0.0,
 "mv": [
 [
 4,
-1.377,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "BMA V - Central",
-"rank": 5,
-"tpd": 31.0,
-"target": null,
-"actual": null,
-"ach": 1.34,
-"mv": [
-[
-5,
-1.34,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Lower South",
-"rank": 6,
-"tpd": 13.0,
-"target": null,
-"actual": null,
-"ach": 1.136,
-"mv": [
-[
-6,
-1.136,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "BMA II - South West",
-"rank": 7,
-"tpd": 25.0,
-"target": null,
-"actual": null,
-"ach": 0.96,
-"mv": [
-[
-7,
-0.96,
+0.0,
 0
 ]
 ],
@@ -872,15 +952,63 @@
 },
 {
 "area": "UPC - Lower Northeast",
-"rank": 8,
+"rank": 5,
 "tpd": 52.0,
 "target": null,
 "actual": null,
-"ach": 0.852,
+"ach": 0.0,
+"mv": [
+[
+5,
+0.0,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "UPC - East",
+"rank": 6,
+"tpd": 24.0,
+"target": null,
+"actual": null,
+"ach": 0.0,
+"mv": [
+[
+6,
+0.0,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "UPC - Upper Northeast",
+"rank": 7,
+"tpd": 48.0,
+"target": null,
+"actual": null,
+"ach": 0.0,
+"mv": [
+[
+7,
+0.0,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "UPC - Central Northeast",
+"rank": 8,
+"tpd": 34.0,
+"target": null,
+"actual": null,
+"ach": 0.0,
 "mv": [
 [
 8,
-0.852,
+0.0,
 0
 ]
 ],
@@ -892,43 +1020,11 @@
 "tpd": 25.0,
 "target": null,
 "actual": null,
-"ach": 0.754,
+"ach": 0.0,
 "mv": [
 [
 9,
-0.754,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Lower North",
-"rank": 10,
-"tpd": 17.0,
-"target": null,
-"actual": null,
-"ach": 0.6940000000000001,
-"mv": [
-[
-10,
-0.694,
-0
-]
-],
-"rm": {}
-},
-{
-"area": "UPC - Upper Northeast",
-"rank": 11,
-"tpd": 48.0,
-"target": null,
-"actual": null,
-"ach": 0.574,
-"mv": [
-[
-11,
-0.574,
+0.0,
 0
 ]
 ],
@@ -936,31 +1032,31 @@
 },
 {
 "area": "BMA I - North West",
-"rank": 12,
+"rank": 10,
 "tpd": 43.0,
 "target": null,
 "actual": null,
-"ach": 0.544,
+"ach": 0.0,
 "mv": [
 [
-12,
-0.544,
+10,
+0.0,
 0
 ]
 ],
 "rm": {}
 },
 {
-"area": "UPC - Upper North",
-"rank": 13,
-"tpd": 33.0,
+"area": "BMA V - Central",
+"rank": 11,
+"tpd": 31.0,
 "target": null,
 "actual": null,
-"ach": 0.515,
+"ach": 0.0,
 "mv": [
 [
-13,
-0.515,
+11,
+0.0,
 0
 ]
 ],
@@ -968,31 +1064,63 @@
 },
 {
 "area": "UPC - Central",
-"rank": 14,
+"rank": 12,
 "tpd": 20.0,
 "target": null,
 "actual": null,
-"ach": 0.35100000000000003,
+"ach": 0.0,
 "mv": [
 [
-14,
-0.351,
+12,
+0.0,
 0
 ]
 ],
 "rm": {}
 },
 {
-"area": "UPC - Central Northeast",
-"rank": 15,
-"tpd": 34.0,
+"area": "BMA IV - South East",
+"rank": 13,
+"tpd": 28.0,
 "target": null,
 "actual": null,
-"ach": 0.263,
+"ach": 0.0,
+"mv": [
+[
+13,
+0.0,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "BMA II - South West",
+"rank": 14,
+"tpd": 25.0,
+"target": null,
+"actual": null,
+"ach": 0.0,
+"mv": [
+[
+14,
+0.0,
+0
+]
+],
+"rm": {}
+},
+{
+"area": "UPC - Lower South",
+"rank": 15,
+"tpd": 13.0,
+"target": null,
+"actual": null,
+"ach": 0.0,
 "mv": [
 [
 15,
-0.263,
+0.0,
 0
 ]
 ],
@@ -1170,12 +1298,32 @@
 "UPC - Central": 14,
 "UPC - Central Northeast": 15
 }
+],
+[
+"09:31",
+{
+"UPC - West": 1,
+"UPC - Upper North": 2,
+"UPC - Lower North": 3,
+"BMA III - North East": 4,
+"UPC - Lower Northeast": 5,
+"UPC - East": 6,
+"UPC - Upper Northeast": 7,
+"UPC - Central Northeast": 8,
+"UPC - Upper South": 9,
+"BMA I - North West": 10,
+"BMA V - Central": 11,
+"UPC - Central": 12,
+"BMA IV - South East": 13,
+"BMA II - South West": 14,
+"UPC - Lower South": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2026-12-25 00:01",
+"asof": "2026-12-25 09:31",
 "month": "2026-12"
 }
