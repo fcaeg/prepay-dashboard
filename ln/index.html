@@ -1691,7 +1691,7 @@ function battleMain() {
   return `<section class="card"><h2>⚔️ Battle หลัก <span style="font-weight:400;color:var(--muted);font-size:13px">ทุกเขต WW · Lower North ไฮไลต์ · ${st}</span></h2><div class="bgrid">
     ${btRank('post', '📶 Battle Postpay', 'Ranking ตาม %ACH รวม Week (Sheet 8 DAY · สีตามความทันเป้าของวันที่ผ่านไปจาก 8 วัน)', 'บาท')}
     ${btRank('tol', '🌐 Battle TOL', 'Ranking ตาม Rank Battle (%Actual ช่วง Battle · Sheet Dashboard 8 Day Ranking)', 'ราย')}
-    </div><div class="bgrid" style="margin-top:12px">${btIphone(B.iphone)}</div></section>`;
+    </div></section>`;   // iPhone Game Plan card (btIphone) removed at Nami's request, 25 Dec 2026
 }
 function btTips() {
   const B = DATA.battle; if (!B) return;
@@ -2248,7 +2248,7 @@ function warTab() {
   h += `<section class="card howto"><h2>วิธีตั้งกระดาน</h2>อัปโหลดไฟล์ชื่อมีคำว่า <code>War Room</code> (.xlsx หรือ Google Sheet) เข้าโฟลเดอร์ Drive เดิม หน้าเว็บจะอัปเดตเองในรอบถัดไป ไฟล์ใหม่แทนที่ของเดิมทั้งหมด<br>
     คอลัมน์: <code>Board</code> (Battle / สินเชื่อ / Game Plan หรือชื่ออื่น) · <code>หัวข้อ</code> · <code>สินค้า</code> (Device / GIA) · <code>คำค้นรุ่น</code> (เช่น IPHONE 18 PROMAX หลายรุ่นคั่นด้วย |) · <code>เริ่ม</code> · <code>สิ้นสุด</code> · <code>เป้า</code> · <code>ยอดทำได้</code> (กรอกเองสำหรับสินเชื่อ / Game Plan) · <code>หน่วย</code> (เครื่อง / ชิ้น / บาท / ราย) · <code>สาขา</code> (รหัสสาขา คั่นด้วย , ว่าง = ทุกสาขา) · <code>ผู้รับผิดชอบ</code> · <code>สถานะ</code> · <code>หมายเหตุ</code><br>
     Battle ที่ใส่สินค้า + คำค้นรุ่น จะนับยอดขาย Stock และสาขาที่ยังไม่ขายให้อัตโนมัติ<br>
-    Battle หลัก: Postpay / TOL อ่านจาก Sheet ของ HQ ทุก 30 นาที · iPhone Game Plan นับจากไฟล์ daily_sales เป้าต่อวันแก้ได้ที่ <code>pipeline/state/ln_battle_iphone.json</code></section>`;
+    Battle หลัก: Postpay / TOL อ่านจาก Sheet ของ HQ ทุก 30 นาที</section>`;
   $('war').innerHTML = h; btTips();
   $('war').querySelectorAll('[data-gppng]').forEach(b => b.onclick = () => gpPng(+b.dataset.gppng).catch(e => console.error(e)));
   $('war').querySelectorAll('[data-gprank]').forEach(b => b.onclick = () => { GPR.i = +b.dataset.gprank; gpRankShow(); $('gprBox').hidden = false; });
