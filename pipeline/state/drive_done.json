@@ -2464,5 +2464,29 @@
   "kind": "sales",
   "at": "2026-12-25 17:26",
   "ok": true
+ },
+ "1_HLPhyIS0m3W91mYs8DvtnMfIYwGuNmh": {
+  "name": "Self Refresh All Product Rawdata Latest 2 Months.xlsx",
+  "kind": "allprod",
+  "at": "2026-12-25 18:30",
+  "ok": true
+ },
+ "138N5BriPp_j3TcmOkD2h3dyXHkGHjxbR": {
+  "name": "3.Self Refresh TrueVision Rawdata This year 2026 For DB.xlsx",
+  "kind": "tvsraw",
+  "at": "2026-12-25 18:30",
+  "ok": true
+ },
+ "1o98blPr-oG_6RYD6IQf4BopKdxHaNME0": {
+  "name": "3.Self Refresh TrueOnline Rawdata This year 2026 for DB.xlsx",
+  "kind": "tolraw",
+  "at": "2026-12-25 18:30",
+  "ok": true
+ },
+ "1CuV_h8g3Mr9WNvnzMIs6j8yeSJVLvuTD": {
+  "name": "3.Self Refresh Prepaid Rawdata This year 2026.xlsx",
+  "kind": "srpre",
+  "at": "2026-12-25 18:30",
+  "ok": true
  }
 }

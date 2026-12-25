@@ -102,8 +102,8 @@
  "perf_sales_asof": "2026-11-30 21:39",
  "perf_post_asof": "2026-12-15",
  "perf_raw_asof": {
-  "True Online": "2026-12-15",
-  "True Visions": "2026-12-14",
+  "True Online": "2026-12-24",
+  "True Visions": "2026-12-23",
   "Postpay": "2026-12-15"
  },
  "perf_allprod_asof": {
@@ -111,7 +111,7 @@
   "GIA": "2026-12-15",
   "Postpay": "2026-12-15",
   "True Online": "2026-12-15",
-  "True Visions": "2026-12-14"
+  "True Visions": "2026-12-23"
  },
  "perf_pl_month": "2026-08",
  "perf_stock_asof": "2026-11-13 11:30",
@@ -189,9 +189,9 @@
  },
  "sr_asof": {
   "Device": "2026-12-15",
-  "Prepay": "2026-12-14",
+  "Prepay": "2026-12-23",
   "Postpay": "2026-12-15",
-  "True Online": "2026-12-15"
+  "True Online": "2026-12-24"
  },
  "gp_asof": {
   "a08": "2026-12-13 22:49"
