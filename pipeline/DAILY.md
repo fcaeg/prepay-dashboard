@@ -49,6 +49,10 @@ For each file in `pipeline/out/` that changed — always `sales_daily.csv`, `sal
 4. Read ArtifactData collection `data/users/me` doc `check` (up to 5 reads; none or gone = passed).
 5. Delete the old blobs that are no longer referenced (Artifact `delete` with `url` + `path` = old blob id) — optional.
 
+### Sales files saved again in Excel (28 Dec 2026)
+Excel drops leading zeros / long-number digits, which changes the de-duplication key. 15-16 Dec 2026 were counted twice this way (Prepay, Vivo, Tecno);
+the 2,833 + 301 + 167 extra December rows were removed on 28 Dec 2026. `pipeline/dedupe.py` now also matches bill time + shop + product + status before adding rows.
+
 ## 3. Tell Nami
 One short message: data as of <latest sales time>, stock as of <stock time>, today's QTY / Net Amount, and the link
 https://fcaeg.github.io/prepay-dashboard/ (GitHub Pages refreshes in 1–2 minutes).

@@ -15,7 +15,7 @@ Then rebuilds pipeline/out/*.json + sales_daily.csv, and pipeline/build_page.py 
 import argparse, glob, io, json, os, re, sys, zipfile
 import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import vivo, perf, tecno, ln, battle, pdt, selfrefresh
+import vivo, perf, tecno, ln, battle, pdt, selfrefresh, dedupe
 import gia
 
 def _vivo(fn, *a):
@@ -180,7 +180,7 @@ def merge_sales(paths):
         raw, label = read_csv_any(path)
         watch_hits(raw); _vivo(vivo.add_sales, raw); _vivo(tecno.add_sales, raw); _vivo(gia.add_sales, raw); _vivo(perf.add_sales, raw); _vivo(ln.add_sales, raw); _vivo(battle.add_sales, raw); _vivo(battle.gp_add_sales, raw); _vivo(pdt.add_sales, raw)
         new = sim_rows(raw); n0 = 0 if old is None else len(old)
-        add = new if old is None else new[~new.key.isin(set(old.key))]
+        add = dedupe.new_rows(new, old, 'sales')
         changed |= set(_month(add))
         old = new if old is None else pd.concat([old, add])
         bd = pd.to_datetime(new.BILL_DATE, format='%m/%d/%Y %I:%M:%S %p', errors='coerce')

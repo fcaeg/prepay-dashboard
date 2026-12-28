@@ -11,6 +11,7 @@ uses the share of days (8-7-7-8 / 8-7-7-9).
 """
 import glob, hashlib, json, os, re
 import pandas as pd
+import dedupe
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ST = os.path.join(HERE, 'state'); OUT = os.path.join(HERE, 'out')
@@ -114,7 +115,7 @@ def add_sales(raw):
     added = 0
     for m, g in v.groupby(mo):
         name = f'vivo_sales_{m}.csv.gz'; old = _load(name)
-        new = g if old is None else g[~g.key.isin(set(old.key))]
+        new = dedupe.new_rows(g, old, 'vivo')
         added += len(new)
         if len(new): _save((new if old is None else pd.concat([old, new])).sort_values(['BILL_DATE', 'key']), name)
     bd = pd.to_datetime(v.BILL_DATE, format=FMT, errors='coerce')
