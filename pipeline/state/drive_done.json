@@ -2716,5 +2716,41 @@
   "kind": "service",
   "at": "2026-12-29 16:57",
   "ok": true
+ },
+ "1Ik_riKYY_eu53sVpg6e3qtZ4txX9U9Ys": {
+  "name": "12 Retail WW Apple Sheep Target Dec 26_20261215 V.4.xlsx",
+  "kind": "xtarget",
+  "at": "2026-12-29 17:00",
+  "ok": true
+ },
+ "1zaZanAy5Hw4R3Q16g4ias3OXLmgENFB8": {
+  "name": "12 Retail WW Target Extended Service of Dec 26_20261215 V.4.xlsx",
+  "kind": "xtarget",
+  "at": "2026-12-29 17:00",
+  "ok": true
+ },
+ "1YrMp52oocVJPVDpM5iTcoL8hzSOqfCeT": {
+  "name": "12 Retail WW Target Mobile Care of Dec 26_20261215 V.4.xlsx",
+  "kind": "xtarget",
+  "at": "2026-12-29 17:00",
+  "ok": true
+ },
+ "1LuA6Dy79TXads6qEemy9z9CMc84tFqbf": {
+  "name": "12 Retail WW Retention Churn Cap of Dec 26_20261215 V.4.xlsx",
+  "kind": "xtarget",
+  "at": "2026-12-29 17:00",
+  "ok": true
+ },
+ "1olMUZVE-bDzMFTkcuDRhd_Cy-Syb-pQx": {
+  "name": "12 Retail WW Target of Dec 26_20261215 V.4 (1).xlsx",
+  "kind": "target",
+  "at": "2026-12-29 17:00",
+  "ok": true
+ },
+ "1k_ClgSebi1GTyy8wyswqUB17nUpDJqCc": {
+  "name": "12 Retail WW Individual Target of Dec 26_20261215 V.4.xlsx",
+  "kind": "indtarget",
+  "at": "2026-12-29 17:00",
+  "ok": true
  }
 }
