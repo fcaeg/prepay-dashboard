@@ -2620,5 +2620,11 @@
   "kind": "sales",
   "at": "2026-12-29 13:03",
   "ok": true
+ },
+ "19zOYnPacShS8Hosp40V6N3Kru_9jUgPR": {
+  "name": "ตารางงาน_80100782_ 2027-12.xlsx",
+  "kind": "lnsched",
+  "at": "2026-12-29 13:27",
+  "ok": true
  }
 }
