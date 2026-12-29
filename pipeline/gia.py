@@ -118,6 +118,28 @@ def merge_target(fp, month=None):
     _save(out, 'gia_targets.csv'); shutil.copy(fp, os.path.join(ST, 'gia_template.xlsx'))
     print(f'gia: targets {month}: {len(t)} shops, revenue {t.target_rev.sum():,.0f}, qty {t.target_qty.sum():,.0f}')
 
+def merge_retail_target(fp):
+    """'<n> Retail WW Target of <Mon> <yy>' -> the month's GIA target (columns ACC) for the shops of Nami's latest GIA report (Nami, 29 Dec 2026:
+    use the newest target file on every dashboard). A month that has its own GIA_North report keeps that report's targets."""
+    import perf
+    month = perf._month_of(fp); old = _load('gia_targets.csv')
+    if not month or old is None: return
+    if 'src' not in old: old['src'] = ''
+    old['src'] = old.src.fillna('')
+    if ((old.month == month) & (old.src != 'retail')).any(): print(f'gia: {month} has its own GIA report - retail target not used'); return
+    d = pd.read_excel(fp, header=None, dtype=str)
+    hr = next(i for i in range(len(d)) if str(d.iat[i, 1]).strip().upper() == 'CODE')
+    h = [str(v).strip().upper() for v in d.iloc[hr].tolist()]
+    cq, cn = ([j for j, v in enumerate(h) if v == name][nth] for name, nth in (perf.T_Q['GIA'], perf.T_N['GIA']))
+    x = d.iloc[hr + 1:]; x = x[x[1].notna()]; code = x[1].astype(str).str.strip()
+    val = lambda c: dict(zip(code, pd.to_numeric(x[c], errors='coerce').fillna(0)))
+    q, n = val(cq), val(cn); own = old[old.src != 'retail']
+    t = own[own.month == own.month.max()].copy(); miss = [s for s in t.shop if s not in n]
+    if len(miss) == len(t): raise RuntimeError('gia: no known shop in ' + os.path.basename(fp))
+    t['month'] = month; t['src'] = 'retail'; t['target_rev'] = [n.get(s, 0) for s in t.shop]; t['target_qty'] = [q.get(s, 0) for s in t.shop]
+    _save(pd.concat([old[old.month != month], t.astype(str)]), 'gia_targets.csv')
+    print(f'gia: targets {month} from the retail file: {len(t)} shops, revenue {t.target_rev.sum():,.0f}, qty {t.target_qty.sum():,.0f}' + (f' · not in the file: {miss}' if miss else ''))
+
 # ---------- build
 def _sales(month):
     s = _load(f'gia_sales_{month}.csv.gz')

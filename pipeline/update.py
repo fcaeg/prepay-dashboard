@@ -474,7 +474,7 @@ if __name__ == '__main__':
     if a.master:
         import shutil; shutil.copy(a.master, os.path.join(ST, 'master.xlsx')); print('master replaced')
     if a.target: merge_targets(a.target)
-    for fp in a.target: _vivo(perf.merge_target, fp)
+    for fp in a.target: _vivo(perf.merge_target, fp); _vivo(gia.merge_retail_target, fp)
     if a.sales: merge_sales(a.sales)
     if a.stock: merge_stock(a.stock)
     for fp in a.vivo_target: vivo.merge_target(fp)
