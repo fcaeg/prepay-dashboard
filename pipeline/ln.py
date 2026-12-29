@@ -670,8 +670,8 @@ def _xtargets(shops):
     if lon is not None:
         lon = lon[(lon.month == month) & lon.shop.isin(shops) & lon.kpi.isin(['TMC', 'EXTW'])]
         for k, g in lon.groupby('kpi'):
-            g = g[g.asof == g.asof.max()]; key = 'TMC' if k == 'TMC' else 'EXT'
-            act[key] = {'asof': g.asof.iat[0], 'v': {r.shop: float(r.num or 0) for r in g.itertuples()}}
+            g = g[g['asof'] == g['asof'].max()]; key = 'TMC' if k == 'TMC' else 'EXT'
+            act[key] = {'asof': g['asof'].iat[0], 'v': {r.shop: float(r.num or 0) for r in g.itertuples()}}
     return {'m': month, 'ver': ver, 's': sh, 'e': em, 'a': act}
 
 LN_AREA = 'UPC - Lower North'  # column 'เขต 1' of the roster
