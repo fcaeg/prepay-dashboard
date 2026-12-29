@@ -209,7 +209,8 @@ tr.cur td { background: var(--accent-soft); }
 .tssec > b { font-size: 17px; }
 .tstag { background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .04em; padding: 3px 12px; border-radius: 6px; }
 footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.7; }
-@media (max-width: 640px) { .filters { position: static; } select { max-width: 100%; } h1 { font-size: 21px; } }
+.shq { display: none; margin-left: 8px; }
+@media (max-width: 640px) { .shq { display: inline; } .filters { position: static; } select { max-width: 100%; } h1 { font-size: 21px; } }
 </style>
 <script>document.write('<script src="../salesbot/lb.js?v=' + Math.floor(Date.now() / 3e5) + '"><\/script>');</script>
 </head>
@@ -488,7 +489,7 @@ const PR = {
   R: { name: 'Prepay', color: 'var(--pre)', uq: 'ซิม' },
 };
 const $ = id => document.getElementById(id);
-const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], mpS: {}, mpGd: 'b', pb: 'UPC I', pbR: '*', pbG: 'b', skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
+const S = { slF: null, slOpen: null, cv: 'D', cvOpen: [], cvM: [], cvS: [], mpS: {}, mpGd: 'b', pb: 'UPC I', pbR: '*', pbG: 'b', skB: '', skSB: '', skP: '', skS: '', skN: 100, skSort: null, tab: 'ov', per: 'today', k: null, type: '', shop: '', met: 1, split: 'w', roll: 'normal', hm: 'P', dt: 'P', dtv: 'a', sl: '', slN: 50, sfSort: null, stSort: null, mp: 'D', mpSort: null };
 try { const o = JSON.parse(localStorage.getItem('lnmon') || '{}'); delete o.mpBo; Object.assign(S, o, { k: null }); } catch (e) {}  // mpBo is a Set: never restored (an old save holds {})
 const save = () => { try { const { k, slN, skN, mpBo, ...x } = S; for (const key in x) if (x[key] instanceof Set || x[key] instanceof Map) delete x[key]; localStorage.setItem('lnmon', JSON.stringify(x)); } catch (e) {} };
 
@@ -1208,13 +1209,14 @@ function stockTab() {
 // Stock Cover Week figures for one product (D / G): brands -> models -> Matcodes, Model Rank A/B/C; shared by the table and the Excel export
 function cvCalc(p) {
   const rows = skRows().filter(r => r[1] === p), by = {};
-  for (const r of rows) { const b = by[r[13]] || (by[r[13]] = { stock: 0, s28: 0, n28: 0, oos: 0, m: {} }); const m = b.m[r[15]] || (b.m[r[15]] = { stock: 0, s28: 0, n28: 0, oos: 0, c: {} });
-    const c = m.c[r[2]] || (m.c[r[2]] = { d: r[3], stock: 0, s28: 0, n28: 0, oos: 0 });
+  for (const r of rows) { const b = by[r[13]] || (by[r[13]] = { stock: 0, s28: 0, n28: 0, oos: 0, m: {} }); const m = b.m[r[15]] || (b.m[r[15]] = { stock: 0, s28: 0, n28: 0, oos: 0, c: {}, sh: {} });
+    const c = m.c[r[2]] || (m.c[r[2]] = { d: r[3], stock: 0, s28: 0, n28: 0, oos: 0, sh: {} });
+    const ms = m.sh[r[0]] || (m.sh[r[0]] = { stock: 0, s28: 0, n28: 0 }), cs = c.sh[r[0]] || (c.sh[r[0]] = { stock: 0, s28: 0, n28: 0 });
     if (r[4] <= 0 && r[5] > 0) c.oos++;
-    for (const o of [b, m, c]) { o.stock += r[4]; o.s28 += Math.max(0, r[5]); o.n28 += r[6]; }
+    for (const o of [b, m, c, ms, cs]) { o.stock += r[4]; o.s28 += Math.max(0, r[5]); o.n28 += r[6]; }
     if (r[4] > 0) m.has = true; }
   // a model is out in a shop when the shop sold it / had it and holds none of any colour now
-  const shopModel = {}; for (const r of rows) { const k = r[0] + '|' + r[15]; const o = shopModel[k] || (shopModel[k] = { st: 0, sold: 0, b: r[13], m: r[15] }); o.st += r[4]; o.sold += Math.max(0, r[5]); }
+  const shopModel = {}; for (const r of rows) { const k = r[0] + '|' + r[13] + '|' + r[15]; const o = shopModel[k] || (shopModel[k] = { st: 0, sold: 0, b: r[13], m: r[15] }); o.st += r[4]; o.sold += Math.max(0, r[5]); }
   for (const o of Object.values(shopModel)) if (o.st <= 0 && o.sold > 0) { by[o.b].m[o.m].oos++; }
   const cv = o => o.s28 > 0 ? o.stock / (o.s28 / 4) : null;
   // Nami 5 Dec 2026: sort by 28-day sales in baht; Model Rank (ABC) = cumulative share of 28-day baht over all models: first 80% A, next 15% B, last 5% C
@@ -1234,20 +1236,27 @@ function coverView() {
   const rkPill = r => `<span class="pill ${r === 'A' ? 'ok' : r === 'B' ? 'warn' : 'na'}" style="min-width:26px;justify-content:center">${r}</span>`;
   const open = new Set(S.cvOpen); if (S.skB) open.add(S.skB);
   const fill = x => x.s28 - x.stock > 0 ? fmt(Math.ceil(x.s28 - x.stock)) : '—';
+  // which shops hold a model / Matcode (Nami 29 Dec 2026), only while more than one shop is selected: most stock first, then shops that sold it but are out now
+  const multi = selShops().length > 1, inStock = x => Object.values(x.sh).filter(v => v.stock > 0).length;
+  const shBtn = (k, x) => multi ? ` <button type="button" class="btn" data-s="${esc(k)}" aria-expanded="${S.cvS.includes(k)}" style="padding:1px 9px;font-size:11.5px;margin-left:4px;white-space:nowrap">${S.cvS.includes(k) ? '▾' : '▸'} มี ${inStock(x)} สาขา</button>` : '';
+  const shRows = (k, x, pad) => !multi || !S.cvS.includes(k) ? '' : Object.entries(x.sh).filter(([, v]) => v.stock > 0 || v.s28 > 0).sort((a, c) => c[1].stock - a[1].stock || c[1].s28 - a[1].s28 || shopName(a[0]).localeCompare(shopName(c[0]), 'th'))
+    .map(([c, v]) => `<tr data-sh="${esc(c)}" style="font-size:12px;background:var(--bg2,transparent)"><td style="padding-left:${pad}px">🏬 ${esc(shopName(c))} <span style="color:var(--muted)">${esc(c)}</span><b class="shq${v.stock > 0 ? '' : ' down'}">${v.stock > 0 ? fmt(v.stock) + ' ' + PR[p].uq : 'หมด'}</b></td><td></td><td>${big(v.n28)}</td><td>${fmt(v.s28)}</td><td>${fmt(v.s28 / 4, 2)}</td><td><b class="${v.stock > 0 ? '' : 'down'}">${fmt(v.stock)}</b></td><td>${cell(v)}</td><td>${fill(v)}</td><td class="down">${v.stock > 0 ? '' : 'หมด'}</td></tr>`).join('');
   CVX = { p, bs, RK, cv, mods, mcs };
   let h = '<thead><tr><th class="l">Brand / รุ่น</th><th>Model Rank</th><th>ยอดขาย 28 วัน (บาท)</th><th>ขาย 28 วัน</th><th>เฉลี่ย/Week</th><th>Stock</th><th>Cover Week</th><th>ควรเติมให้ถึง 4 Week</th><th>สาขาที่รุ่นนี้หมด</th></tr></thead><tbody>';
   bs.forEach(([b, o], i) => {
     const isOpen = open.has(b) || (!S.cvOpen.length && i < 3);
     h += `<tr class="sub click" data-b="${esc(b)}"><td>${isOpen ? '▾' : '▸'} ${i + 1}. ${esc(b)} <span style="font-weight:400">(${Object.keys(o.m).length} รุ่น)</span></td><td style="font-weight:400;white-space:nowrap">${['A', 'B', 'C'].map(r => { const n = Object.keys(o.m).filter(m => RK[b + '|' + m] === r).length; return n ? r + ' ' + n : ''; }).filter(Boolean).join(' · ')}</td><td>${big(o.n28)}</td><td>${fmt(o.s28)}</td><td>${fmt(o.s28 / 4, 2)}</td><td>${fmt(o.stock)}</td><td>${cell(o)}</td><td>${o.s28 - o.stock > 0 ? fmt(Math.ceil(o.s28 - o.stock)) : '—'}</td><td>${fmt(Object.values(o.m).reduce((a, m) => a + m.oos, 0))}</td></tr>`;
     if (isOpen) h += mods(o).map(([m, x]) => { const mk = b + '|' + m, mo = S.cvM.includes(mk), n = mcs(x).length;
-      return `<tr class="click" data-m="${esc(mk)}"><td style="padding-left:28px"><span style="color:var(--muted);display:inline-block;width:14px">${mo ? '▾' : '▸'}</span><span class="nm" style="max-width:340px" title="${esc(m)}">${esc(m)}</span> <span style="color:var(--muted);font-size:11.5px">(${n} Matcode)</span></td><td>${rkPill(RK[mk])}</td><td>${big(x.n28)}</td><td>${fmt(x.s28)}</td><td>${fmt(x.s28 / 4, 2)}</td><td>${fmt(x.stock)}</td><td>${cell(x)}</td><td>${fill(x)}</td><td class="${x.oos ? 'down' : ''}">${x.oos || '—'}</td></tr>`
-        + (mo ? mcs(x).map(([k, c]) => `<tr style="font-size:12px;background:var(--bg2,transparent)"><td style="padding-left:58px;color:var(--muted)"><b style="font-weight:600;color:var(--ink,inherit)">${esc(k)}</b> <span class="nm" style="max-width:300px" title="${esc(c.d)}">${esc(c.d)}</span></td><td></td><td>${big(c.n28)}</td><td>${fmt(c.s28)}</td><td>${fmt(c.s28 / 4, 2)}</td><td>${fmt(c.stock)}</td><td>${cell(c)}</td><td>${fill(c)}</td><td class="${c.oos ? 'down' : ''}">${c.oos || '—'}</td></tr>`).join('') : ''); }).join('');
+      return `<tr class="click" data-m="${esc(mk)}"><td style="padding-left:28px"><span style="color:var(--muted);display:inline-block;width:14px">${mo ? '▾' : '▸'}</span><span class="nm" style="max-width:340px" title="${esc(m)}">${esc(m)}</span> <span style="color:var(--muted);font-size:11.5px">(${n} Matcode)</span>${shBtn(mk, x)}</td><td>${rkPill(RK[mk])}</td><td>${big(x.n28)}</td><td>${fmt(x.s28)}</td><td>${fmt(x.s28 / 4, 2)}</td><td>${fmt(x.stock)}</td><td>${cell(x)}</td><td>${fill(x)}</td><td class="${x.oos ? 'down' : ''}">${x.oos || '—'}</td></tr>`
+        + shRows(mk, x, 58)
+        + (mo ? mcs(x).map(([k, c]) => `<tr style="font-size:12px;background:var(--bg2,transparent)"><td style="padding-left:58px;color:var(--muted)"><b style="font-weight:600;color:var(--ink,inherit)">${esc(k)}</b> <span class="nm" style="max-width:300px" title="${esc(c.d)}">${esc(c.d)}</span>${shBtn(mk + '|' + k, c)}</td><td></td><td>${big(c.n28)}</td><td>${fmt(c.s28)}</td><td>${fmt(c.s28 / 4, 2)}</td><td>${fmt(c.stock)}</td><td>${cell(c)}</td><td>${fill(c)}</td><td class="${c.oos ? 'down' : ''}">${c.oos || '—'}</td></tr>` + shRows(mk + '|' + k, c, 84)).join('') : ''); }).join('');
   });
   if (!bs.length) h += '<tr><td colspan="9"><div class="empty">ไม่มีข้อมูล</div></td></tr>';
   $('cv').innerHTML = h + '</tbody>';
   $('cv').querySelectorAll('tr[data-b]').forEach(tr => tr.onclick = () => { const b = tr.dataset.b, cur = new Set(S.cvOpen.length ? S.cvOpen : bs.slice(0, 3).map(x => x[0])); cur.has(b) ? cur.delete(b) : cur.add(b); S.cvOpen = [...cur]; if (!S.cvOpen.length) S.cvOpen = ['\u0000']; coverView(); });
   $('cv').querySelectorAll('tr[data-m]').forEach(tr => tr.onclick = () => { const k = tr.dataset.m, i = S.cvM.indexOf(k); i < 0 ? S.cvM.push(k) : S.cvM.splice(i, 1); coverView(); });
-  $('cvSub').textContent = `${PR[p].name} · รวมทุกสีของรุ่นเดียวกัน · เรียง Brand และรุ่นตามยอดขาย 28 วัน (บาท) · Model Rank = สัดส่วนยอดขาย (บาท) สะสมของทุกรุ่น: 80% แรก = A · 15% ถัดไป = B · 5% สุดท้าย (และรุ่นที่ไม่มียอด) = C · Cover Week = Stock ÷ (ขาย 28 วัน ÷ 4) สีแดง = ต่ำกว่า 4 Week · สีเขียว = 4–8 Week · สาขาที่รุ่นนี้หมด = สาขาที่ขายรุ่นนี้ใน 28 วันแต่ตอนนี้ไม่มี Stock ทุกสี · คลิก Brand เพื่อกาง/ย่อ (เปิด 3 Brand แรกไว้) · คลิกรุ่นเพื่อดู Matcode (สาขาที่หมดของ Matcode = สาขาที่ขาย Matcode นี้ใน 28 วันแต่ตอนนี้ Stock เป็น 0) · Export Excel = ตามตัวกรองที่เลือก มีชีต Model, Matcode และรายสาขา (Code สาขา · Matcode · Stock · Cover Week · วันล่าสุดที่เห็น Stock)`;
+  $('cv').querySelectorAll('button[data-s]').forEach(bt => bt.onclick = e => { e.stopPropagation(); const k = bt.dataset.s, i = S.cvS.indexOf(k); i < 0 ? S.cvS.push(k) : S.cvS.splice(i, 1); coverView(); });
+  $('cvSub').textContent = `${PR[p].name} · รวมทุกสีของรุ่นเดียวกัน · เรียง Brand และรุ่นตามยอดขาย 28 วัน (บาท) · Model Rank = สัดส่วนยอดขาย (บาท) สะสมของทุกรุ่น: 80% แรก = A · 15% ถัดไป = B · 5% สุดท้าย (และรุ่นที่ไม่มียอด) = C · Cover Week = Stock ÷ (ขาย 28 วัน ÷ 4) สีแดง = ต่ำกว่า 4 Week · สีเขียว = 4–8 Week · สาขาที่รุ่นนี้หมด = สาขาที่ขายรุ่นนี้ใน 28 วันแต่ตอนนี้ไม่มี Stock ทุกสี · คลิก Brand เพื่อกาง/ย่อ (เปิด 3 Brand แรกไว้) · คลิกรุ่นเพื่อดู Matcode (สาขาที่หมดของ Matcode = สาขาที่ขาย Matcode นี้ใน 28 วันแต่ตอนนี้ Stock เป็น 0)${multi ? ' · กดปุ่ม "มี … สาขา" ท้ายชื่อรุ่นหรือ Matcode เพื่อดูว่ามี Stock ที่สาขาไหน กี่เครื่อง/ชิ้น (สาขาที่ขึ้น หมด = เคยขายใน 28 วันแต่ตอนนี้ไม่มี Stock)' : ''} · Export Excel = ตามตัวกรองที่เลือก มีชีต Model, Matcode และรายสาขา (Code สาขา · Matcode · Stock · Cover Week · วันล่าสุดที่เห็น Stock)`;
 }
 
 // ---------- minimal .xlsx writer (stored zip, inline strings) for the Stock Cover Week export
