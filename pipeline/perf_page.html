@@ -49,6 +49,11 @@ main{max-width:1500px;margin:0 auto;padding:20px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .radar text{font-family:inherit}
 .mini{cursor:pointer}
+.endbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 14px;font-size:12.5px}
+.endbar span{background:#f3f4f6;border-radius:999px;padding:3px 10px}
+.endbar i{font-style:normal;color:var(--muted);font-size:11px}
+.endmini{font-size:11.5px;color:var(--muted);margin:6px 0 4px;line-height:1.5}
+.endmini b{color:var(--ink);font-weight:600}
 .mini:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .mini .go{font-size:12px;color:var(--cur);font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -146,6 +151,7 @@ const MX = D.mix||{}, MIXP = {brand:'Device', giamix:'GIA'};
 // [aq, an, tq, tn] summed over shops for one axis
 const mixSum = (prod,m,br,ax) => { const M=MX[prod]&&MX[prod].months[m]; if(!M) return null; const o=[0,0,0,0]; shopsOf(br).forEach(s=>{const r=M.shops[s]&&M.shops[s][ax]; if(r) r.forEach((v,i)=>o[i]+=v);}); return o; };
 const mixAch = (prod,m,br,ax,mode) => { const o=mixSum(prod,m,br,ax), M=MX[prod]&&MX[prod].months[m]; if(!o) return null; const a=mode==='q'?o[0]:o[1], t=mode==='q'?o[2]:o[3]; return t? a/(t*M.frac)*100 : null; };
+const mixAp = (prod,br,ax) => { const M=MX[prod].months[D.cur], o=[0,0]; shopsOf(br).forEach(s=>{const r=((M.ap||{})[s]||{})[ax]; if(r){o[0]+=r[0];o[1]+=r[1];}}); return o; };   // our shops in All Product: UPC comparisons only
 const mixVals = (prod,m,br,mode) => (MX[prod]?MX[prod].axes:[]).map(ax=>mixAch(prod,m,br,ax,mode||state.mode));
 const SHORT = {'Prepay':'Prepay','Postpay':'Postpay','True Online':'TOL','Device':'Device','GIA':'GIA','True Visions':'TVS'};
 let state = {branch:'ALL', mode:'n'};
@@ -211,6 +217,22 @@ const legendFor = (pid, small) => { const pl = pid==='ebit', rt = pid==='service
 const legend = () => `<div class="legend"><span><i style="background:var(--cur)"></i>${CUR} (ถึง ${C.last_day?+C.last_day.slice(8):'-'} ${TH[+D.cur.slice(5)-1]})</span><span><i style="background:var(--prev)"></i>${PREV} ${hasPrev('sale')?'':'(ยังไม่มีข้อมูล)'}</span><span><i style="background:none;border-top:2px dashed #1b1f24;height:0"></i>100% = Target</span></div>`;
 const PL = D.pl; const plVals = (m,br) => { const M=PL&&PL.months[m]; if(!M) return []; if(br==='ALL') return M.area_idx; const r=M.shops[br]; return (r&&r.idx)||PL.axes.map(()=>null); };
 const plLbl = m => m?mLbl(m):'-';
+/* ---------- data end dates (Nami, 29 Dec 2026: every part shows the last day of its data) ---------- */
+const dLbl = d => { if(!d) return 'รอข้อมูล'; const s=String(d), t=s.slice(11,16); return `${+s.slice(8,10)} ${TH[+s.slice(5,7)-1]} ${(+s.slice(0,4)+543)%100}${t?` ${t} น.`:''}`; };
+const eomOf = m => m ? `${m}-${String(new Date(+m.slice(0,4), +m.slice(5), 0).getDate()).padStart(2,'0')}` : '';
+function endDates(pid){   // [name, last day, source]
+  const raw=Object.assign(D.post_asof?{'Postpay':D.post_asof}:{}, D.raw_asof||{}), SR=['Postpay','True Online','True Visions'], ld=C.last_day_p||{};
+  const tsm=p=>[SHORT[p], (C.src||{})[p]==='allprod'?(D.allprod_asof||{})[p]:ld[p], (C.src||{})[p]==='allprod'?'All Product':'TSM'];
+  if(pid==='sale') return D.products.map(p=>SR.includes(p)?[SHORT[p],raw[p],'Self Refresh']:tsm(p));
+  if(pid==='staff') return D.products.map(p=>SR.includes(p)?[SHORT[p],(D.allprod_asof||{})[p],'All Product']:tsm(p));
+  if(MIXP[pid]){ const X=MX[MIXP[pid]], M=X&&X.months[D.cur]; return M?[['ยอดขายของเรา',M.asof,M.src],['ค่าเทียบ UPC',M.bench_asof,'All Product']]:[]; }
+  if(pid==='ebit') return D.pl?[['P&L',eomOf(D.pl.last),'Performance Report']]:[];
+  if(pid==='service') return [...(D.ret?['Postpay','True Online','True Visions'].map(p=>['Ret. '+SHORT[p],D.ret.months[D.ret.cur].asof[p],'Retention']):[]), ...(D.svc?['Service Level','iCsat','On Time'].map(k=>[k,D.svc.asof[k],'']):[])];
+  if(pid==='longevity') return D.lon?Object.entries(D.lon.kpis).map(([k,v])=>[k==='True Mobile Care'?'TMC':k==='Extended Warranty'?'Ext. Warranty':k,v.asof,k==='Apple Sheep'?'TSM':'']):[];
+  return []; }
+function endGroups(pid){ const g=[]; endDates(pid).forEach(([n,d,src])=>{ const k=dLbl(d)+'|'+src; const x=g.find(z=>z.k===k); if(x) x.n.push(n); else g.push({k,n:[n],d,src}); }); return g; }
+const endBar = pid => { const g=endGroups(pid); return g.length?`<div class="endbar"><b>📅 ข้อมูลสิ้นสุด</b>${g.map(x=>`<span>${x.n.join(' · ')} <b>${dLbl(x.d)}</b>${x.src?` <i>${x.src}</i>`:''}</span>`).join('')}</div>`:''; };
+const endMini = pid => { const g=endGroups(pid).filter(x=>x.n[0]!=='ค่าเทียบ UPC'), one=new Set(g.map(x=>dLbl(x.d))).size===1; return g.length?`<div class="endmini">📅 ข้อมูลสิ้นสุด ${one?`<b>${dLbl(g[0].d)}</b>`:g.map(x=>`${x.n.join(', ')} <b>${dLbl(x.d)}</b>`).join(' · ')}</div>`:''; };
 const RT = D.ret; const RKEY = ['Postpay','True Online','True Visions'];
 const retRec = (m,br,p) => { const M=RT&&m&&RT.months[m]; if(!M) return null; const r = br==='ALL' ? M.area[p] : (M.shops[br]||{})[p]; return r&&r.req? r : null; };
 const retPct = (m,br,p) => { const r=retRec(m,br,p); return r? r.save/r.req*100 : null; };
@@ -276,12 +298,12 @@ service:{title:'Service & Retention · เทียบเกณฑ์ผ่า�
   ['Down Sell','Down Sell ฿ ÷ RC Prev = % ค่าบริการรายเดือนที่ลดลงเมื่อลูกค้าเปลี่ยนเป็นแพ็กเกจที่ถูกกว่า (Share Plan) จาก Downsell_SharePlan_by_shop · ยิ่งต่ำยิ่งดี','ค่าเฉลี่ย UPC (ดัชนีกลับด้าน)']]},
  brand:{title:'Device by Brand · ยอดรายแบรนด์เทียบ Target', how:'% = ยอดจริงของแบรนด์ ÷ Target ถึงวันนี้ (Target เดือน × วันล่าสุดของข้อมูล ÷ วันในเดือน) · เดือนก่อนเทียบ Target ทั้งเดือน · แกน = 8 แบรนด์ที่มี Target สูงสุดของเดือน ที่เหลือรวมเป็น "อื่นๆ" · สลับ Net Amount / QTY ได้ที่ปุ่มด้านบน · 100 (เส้นประ) = ทำได้ตาม Target',
   cols:['แกน','วัดอะไร (ยอดจริง)','เทียบกับ'], rows:[
-  ['แต่ละแบรนด์','ยอด Device (มือถือ + Tablet + iPad) จาก All Product Rawdata แผ่น DEVICE ตาม BRAND · ร้าน WW เท่านั้น','Target by Brand (OPERATION_TARGET_Q / _N) รวมทุกรุ่นของแบรนด์'],
+  ['แต่ละแบรนด์','ยอด Device (มือถือ + Tablet + iPad) จาก TSM daily_sales · ชื่อแบรนด์ / รุ่นจากรหัสสินค้า · ค่าเทียบ UPC จาก All Product Rawdata','Target by Brand (OPERATION_TARGET_Q / _N) รวมทุกรุ่นของแบรนด์'],
   ['อื่นๆ','แบรนด์ที่ Target น้อย (เช่น INFINIX, REALME, ALLDOCUBE)','Target รวมของแบรนด์เหล่านั้น'],
   ['วิเคราะห์รายแกน','สัดส่วนแบรนด์ในยอดขายเทียบ UPC · ราคาเฉลี่ยต่อเครื่อง · สาขาที่ทำได้ดี / ต่ำ · รุ่นที่มี Target สูงสุด','ค่าเฉลี่ย UPC / Target']]},
  giamix:{title:'GIA · ยอดรายแบรนด์เทียบ Target', how:'% = ยอดจริงของแบรนด์ ÷ Target ถึงวันนี้ · เดือนก่อนเทียบ Target ทั้งเดือน · แกน = Apple, Samsung, Suplife (PVL) + อีก 3 แบรนด์ที่ Target สูงสุดของเดือน ที่เหลือรวมเป็น "อื่นๆ" (รวม SUPLIFE ที่ไม่ใช่ PVL) · ไม่นับ TRUE BRAND (ยอด 0 บาท) · สลับ Net Amount / QTY ได้ที่ปุ่มด้านบน',
   cols:['แกน','วัดอะไร (ยอดจริง)','เทียบกับ'], rows:[
-  ['แต่ละแบรนด์','ยอด GIA (Accessory + Gadget + IOT) จาก All Product Rawdata แผ่น GIA ตาม BRAND','Target GIA by Category (Sum of Target QTY / NET) รวมทุกหมวดของแบรนด์'],
+  ['แต่ละแบรนด์','ยอด GIA (Accessory + Gadget + IOT) จาก TSM daily_sales (กติกาเดียวกับ GIA Dashboard) · ค่าเทียบ UPC จาก All Product Rawdata','Target GIA by Category (Sum of Target QTY / NET) รวมทุกหมวดของแบรนด์'],
   ['อื่นๆ','แบรนด์ที่เหลือทั้งหมด','Target รวมของแบรนด์เหล่านั้น'],
   ['วิเคราะห์รายแกน','สัดส่วนแบรนด์ในยอด GIA เทียบ UPC · สาขาที่ทำได้ดี / ต่ำ · หมวดย่อยที่มี Target สูงสุดของแบรนด์','ค่าเฉลี่ย UPC / Target']]},
  ebit:{title:'EBIT & Revenue · ต่อ ตร.ม. และต่อพนักงาน', how:'ดัชนี = ค่าของเรา ÷ ค่าเฉลี่ย UPC ของสาขาประเภทเดียวกัน × 100 (แกนต้นทุนกลับด้าน: ยิ่งต่ำยิ่งดี) · ภาพรวม __AREA__ ถ่วงตามประเภทและขนาดของแต่ละสาขา · ข้อมูลจาก Performance Report (Model WW) ซึ่งช้ากว่าเดือนปัจจุบันราว 3 เดือน · พื้นที่ = SQM All · สาขา DTAC (D) ใช้ 10 ตร.ม. และเทียบ UPC Non Matching (GM/คน เทียบ DTAC COCO) · ค่าเกิน 150 ตัดที่ 150 ในกราฟ<br><b>สูตรในไฟล์:</b> Revenue = ขายบริการ + Non Sale (Retention, Upsell, Renew, SQT, Bill/Kiosk) + ขายสินค้า · GM = (ขายสินค้า − ต้นทุนสินค้า) + ขายบริการ + Non Sale · EBITDA = GM − Front Cost (พนักงาน, การตลาด, อาคาร/ค่าเช่า, บริหาร) − ต้นทุนผันแปร (MDR, ดอกเบี้ย 0%, WH) · EBIT = EBITDA − ค่าเช่า Asset − ค่าเสื่อม',
@@ -306,6 +328,8 @@ function showHint(id){ const h=HINT[id]; const el=document.createElement('div');
 state.axis = {};
 const DM = D.dims || {};
 const AP_ASOF = D.allprod_asof || {};
+const TSM = D.tsm || {};
+const DET_ASOF = p => TSM[p] ? TSM[p].asof : AP_ASOF[p], DET_SRC = p => TSM[p] ? 'TSM' : 'All Product Rawdata';
 const dimLbl = {ACTIVITY_GROUP:'ประเภทการขาย', GP_SKU:'กลุ่มสินค้า (SKU)', CAMPAIGN_GROUP_LV1:'แคมเปญ', NET_RC_TIER:'ช่วงค่าบริการ (RC)', BRAND:'แบรนด์เครื่อง',
   CAMPIGN_CODE:'แคมเปญ / แพ็กเกจ', RC_TIER:'ช่วงค่าบริการ (RC)', FLAG_BUNDLE:'ขายเดี่ยว / พ่วง', TECHNOLOGY:'เทคโนโลยี', SUB_PRODUCT:'ประเภท TVS NOW',
   'ที่มา':'ที่มาของยอด TVS', CATEGORY:'หมวดสินค้า', SUB_CATEGORY:'หมวดย่อย', PRICE_TIER:'ช่วงราคา', CAPACITY:'ความจุ', 'เบอร์มงคล':'แคมเปญเบอร์มงคล (All Product)', SUB_PRODUCT:'ประเภท TVS NOW'};
@@ -510,11 +534,11 @@ function summary(){
   const cards=PILLARS.map(p=>{
     if(p.pending) return `<div class="card mini" onclick="go('${p.id}')"><h3>${p.name}</h3><div class="sub">${p.th}</div><div class="pending" style="padding:80px 10px">รอข้อมูล</div><div class="go">กดเพื่อดู Detail →</div></div>`;
     const ex = p.id==='ebit' ? `<div class="sub" style="margin-top:-6px">ข้อมูล ${plLbl(PL.last)} · ข้อมูลช้ากว่าเดือนปัจจุบัน</div>` : '';
-    return `<div class="card mini" onclick="go('${p.id}')"><h3>${p.name}${infoBtn(p.id)}</h3><div class="sub">${p.basis}</div>${ex}${radar(p.items.map(i=>SHORT[i]||(p.id==='ebit'?i.replace(' / ตร.ม.','').replace('GM / พนักงาน','GM/คน'):i)),seriesFor(p.id,br),{w:300,h:300,small:true,pad:64})}${legendFor(p.id,true)}<div class="go">กดเพื่อดู Detail →</div></div>`;
+    return `<div class="card mini" onclick="go('${p.id}')"><h3>${p.name}${infoBtn(p.id)}</h3><div class="sub">${p.basis}</div>${ex}${radar(p.items.map(i=>SHORT[i]||(p.id==='ebit'?i.replace(' / ตร.ม.','').replace('GM / พนักงาน','GM/คน'):i)),seriesFor(p.id,br),{w:300,h:300,small:true,pad:64})}${legendFor(p.id,true)}${endMini(p.id)}<div class="go">กดเพื่อดู Detail →</div></div>`;
   }).join('');
   return `<div class="row"><h2 style="margin:0">${br==='ALL'?`__AREA__ (${D.shops.length} สาขา)`:nameOf(br)}</h2><div class="spacer"></div><span style="font-size:12px;color:var(--muted)">Sale / Staff / Brand / GIA:</span>${modeSeg()}</div>
   <div class="grid g5 radars">${cards}</div>
-  <div class="note">% = ยอดจริง ÷ Target ถึงวันนี้ (Target เดือน × ${(C.frac*100).toFixed(0)}% ของเดือน) · TSM (Device, GIA) ถึง ${D.sales_asof||'-'} · ${Object.entries(Object.assign(D.post_asof?{'Postpay':D.post_asof}:{}, D.raw_asof||{})).map(([k,v])=>`${SHORT[k]} ถึง ${v}`).join(' · ')}</div>`;
+  <div class="note">% = ยอดจริง ÷ Target ถึงวันนี้ (Target เดือน × ${(C.frac*100).toFixed(0)}% ของเดือน) · TSM (Device, GIA, Prepay) ถึง ${dLbl(D.sales_asof)} · ${Object.entries(Object.assign(D.post_asof?{'Postpay':D.post_asof}:{}, D.raw_asof||{})).map(([k,v])=>`${SHORT[k]} ถึง ${dLbl(v)}`).join(' · ')}</div>`;
 }
 const nameOf = s => (D.shops.find(x=>x.shop===s)||{name:s}).name.replace('True Shop ','');
 
@@ -654,11 +678,11 @@ function mixAnalysis(pid){
     else bad.push('ไม่มี Target ของเดือนนี้');
     if(a!=null&&p!=null) (a>=p?good:bad).push(`${a>=p?'ดีขึ้น':'ลดลง'}จากเดือนก่อน (${p.toFixed(0)}% → ${a.toFixed(0)}%)`);
     // mix share vs UPC
-    const tot=X.axes.reduce((z,k)=>{const q=mixSum(prod,D.cur,br,k); return z+(q?(mode==='q'?q[0]:q[1]):0);},0);
+    const w=mixAp(prod,br,ax), tot=X.axes.reduce((z,k)=>z+mixAp(prod,br,k)[mode==='q'?0:1],0);
     const U=M.bench.UPC; const uTot=U?Object.values(U.v).reduce((z,v)=>z+(mode==='q'?v[0]:v[1]),0):0, uAx=U&&U.v[ax]?(mode==='q'?U.v[ax][0]:U.v[ax][1]):0;
-    if(tot&&uTot){ const sh=(mode==='q'?o[0]:o[1])/tot*100, us=uAx/uTot*100; const d=sh-us;
+    if(tot&&uTot){ const sh=(mode==='q'?w[0]:w[1])/tot*100, us=uAx/uTot*100; const d=sh-us;
       if(Math.abs(d)>=2) (d>0?good:bad).push(`สัดส่วนใน${prod==='Device'?'ยอด Device':'ยอด GIA'} ${sh.toFixed(1)}% ${d>0?'สูงกว่า':'ต่ำกว่า'} UPC (${us.toFixed(1)}%)`); }
-    if(prod==='Device'&&o&&o[0]&&U&&U.v[ax]&&U.v[ax][0]){ const asp=o[1]/o[0], uasp=U.v[ax][1]/U.v[ax][0], tasp=o[2]?o[3]/o[2]:null;
+    if(prod==='Device'&&w[0]&&U&&U.v[ax]&&U.v[ax][0]){ const asp=w[1]/w[0], uasp=U.v[ax][1]/U.v[ax][0], tasp=o[2]?o[3]/o[2]:null;
       (asp>=uasp*0.97?good:bad).push(`ราคาเฉลี่ย ${fmtN(asp)} ฿/เครื่อง ${asp>=uasp?'สูงกว่า':'ต่ำกว่า'} UPC (${fmtN(uasp)} ฿)${tasp?` · Target ${fmtN(tasp)} ฿`:''}`); }
     if(br==='ALL'){
       const rows=D.shops.map(s=>{const r=M.shops[s.shop][ax]; return {name:s.name.replace('True Shop ',''), v:mixAch(prod,D.cur,s.shop,ax,mode), r};});
@@ -681,8 +705,8 @@ function stockBy(prod, list){ const o={}; if(!SK) return o;
   return o; }
 function bestSellers(prod, ax){
   const X=MX[prod], M=X.months[D.cur], br=state.branch, mode=state.mode, k_=mode==='q'?0:1, scope=br==='ALL'?'UN':br;
-  const node=((DM[D.cur]||{})[prod]||{})[scope], items=node&&node.dims['สินค้า'];
-  if(!items) return '<div class="note">ยังไม่มีข้อมูลรายรุ่น (All Product Rawdata)</div>';
+  const node=TSM[prod]?TSM[prod].scope[scope]:((DM[D.cur]||{})[prod]||{})[scope], items=node&&node.dims['สินค้า'];
+  if(!items) return '<div class="note">ยังไม่มียอดขายรายรุ่นของเดือนนี้</div>';
   const inAx = b => (X.axes.includes(b)?b:'อื่นๆ')===ax;
   const list=shopsOf(br), tgt={}; list.forEach(s=>Object.entries((X.mt||{})[s]||{}).forEach(([k,v])=>{ const t=tgt[k]||(tgt[k]=[0,0]); t[0]+=v[0]; t[1]+=v[1]; }));
   const rows=Object.entries(items).map(([k,v])=>{ const z=itemSplit(k); return {...z, q:v[0], n:v[1]}; }).filter(z=>inAx(z.b));
@@ -690,7 +714,7 @@ function bestSellers(prod, ax){
   let html='';
   if(prod==='Device'){
     const agg={}; rows.forEach(z=>{ const key=normK(z.m)||'(ไม่ระบุรุ่น)'; const a=agg[key]||(agg[key]={m:z.m||'(ไม่ระบุรุ่น)', c:z.c, q:0, n:0}); a.q+=z.q; a.n+=z.n; });
-    const stk=stockBy(prod, list), day=+((AP_ASOF[prod]||'').slice(8))||1;
+    const stk=stockBy(prod, list), day=+((DET_ASOF(prod)||'').slice(8))||1;
     const r=Object.entries(agg).map(([key,a])=>{ const t=tgt[key]; const tt=t?t[k_]*M.frac:null; const sk=stk[key]; return {...a, key, tt, v: tt? (mode==='q'?a.q:a.n)/tt*100 : null, sk:sk?sk.main:0, cover: a.q>0 ? (sk?sk.main:0)/(a.q/day) : null}; }).sort((a,b)=>(mode==='q'?b.q-a.q:b.n-a.n));
     const idle=Object.entries(stk).filter(([key,z])=>!agg[key]&&z.main>0&&inAx(z.b)).sort((a,b)=>b[1].main-a[1].main);
     const out=r.filter(a=>a.q>=2&&a.sk===0);
@@ -716,21 +740,21 @@ function bestSellers(prod, ax){
       ${SK&&idle.length?`<div class="note"><b>มี Stock แต่ยังไม่มียอดขายเดือนนี้:</b> ${idle.slice(0,12).map(([k,z])=>`${z.m} (${fmtN(z.main)} ชิ้น)`).join(' · ')}</div>`:''}`;
   }
   return `<details style="margin-top:10px" ${state.bsOpen?'open':''} ontoggle="state.bsOpen=this.open"><summary style="cursor:pointer;font-weight:600;display:inline-block;padding:6px 14px;border:1px solid var(--cur);color:var(--cur);border-radius:999px">${prod==='Device'?'📱 ดูรุ่นที่ขายดี':'🎧 ดูสินค้าที่ขายดี'} · ${ax}</summary>
-    <div class="sub" style="margin-top:6px">${br==='ALL'?'__AREA__':nameOf(br)} · เรียงตาม ${mode==='q'?'QTY':'Net'} · All Product Rawdata ถึง ${AP_ASOF[prod]||'-'} · ${prod==='Device'?'Target รุ่น จากไฟล์ Target by Brand':'Target หมวดย่อยของแบรนด์ จากไฟล์ Target GIA by Category'} (Target ถึงวันนี้ = ${(M.frac*100).toFixed(0)}% ของเดือน)${SK?` · Stock ณ ${SK.asof} (ไฟล์ stock_balance_report ล่าสุด · พร้อมขาย = MAIN_STOCK ไม่รวมเครื่อง Demo · พอขาย = Stock ÷ ยอดขายเฉลี่ยต่อวันเดือนนี้)`:''}</div>${html}</details>`;
+    <div class="sub" style="margin-top:6px">${br==='ALL'?'__AREA__':nameOf(br)} · เรียงตาม ${mode==='q'?'QTY':'Net'} · ${DET_SRC(prod)} ถึง ${dLbl(DET_ASOF(prod))} · ${prod==='Device'?'Target รุ่น จากไฟล์ Target by Brand':'Target หมวดย่อยของแบรนด์ จากไฟล์ Target GIA by Category'} (Target ถึงวันนี้ = ${(M.frac*100).toFixed(0)}% ของเดือน)${SK?` · Stock ณ ${SK.asof} (ไฟล์ stock_balance_report ล่าสุด · พร้อมขาย = MAIN_STOCK ไม่รวมเครื่อง Demo · พอขาย = Stock ÷ ยอดขายเฉลี่ยต่อวันเดือนนี้)`:''}</div>${html}</details>`;
 }
 function detailMix(pid){
   const prod=MIXP[pid], X=MX[prod], br=state.branch, mode=state.mode, M=X.months[D.cur], Pm=D.prev&&X.months[D.prev], P_=PILLARS.find(p=>p.id===pid);
   const cur=mixVals(prod,D.cur,br), prv=Pm?mixVals(prod,D.prev,br):X.axes.map(()=>null);
   const k_=mode==='q'?0:1, U=M.bench.UPC, uTot=U?Object.values(U.v).reduce((z,v)=>z+v[k_],0):0;
-  const tot=X.axes.reduce((z,ax)=>z+mixSum(prod,D.cur,br,ax)[k_],0);
+  const tot=X.axes.reduce((z,ax)=>z+mixAp(prod,br,ax)[k_],0);
   const rows=X.axes.map((ax,i)=>{ const o=mixSum(prod,D.cur,br,ax); const us=U&&U.v[ax]&&uTot?U.v[ax][k_]/uTot*100:null;
-    return `<tr><td><b>${ax}</b></td><td>${fmtN(o[k_])}</td><td>${fmtN(o[k_+2]*M.frac)}</td><td>${fmtN(o[k_+2])}</td><td><span class="pill p-${cls(cur[i])}">${fmtP(cur[i])}</span></td><td>${fmtP(prv[i])}</td><td>${delta(cur[i],prv[i])}</td><td>${tot?(o[k_]/tot*100).toFixed(1)+'%':'–'}</td><td>${us==null?'–':us.toFixed(1)+'%'}</td></tr>`; }).join('');
+    return `<tr><td><b>${ax}</b></td><td>${fmtN(o[k_])}</td><td>${fmtN(o[k_+2]*M.frac)}</td><td>${fmtN(o[k_+2])}</td><td><span class="pill p-${cls(cur[i])}">${fmtP(cur[i])}</span></td><td>${fmtP(prv[i])}</td><td>${delta(cur[i],prv[i])}</td><td>${tot?(mixAp(prod,br,ax)[k_]/tot*100).toFixed(1)+'%':'–'}</td><td>${us==null?'–':us.toFixed(1)+'%'}</td></tr>`; }).join('');
   const sh=D.shops.map(s=>({s,v:X.axes.map(ax=>mixAch(prod,D.cur,s.shop,ax,mode))})).map(x=>({...x,avg:avg(x.v)})).sort((a,b)=>(a.avg??999)-(b.avg??999));
   const shRows=sh.map(({s,v,avg:av})=>`<tr ${s.shop===br?'style="outline:2px solid var(--cur)"':''}><td onclick="pick('${s.shop}')">${s.name.replace('True Shop ','')}</td>${v.map((z,i)=>{const r=M.shops[s.shop][X.axes[i]]; return `<td class="c" style="${hmColor(z)}">${fmtP(z)}<div style="font-size:10px;font-weight:400">${fmtN(r[k_])} / ${fmtN(r[k_+2]*M.frac)}</div></td>`;}).join('')}<td class="c"><span class="pill p-${cls(av)}">${fmtP(av)}</span></td></tr>`).join('');
-  return `<div class="row"><h2 style="margin:0">${P_.name}${infoBtn(pid)}</h2><span style="color:var(--muted)">${CUR} ถึง ${M.asof?+M.asof.slice(8):'-'} ${TH[+D.cur.slice(5)-1]} (All Product Rawdata)</span><div class="spacer"></div>${modeSeg()}</div>
+  return `<div class="row"><h2 style="margin:0">${P_.name}${infoBtn(pid)}</h2><span style="color:var(--muted)">${CUR} ถึง ${M.asof?+M.asof.slice(8):'-'} ${TH[+D.cur.slice(5)-1]} (${M.src})</span><div class="spacer"></div>${modeSeg()}</div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${mode==='q'?'QTY':'Net Amount'}</h3><div class="sub">${P_.basis}</div>${radar(X.axes,seriesFor(pid,br))}${legendFor(pid)}</div>
-    <div class="card"><h3>ตัวเลข</h3><div class="sub">${br==='ALL'?'รวม '+D.shops.length+' สาขา':nameOf(br)} · ${mode==='q'?(prod==='Device'?'เครื่อง':'ชิ้น'):'บาท'} · Mix = สัดส่วนในยอดรวม</div>
+    <div class="card"><h3>ตัวเลข</h3><div class="sub">${br==='ALL'?'รวม '+D.shops.length+' สาขา':nameOf(br)} · ${mode==='q'?(prod==='Device'?'เครื่อง':'ชิ้น'):'บาท'} · Mix = สัดส่วนในยอดรวม (เรา และ UPC จาก All Product ถึง ${dLbl(M.bench_asof)})</div>
       <table><thead><tr><th>แบรนด์</th><th>ยอดจริง</th><th>Target ถึงวันนี้</th><th>Target เดือน</th><th>%</th><th>${PREV}</th><th>เปลี่ยน</th><th>Mix เรา</th><th>Mix UPC</th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>
   ${mixAnalysis(pid)}
@@ -776,7 +800,8 @@ function mongkolCard(){
    ${rows.map(x=>`<tr ${x.s.shop===state.branch?'style="outline:2px solid var(--cur)"':''}><td style="text-align:left" onclick="pick('${x.s.shop}')">${x.s.name.replace('True Shop ','')}</td><td>${x.z.n}</td><td>${fmtN(x.z.t)}</td><td>${fmtN(x.z.t*MG.frac)}</td><td><b>${fmtN(x.z.a)}</b></td><td><span class="pill p-${cls(x.v)}">${fmtP(x.v)}</span></td><td>${x.z.hit}</td><td style="${x.z.zero?'color:var(--bad)':''}">${x.z.zero}</td></tr>`).join('')}</tbody></table></div>
    <div class="note">เรียงจากสาขาที่ % ต่ำสุด · ดูรายคนได้ที่หน้า Staff Productivity → เลือก Postpay · ใช้ไฟล์นี้เป็นตัวเลขหลักของเบอร์มงคล (นับครบกว่าแคมเปญเบอร์มงคลใน All Product Rawdata ซึ่งเก็บไว้ดูสัดส่วนประเภทเท่านั้น)</div></div>`;
 }
-const empNode = (p,id,m) => (((DM[m||D.cur]||{})[p]||{})['E:'+id]) || null;
+const apNode = (p,id) => (((DM[D.cur]||{})[p]||{})['E:'+id]) || null;
+const empNode = (p,id) => TSM[p] ? (TSM[p].scope['E:'+id]||null) : apNode(p,id);   // Device / GIA from TSM, the rest from All Product
 const luckyOf = n => { const d=n&&n.dims['เบอร์มงคล']; if(!d) return null; let q=0,t=0; Object.entries(d).forEach(([k,v])=>{t+=v[0]; if(k.startsWith('มงคล')) q+=v[0];}); return {q,t,sh:t?q/t*100:null}; };
 const itemSplit = k => { const [m,b,c]=k.split('|'); return {m,b,c}; };
 function staffProdTable(ids, p){
@@ -791,18 +816,18 @@ function staffProdTable(ids, p){
   const head = p==='Postpay'?'เบอร์มงคล (ยอด / Target เดือน)':(p==='Device'||p==='GIA')?'ขายมากสุด (สินค้า · แบรนด์)':p==='True Visions'?'ประเภทหลัก':'ช่วง RC หลัก';
   return `<div class="scroll"><table><thead><tr><th>#</th><th>พนักงาน</th><th>สาขา</th><th>ยอดจริง (${mode==='q'?'QTY':'Net'})</th><th>Indy Target ถึงวันนี้</th><th>%</th><th>${head}</th></tr></thead><tbody>
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${r.e.name}${moreBtn(r.id,p)}</td><td style="text-align:left">${nameOf(r.e.shop)}</td><td>${fmtN(r.a)}</td><td>${hasT?fmtN(r.t):'–'}</td><td><span class="pill p-${cls(r.v)}">${fmtP(r.v)}</span></td><td style="text-align:left">${r.extra}</td></tr>`).join('')}</tbody></table></div>
-  <div class="note">ยอดจริงและ % ตามสูตร Staff Productivity · คอลัมน์ขวาสุดมาจาก All Product Rawdata (ถึง ${AP_ASOF[p]||'-'}) · กด "ดูเพิ่มเติม" เพื่อเจาะการขายรายคน</div>`;
+  <div class="note">ยอดจริงและ % ตามสูตร Staff Productivity · คอลัมน์ขวาสุดมาจาก ${DET_SRC(p)} (ถึง ${dLbl(DET_ASOF(p))}) · กด "ดูเพิ่มเติม" เพื่อเจาะการขายรายคน</div>`;
 }
 function staffSection(id, p){
   const e=C.staff[id], r=e.p[p], mode=state.mode, k_=mode==='q'?0:1;
   const t=(r['t'+mode]||0)*frs(C,p), a=r['a'+mode]||0, v=t?a/t*100:null;
-  const n=empNode(p,id), shop=((DM[D.cur]||{})[p]||{})[e.shop], un=((DM[D.cur]||{})[p]||{}).UN;
+  const n=empNode(p,id), shop=((DM[D.cur]||{})[p]||{})[e.shop], un=TSM[p]?TSM[p].scope.UN:((DM[D.cur]||{})[p]||{}).UN;
   const good=[], bad=[];
   if(v!=null) (v>=100?good:bad).push(`ทำได้ <b>${v.toFixed(0)}%</b> ของ Indy Target ถึงวันนี้ (${fmtN(a)} จาก ${fmtN(t)})`);
   if(p==='Postpay'&&MG){ const g=mgStaff(id), gv=mgPct(g), sz=MG.shops[e.shop];
     if(g) (gv>=100?good:bad).push(`เบอร์มงคล <b>${fmtN(g.a)} เบอร์</b> จาก Target ${fmtN(g.t)} = ${gv.toFixed(0)}% ของ Target ถึงวันนี้ (สาขา ${fmtP(mgPct(sz))} · __AREA__ ${fmtP(mgPct(MG.area))})`); }
   if(p==='Prepay') return `<h4 style="margin:16px 0 4px">Prepay</h4>${lists(good, bad)}<div class="note">รายละเอียดซิมเติมเงินรายรุ่นดูได้ที่ Prepay Dashboard</div>`;
-  if(!n||!n.dims.ALL) return `<h4 style="margin:16px 0 4px">${p}</h4>${lists(good, [...bad, 'ไม่พบรายการขายในไฟล์ All Product Rawdata'])}`;
+  if(!n||!n.dims.ALL) return `<h4 style="margin:16px 0 4px">${p}</h4>${lists(good, [...bad, 'ไม่พบรายการขายใน '+DET_SRC(p)])}`;
   const tot=n.dims.ALL.ALL[0], ref=un;
   const refT=ref&&ref.dims.ALL?ref.dims.ALL.ALL[0]:0;
   if((p==='Postpay'||p==='Device'||p==='GIA')&&tot&&refT){ const ap=n.dims.ALL.ALL[1]/tot, au=ref.dims.ALL.ALL[1]/refT;
@@ -830,12 +855,13 @@ function staffSection(id, p){
       ${it.map(([k,x])=>{const z=itemSplit(k); return `<tr><td style="text-align:left">${z.m}</td><td style="text-align:left">${z.b}</td><td style="text-align:left">${z.c}</td><td>${fmtN(x[0])}</td><td>${fmtN(x[1])}</td></tr>`;}).join('')}</tbody></table></div></details>`;
   }
   const show = p==='Postpay'?['เบอร์มงคล','ACTIVITY_GROUP','CAMPAIGN_GROUP_LV1','NET_RC_TIER','GP_SKU']: p==='True Online'?['RC_TIER','FLAG_BUNDLE','TECHNOLOGY']: p==='True Visions'?['SUB_PRODUCT']: ['BRAND','SUB_CATEGORY','PRICE_TIER'];
-  show.filter(d=>n.dims[d]).forEach(d=>{
-    const rows=Object.entries(n.dims[d]).sort((x,y)=>y[1][0]-x[1][0]);
-    tbl+=`<details ${d==='เบอร์มงคล'?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">${dimLbl[d]||d}</summary><table style="margin-top:6px"><thead><tr><th>${dimLbl[d]||d}</th><th>จำนวน</th><th>Net ฿</th><th>สัดส่วน</th><th>ทีม __AREA__</th></tr></thead><tbody>
-      ${rows.map(([val,x])=>{const u=ref&&ref.dims[d]&&ref.dims[d][val]; const su=u&&refT?u[0]/refT*100:null; const so=x[0]/tot*100; return `<tr><td style="text-align:left"><b>${val}</b></td><td>${fmtN(x[0])}</td><td>${fmtN(x[1])}</td><td>${so.toFixed(0)}%</td><td>${su==null?'–':su.toFixed(0)+'%'}</td></tr>`;}).join('')}</tbody></table></details>`;
+  show.forEach(d=>{ const useAp=!n.dims[d]&&TSM[p], N=useAp?apNode(p,id):n, R=useAp?((DM[D.cur]||{})[p]||{}).UN:ref; if(!N||!N.dims[d]) return;
+    const nT=((N.dims.ALL||{}).ALL||[0])[0], rT=R&&R.dims.ALL?R.dims.ALL.ALL[0]:0;
+    const rows=Object.entries(N.dims[d]).sort((x,y)=>y[1][0]-x[1][0]);
+    tbl+=`<details ${d==='เบอร์มงคล'?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">${dimLbl[d]||d}${useAp?` <span style="font-weight:400;color:var(--muted);font-size:12px">(All Product ถึง ${dLbl(AP_ASOF[p])})</span>`:''}</summary><table style="margin-top:6px"><thead><tr><th>${dimLbl[d]||d}</th><th>จำนวน</th><th>Net ฿</th><th>สัดส่วน</th><th>ทีม __AREA__</th></tr></thead><tbody>
+      ${rows.map(([val,x])=>{const u=R&&R.dims[d]&&R.dims[d][val]; const su=u&&rT?u[0]/rT*100:null; const so=nT?x[0]/nT*100:0; return `<tr><td style="text-align:left"><b>${val}</b></td><td>${fmtN(x[0])}</td><td>${fmtN(x[1])}</td><td>${so.toFixed(0)}%</td><td>${su==null?'–':su.toFixed(0)+'%'}</td></tr>`;}).join('')}</tbody></table></details>`;
   });
-  return `<h4 style="margin:16px 0 4px">${p} <span style="font-weight:400;color:var(--muted);font-size:12px">· ${fmtN(tot)} รายการ · ${fK(n.dims.ALL.ALL[1])} ฿ (All Product ถึง ${AP_ASOF[p]||'-'})</span></h4>${lists(good.slice(0,7), bad.slice(0,7))}${tbl}`;
+  return `<h4 style="margin:16px 0 4px">${p} <span style="font-weight:400;color:var(--muted);font-size:12px">· ${fmtN(tot)} รายการ · ${fK(n.dims.ALL.ALL[1])} ฿ (${DET_SRC(p)} ถึง ${dLbl(DET_ASOF(p))})</span></h4>${lists(good.slice(0,7), bad.slice(0,7))}${tbl}`;
 }
 function showStaff(id, p){
   const e=C.staff[id]; if(!e) return; const prods = p&&p!=='ALL' ? [p] : D.products;
@@ -843,7 +869,7 @@ function showStaff(id, p){
   el.innerHTML=`<div class="hint hint-wide" role="dialog"><button class="x" aria-label="ปิด">×</button><h3>${e.name}</h3><div class="sub">${e.role} · ${nameOf(e.shop)} · ${CUR} · เทียบกับทีม __AREA__</div>
     ${p&&p!=='ALL'?`<div style="margin-top:6px"><button onclick="this.closest('.hint-bg').remove();showStaff('${id}','ALL')" style="font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer">ดูทุกสินค้า</button></div>`:''}
     ${prods.map(x=>staffSection(id,x)).join('')}
-    <div class="how">% เทียบ Indy Target ใช้ยอดเดียวกับหน้า Staff Productivity · รายละเอียดแยกประเภท / สินค้า / เบอร์มงคล มาจาก All Product Rawdata ตาม SALE_ID (ไม่นับ Suspend / Terminate) · "ทีม" = สัดส่วนของทั้ง __AREA__</div></div>`;
+    <div class="how">% เทียบ Indy Target ใช้ยอดเดียวกับหน้า Staff Productivity · รายละเอียดแยกประเภท / สินค้า / เบอร์มงคล ของ Device / GIA มาจาก TSM ตาม SALE_CODE · ของ Postpay / TOL / TVS มาจาก All Product Rawdata ตาม SALE_ID (ไม่นับ Suspend / Terminate) · "ทีม" = สัดส่วนของทั้ง __AREA__</div></div>`;
   const close=()=>el.remove(); el.onclick=ev=>{ if(ev.target===el||ev.target.classList.contains('x')) close(); };
   document.addEventListener('keydown',function k(ev){ if(ev.key==='Escape'){close();document.removeEventListener('keydown',k);} });
   document.body.appendChild(el); wrapTables(el);
@@ -864,7 +890,7 @@ function mixStaffTable(pid){
   const rows=ids.map(id=>{ const e=C.staff[id], by={}; X.axes.forEach(a=>by[a]=empAxis(prod,id,a,mode)||{a:0,t:0,v:null});
     const tot=Object.values(by).reduce((s,x)=>s+x.a,0), r=e.p[prod], t=(r['t'+mode]||0)*frs(C,prod), a=r['a'+mode]||0;
     return {id,e,by,tot,v:t?a/t*100:null}; }).filter(x=>x.tot>0||x.v!=null).sort((x,y)=>y.tot-x.tot);
-  return `<div class="card" style="margin-top:16px"><h3>Staff Ranking · ${prod}</h3><div class="sub">เรียงจากยอดรวมสูงสุด · ${mode==='q'?'จำนวนชิ้น':'Net ฿'} รายแบรนด์ จาก All Product Rawdata (ถึง ${AP_ASOF[prod]||'-'}) · % Indy = ยอด ${prod} ทั้งหมด ÷ Indy Target ถึงวันนี้</div>
+  return `<div class="card" style="margin-top:16px"><h3>Staff Ranking · ${prod}</h3><div class="sub">เรียงจากยอดรวมสูงสุด · ${mode==='q'?'จำนวนชิ้น':'Net ฿'} รายแบรนด์ จาก ${DET_SRC(prod)} (ถึง ${dLbl(DET_ASOF(prod))}) · % Indy = ยอด ${prod} ทั้งหมด ÷ Indy Target ถึงวันนี้</div>
   <div class="scroll"><table class="hm"><thead><tr><th>#</th><th>พนักงาน</th><th style="text-align:center">รวม</th><th style="text-align:center">% Indy</th>${X.axes.map(a=>`<th style="text-align:center">${a}</th>`).join('')}</tr></thead><tbody>
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${r.e.name}${moreBtn(r.id,prod)}<div style="font-size:11px;color:var(--muted)">${nameOf(r.e.shop)}</div></td><td class="c"><b>${fmtN(r.tot)}</b></td><td class="c"><span class="pill p-${cls(r.v)}">${fmtP(r.v)}</span></td>${X.axes.map(a=>{const z=r.by[a]; return `<td class="c" style="${hmColor(z.v)}" title="ยอด ${fmtN(z.a)} / Target ประมาณ ${fmtN(z.t)}">${z.v==null?'–':z.v.toFixed(0)+'%'}<div style="font-size:10px;font-weight:400">${fmtN(z.a)} / ${fmtN(z.t)}</div></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>
   <div class="note">ช่องแบรนด์ = % เทียบ <b>Target แบรนด์รายคน (ค่าประมาณ)</b> · ตัวเลขเล็ก = ยอดจริง / Target ประมาณ ถึงวันนี้ · Target ประมาณ = Target แบรนด์ของสาขา × สัดส่วน Indy Target ${prod} ของคนนั้นในสาขา (ใช้ Net ถ้า Indy Target Net เป็น 0 ใช้ QTY) · แสดงเฉพาะพนักงานที่มี Indy Target</div></div>`;
@@ -876,7 +902,7 @@ function render(){
   const id=(location.hash||'#summary').slice(1);
   document.getElementById('nav').innerHTML=[{id:'summary',name:'Summary'}].concat(PILLARS).map(p=>`<a href="#${p.id}" class="${p.id===id?'on':''}">${p.name}</a>`).join('');
   const P_=PILLARS.find(p=>p.id===id);
-  document.getElementById('app').innerHTML = !P_?summary(): P_.pending?pendingView(id): id==='sale'?detailSale(): id==='ebit'?detailEbit(): id==='service'?detailService(): id==='longevity'?detailLongevity(): MIXP[id]?detailMix(id):detailStaff();
+  document.getElementById('app').innerHTML = (P_&&!P_.pending?endBar(id):'') + (!P_?summary(): P_.pending?pendingView(id): id==='sale'?detailSale(): id==='ebit'?detailEbit(): id==='service'?detailService(): id==='longevity'?detailLongevity(): MIXP[id]?detailMix(id):detailStaff());
   wrapTables(document.getElementById('app'));
 }
 function wrapTables(root){ (root||document).querySelectorAll('table').forEach(t=>{ const p=t.parentElement; if(p.classList.contains('scroll')||p.classList.contains('tw')) return; const w=document.createElement('div'); w.className='tw'; p.insertBefore(w,t); w.appendChild(t); }); }

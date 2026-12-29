@@ -691,6 +691,52 @@ def _gia_actual(month, sh):
     g['emp'] = g.SALE_CODE.fillna('').astype(str).str.strip()
     return g.groupby(['day', 'SHOP_CODE', 'emp'], as_index=False).agg(q=('q', 'sum'), n=('n', 'sum')).rename(columns={'SHOP_CODE': 'shop'})
 
+# ---------- Device / GIA product detail from TSM (Nami, 29 Dec 2026: use TSM wherever it can be used) ----------
+def _tsm_lines(month, prod, sh):
+    """TSM daily_sales lines of our shops -> day, shop, emp, model, brand, cat, q, n. Device = state/ln_dev_<month>, GIA = state/gia_sales_<month>.
+    Model / brand / category names come from perf_items.csv (HQ item master); a code not in it yet is labelled from its description."""
+    import gia
+    s = _load(f'ln_dev_{month}.csv.gz' if prod == 'Device' else f'gia_sales_{month}.csv.gz')
+    if s is None: return None
+    s = s[s.SHOP_CODE.isin(sh)]
+    s = s[s.DESCRIPTION.map(is_device if prod == 'Device' else lambda x: gia.group(x) is not None)]
+    bd = pd.to_datetime(s.BILL_DATE, format=FMT, errors='coerce'); s = s[bd.notna()]; bd = bd[bd.notna()]
+    if not len(s): return None
+    it = _load('perf_items.csv'); im = {r.code: (r.model, r.brand, r.cat) for r in it.itertuples()} if it is not None else {}
+    def label(code, desc):
+        t = im.get(str(code).strip())
+        if t and all(isinstance(x, str) for x in t[:2]): return (t[0], t[1], t[2] if isinstance(t[2], str) else '')
+        x = [y.strip().upper() for y in str(desc).split(',')]
+        rest = [y for y in x[1:] if y not in ('H/S', 'HS', 'IOT', 'APPLE') or prod == 'Device']
+        b = next((BRAND_TOK[t] for y in x[1:5] for t in [y.split(' ')[0]] if t in BRAND_TOK), '')
+        if prod == 'Device':
+            if x[0] == 'IPAD': b = 'IPAD'
+            elif b == 'APPLE': b = 'IPHONE'
+            cat = ' / ' + ('PHONE' if x[0] == 'H/S' else 'TABLET')
+        else:
+            if any(y.startswith(('AIRPODS', 'AIRTAG', 'EARPODS')) for y in x): b = 'APPLE'
+            cat = gia.group(desc).upper() + ' / '
+        return (' '.join(rest[:3] if prod == 'Device' else rest[:2]) or str(desc), b or (rest[0].split(' ')[0] if rest else ''), cat)
+    lab = [label(c, d) for c, d in zip(s.PRODUCT_CODE, s.DESCRIPTION)]
+    return pd.DataFrame({'day': bd.dt.strftime('%Y-%m-%d'), 'shop': s.SHOP_CODE, 'emp': s.SALE_CODE.fillna('').astype(str).str.strip(),
+                         'model': [x[0] for x in lab], 'brand': [x[1] for x in lab], 'cat': [x[2] for x in lab],
+                         'q': pd.to_numeric(s.QTY, errors='coerce').fillna(0), 'n': pd.to_numeric(s.NET_AMOUNT, errors='coerce').fillna(0)})
+
+def _tsm_build(month, sh):
+    """product -> {asof, scope: {UN / shop / E:<emp>: {dims: {ALL, BRAND, SUB_CATEGORY, สินค้า}}}} - same node shape as _dims_build"""
+    out = {}
+    for prod in ('Device', 'GIA'):
+        d = _tsm_lines(month, prod, sh)
+        if d is None: continue
+        d['ALL'] = 'ALL'; d['BRAND'] = d.brand.replace('', '(ว่าง)'); d['SUB_CATEGORY'] = d['cat'].map(lambda c: c.split('/')[-1].strip() or '(ว่าง)')
+        d['สินค้า'] = d.model.str.replace('|', '/') + '|' + d.brand + '|' + d['cat']
+        sc = {}
+        for col, pre in ((None, 'UN'), ('shop', ''), ('emp', 'E:')):
+            for key, g in ([('', d)] if col is None else d[d[col] != ''].groupby(col)):
+                sc[pre + key] = {'dims': {dim: {k: [round(float(r.q), 2), round(float(r.n), 2)] for k, r in g.groupby(dim)[['q', 'n']].sum().iterrows()} for dim in ('ALL', 'BRAND', 'SUB_CATEGORY', 'สินค้า')}}
+        out[prod] = {'asof': d.day.max(), 'scope': sc}
+    return out
+
 # ---------- Device by Brand / GIA by sub-category radars ----------
 MIX = {'Device': {'file': 'perf_brand_target.csv', 'key': 'brand', 'dim': 'BRAND', 'top': 8},
        'GIA': {'file': 'perf_gia_target.csv', 'key': 'brand', 'dim': 'BRAND', 'fixed': ['APPLE', 'SAMSUNG', 'SUPLIFE (PVL)'], 'top': 3}}  # Nami: Apple, Samsung, Suplife PVL + top-3 other brands by target
@@ -714,15 +760,20 @@ def _mix_build(cur, prev):
         axes_all = axes + (['อื่นๆ'] if has_other else [])
         node = {'axes': axes_all, 'dim': cfg['dim'], 'months': {}}
         for m in (cur, prev):
+            ts = _tsm_lines(m, prod, sh)  # our shops: TSM; the all-product file stays for UPC / BMA and for a month with no TSM lines
             tm = t[t.month == m]; am = d[(d.month == m) & (d['product'] == prod) & (d.dim == cfg['dim'])]
-            if not len(tm) and not len(am): continue
+            if not len(tm) and not len(am) and ts is None: continue
             dim_ = calendar.monthrange(int(m[:4]), int(m[5:]))[1]
-            a_ = asof.get(prod, '') if m == cur else ''
+            a_ = (ts.day.max() if ts is not None else asof.get(prod, '')) if m == cur else ''
             frac = (int(a_[8:]) / dim_) if (m == cur and a_[:7] == m) else 1.0
-            M = {'frac': round(frac, 4), 'asof': a_ if m == cur else None, 'shops': {}, 'bench': {}}
-            tm = tm.assign(ax=tm[k].map(bucket)); am = am[~am.val.isin(['(ว่าง)', 'TRUE BRAND', 'OTT BOX', 'TRUE DIGITAL HD'])].assign(ax=lambda z: z.val.map(bucket))
+            M = {'frac': round(frac, 4), 'asof': a_ if m == cur else None, 'src': 'TSM' if ts is not None else 'All Product', 'bench_asof': asof.get(prod, '') if m == cur else None, 'shops': {}, 'ap': {}, 'bench': {}}
+            SKIP = ['', '(ว่าง)', 'TRUE BRAND', 'OTT BOX', 'TRUE DIGITAL HD']
+            tm = tm.assign(ax=tm[k].map(bucket)); am = am[~am.val.isin(SKIP)].assign(ax=lambda z: z.val.map(bucket))
             tg = tm.groupby(['shop', 'ax'])[['tq', 'tn']].sum()
-            ag = am[am.scope.isin(sh)].groupby(['scope', 'ax'])[['q', 'n']].sum()
+            apg = am[am.scope.isin(sh)].groupby(['scope', 'ax'])[['q', 'n']].sum()
+            ag = apg if ts is None else ts[~ts.brand.isin(SKIP)].assign(ax=lambda z: z.brand.map(bucket)).groupby(['shop', 'ax'])[['q', 'n']].sum()
+            # 'ap' = our shops in the all-product file: only for comparisons with UPC (same file, same cut-off, same net definition)
+            for (s, ax), r in apg.iterrows(): M['ap'].setdefault(s, {})[ax] = [round(float(r.q), 2), round(float(r.n), 2)]
             for s in sh:
                 M['shops'][s] = {ax: [round(float(ag.loc[(s, ax)].q), 2) if (s, ax) in ag.index else 0, round(float(ag.loc[(s, ax)].n), 2) if (s, ax) in ag.index else 0,
                                       round(float(tg.loc[(s, ax)].tq), 2) if (s, ax) in tg.index else 0, round(float(tg.loc[(s, ax)].tn), 2) if (s, ax) in tg.index else 0] for ax in axes_all}
@@ -906,7 +957,7 @@ def build():
         months[m] = {'has_target': bool(len(tm)), 'has_ind': it is not None and bool(len(it[it.month == m])), 'last_day': last, 'days_in_month': dim,
                      'frac': round(frac, 4), 'actual_products': [p for p, a in act.items() if a is not None and len(a)], 'staff_products': [p for p in PALL if p in sact], 'frac_sp': {p: round((int(a.day.max()[8:]) / dim) if m == cur else 1.0, 4) for p, a in sact.items()}, 'src': src, 'frac_p': frac_p, 'last_day_p': {p: a.day.max() for p, a in act.items() if a is not None and len(a)}, 'shops': S, 'staff': E}
     data = {'cur': cur, 'prev': prev, 'products': PALL, 'shops': [{'shop': s, 'name': names.loc[s, 'name'], 'type': names.loc[s, 'type']} for s in sh],
-            'months': months, 'sales_asof': m_.get('perf_sales_asof', ''), 'post_asof': m_.get('perf_post_asof', ''), 'raw_asof': m_.get('perf_raw_asof', {}), 'allprod_asof': m_.get('perf_allprod_asof', {}),
-            'notes': {}, 'pl': _pl_build(), 'ret': _ret_build(), 'svc': _svc_build(), 'lon': _lon_build(), 'xt': _xt_build(sh), 'dims': _dims_build(cur, prev), 'mix': _mix_build(cur, prev), 'mongkol': _mongkol_build(cur), 'stock': _stock_build()}
+            'months': months, 'sales_asof': max(m_.get('perf_sales_asof', ''), m_.get('sales_asof', '')), 'post_asof': m_.get('perf_post_asof', ''), 'raw_asof': m_.get('perf_raw_asof', {}), 'allprod_asof': m_.get('perf_allprod_asof', {}),
+            'notes': {}, 'pl': _pl_build(), 'ret': _ret_build(), 'svc': _svc_build(), 'lon': _lon_build(), 'xt': _xt_build(sh), 'dims': _dims_build(cur, prev), 'tsm': _tsm_build(cur, sh), 'mix': _mix_build(cur, prev), 'mongkol': _mongkol_build(cur), 'stock': _stock_build()}
     os.makedirs(OUT, exist_ok=True); json.dump(data, open(os.path.join(OUT, 'perf_data.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     c = months[cur]; print(f"perf: built {cur} (to {c['last_day']}, frac {c['frac']}) · {len(sh)} shops · {len(c['staff'])} staff · actual {c['actual_products']}")
