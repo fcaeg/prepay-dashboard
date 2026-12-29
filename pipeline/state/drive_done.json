@@ -2632,5 +2632,41 @@
   "kind": "sales",
   "at": "2026-12-29 16:06",
   "ok": true
+ },
+ "1iYJIMsAB6migkShNakjJszk85YyHgvVD": {
+  "name": "3.Self Refresh Device Rawdata This year Jan 2026 for DB.zip",
+  "kind": "srdev",
+  "at": "2026-12-29 16:47",
+  "ok": true
+ },
+ "12MqeKn0rWjc-IFSvqZM4pChUv7Uc7rMb": {
+  "name": "3.Self Refresh TrueOnline Rawdata This year 2026 for DB.zip",
+  "kind": "tolraw",
+  "at": "2026-12-29 16:47",
+  "ok": true
+ },
+ "1KPxquxXPwYFgiCGD31EMMsLCYsJxkiXK": {
+  "name": "3.Self Refresh TrueVision Rawdata This year 2026 For DB.zip",
+  "kind": "tvsraw",
+  "at": "2026-12-29 16:47",
+  "ok": true
+ },
+ "14MT9nBXP0ksl8lcfHqcZOr5E_rrv0EpD": {
+  "name": "Self Refresh All Product Rawdata Latest 2 Months For DB.zip",
+  "kind": "allprod",
+  "at": "2026-12-29 16:47",
+  "ok": true
+ },
+ "1CUJNLtCmqM4uhDLB0CyweI2PoOJG92cY": {
+  "name": "3.Self Refresh Prepaid Rawdata This year 2026.zip",
+  "kind": "srpre",
+  "at": "2026-12-29 16:47",
+  "ok": true
+ },
+ "1dSFCBT_Va-GBJSr0cR-3qVGSJyeCK5Ir": {
+  "name": "3.Self Refresh Postpaid Rawdata This year 2026 For DB.zip",
+  "kind": "postpay",
+  "at": "2026-12-29 16:47",
+  "ok": true
  }
 }
