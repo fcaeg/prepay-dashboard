@@ -503,3 +503,25 @@ month,asof,product,shop,name,grp,kpitype,req,save,cancel,rev_req,rev_save
 2026-11,2026-11-13,Postpay,80101666,True Shop (dtac) Lotus's Sangkha 2Fl.,UPC,COCO,1,1,0,299,299
 2026-11,2026-11-13,Postpay,80101672,True Shop (dtac) Big C Korat 2 1Fl.,UPC,COCO,1,1,0,300,300
 2026-11,2026-11-13,Postpay,80101673,True Shop (dtac) Lotus's Prasat 2Fl.,UPC,COCO,1,1,0,499,499
+2026-12,2026-12-29,True Visions,80101198,True Shop Central Phitsanulok,UPC,Matching,7,7,0,6582,6582
+2026-12,2026-12-29,True Visions,80100782,True Shop Lotus's Thaluang Phichit,UPC,Non_Matching,2,2,0,200,200
+2026-12,2026-12-29,True Visions,80101306,True Shop Robinson Mae Sot,UPC,Non_Matching,2,0,2,200,0
+2026-12,2026-12-29,True Visions,80100854,True Shop Lomsak Phetchabun,UPC,Non_Matching,1,1,0,458,458
+2026-12,2026-12-29,True Visions,80100865,True Shop Taphan Hin Phichit,UPC,Non_Matching,1,1,0,100,100
+2026-12,2026-12-29,True Online,80101198,True Shop Central Phitsanulok,UPC,Matching,661,570,91,348403,297667
+2026-12,2026-12-29,True Online,80101306,True Shop Robinson Mae Sot,UPC,Non_Matching,328,296,32,189706,168569
+2026-12,2026-12-29,True Online,80100782,True Shop Lotus's Thaluang Phichit,UPC,Non_Matching,220,196,24,106785,93027
+2026-12,2026-12-29,True Online,80100854,True Shop Lomsak Phetchabun,UPC,Non_Matching,181,167,14,90503,82065
+2026-12,2026-12-29,True Online,80101308,True Shop Robinson Kamphaengphet,UPC,Non_Matching,99,84,15,55617,46681
+2026-12,2026-12-29,True Online,80101704,True Shop (dtac) Central Phitsanulok 2Fl.,UPC,Hall,59,57,2,32259,30945
+2026-12,2026-12-29,True Online,80100865,True Shop Taphan Hin Phichit,UPC,Non_Matching,42,39,3,21505,19821
+2026-12,2026-12-29,True Online,80101656,True Shop (dtac) Lotus's Phitsanulok 1Fl.,UPC,COCO,2,2,0,948,948
+2026-12,2026-12-29,Postpay,80101198,True Shop Central Phitsanulok,UPC,Matching,1303,1140,163,597880,532109
+2026-12,2026-12-29,Postpay,80100854,True Shop Lomsak Phetchabun,UPC,Non_Matching,670,594,76,241392,206873
+2026-12,2026-12-29,Postpay,80101306,True Shop Robinson Mae Sot,UPC,Non_Matching,496,435,61,259511,225870
+2026-12,2026-12-29,Postpay,80100782,True Shop Lotus's Thaluang Phichit,UPC,Non_Matching,295,261,34,118063,101814
+2026-12,2026-12-29,Postpay,80101308,True Shop Robinson Kamphaengphet,UPC,Non_Matching,190,159,31,90264,78459
+2026-12,2026-12-29,Postpay,80101704,True Shop (dtac) Central Phitsanulok 2Fl.,UPC,Hall,83,82,1,43049,42550
+2026-12,2026-12-29,Postpay,80100865,True Shop Taphan Hin Phichit,UPC,Non_Matching,77,71,6,25945,23852
+2026-12,2026-12-29,Postpay,80101658,True Shop (dtac) Lotus's Lomsak 1Fl.,UPC,COCO,22,22,0,7306,7306
+2026-12,2026-12-29,Postpay,80101656,True Shop (dtac) Lotus's Phitsanulok 1Fl.,UPC,COCO,13,13,0,4378,4378

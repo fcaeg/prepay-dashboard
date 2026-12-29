@@ -2668,5 +2668,53 @@
   "kind": "postpay",
   "at": "2026-12-29 16:47",
   "ok": true
+ },
+ "1blpUTd7qtVd1nbO66vy1hu1RbuvPxmik": {
+  "name": "OnTime_by_Shop_2026-12-29.csv",
+  "kind": "service",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1ny_yoPadJ6TaJWDUvJ9kV2sK2-_mDoq0": {
+  "name": "ServiceLevel_Shops_2026-12-29.csv",
+  "kind": "service",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1dmZulBXPN88zUlGFrps88dfW7wnQWhNm": {
+  "name": "Retention_Shops_2026-12-29 TVS.csv",
+  "kind": "retention",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1kHZNCPoVhJYfGcQea3mOkeCvyUSxZZyi": {
+  "name": "Extended_W_Shops_2026-12-29.csv",
+  "kind": "longevity",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1_7KEHtW-XDgOUmITcY08-tIajoyIKgNE": {
+  "name": "Retention_Shops_2026-12-29 TOL.csv",
+  "kind": "retention",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1ScJ6I8qzv45ndXgd36txS6v8WlBMgpZD": {
+  "name": "True_Mobile_Care_Shops_2026-12-29.csv",
+  "kind": "longevity",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1_UDpgMvlEAjxQtqpa2kwDMRFru6jyi83": {
+  "name": "Retention_Shops_2026-12-29 Post.csv",
+  "kind": "retention",
+  "at": "2026-12-29 16:57",
+  "ok": true
+ },
+ "1cIwjVpSvdo-EGYutVZBGGYwzwkoNLmnj": {
+  "name": "iCSAT_individual_2026-12-29.csv",
+  "kind": "service",
+  "at": "2026-12-29 16:57",
+  "ok": true
  }
 }
