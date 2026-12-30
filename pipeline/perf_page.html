@@ -571,12 +571,11 @@ function detailSale(){
   <div class="scroll"><table class="hm"><thead><tr><th>สาขา</th>${items.map(i=>`<th style="text-align:center">${SHORT[i]}</th>`).join('')}<th style="text-align:center">เฉลี่ย*</th></tr></thead><tbody>${hmRows}</tbody></table></div>
   <div class="note">* เฉลี่ยเฉพาะสินค้าที่มีข้อมูลยอดขายแล้ว</div></div>`;
 }
-/* ---------- staff table order (Nami, 30 Dec 2026): pick the column by its header, low->high or high->low by button; blanks always last ---------- */
+/* ---------- staff table order (Nami, 30 Dec 2026): pick the column by its header, press it again to switch low->high / high->low; blanks always last ---------- */
 const staffKey = () => state.sk || ((state.sp||'ALL')==='ALL'?'score':'a'), staffDir = () => state.sd || ((state.sp||'ALL')==='ALL'?'asc':'desc');
 function staffSort(k,d){ if(k&&!d) d = k===staffKey() ? (staffDir()==='asc'?'desc':'asc') : staffDir(); state.sk=k||staffKey(); state.sd=d; render(); }
 const staffCmp = f => { const m=staffDir()==='asc'?1:-1; return (x,y)=>{ const a=f(x), b=f(y); return a==null&&b==null?0:a==null?1:b==null?-1:(a-b)*m; }; };
 const staffTh = (k,lab,st) => `<th style="cursor:pointer;user-select:none;${st||''}" onclick="staffSort('${k}')" title="กดเพื่อเรียงตามคอลัมน์นี้">${lab}<span data-noimg style="color:${staffKey()===k?'var(--cur)':'#c4c9d1'}"> ${staffKey()===k?(staffDir()==='asc'?'▲':'▼'):'↕'}</span></th>`;
-const staffSeg = () => `<div class="seg">${[['asc','น้อย → มาก'],['desc','มาก → น้อย']].map(([d,l])=>`<button class="${staffDir()===d?'on':''}" onclick="staffSort('','${d}')">${l}</button>`).join('')}</div>`;
 const staffKeyLab = () => { const k=staffKey(); return k==='score'?'Sale Score':k==='a'?'ยอดจริง':k==='t'?'Indy Target':k==='v'?'% ทำได้':'% '+SHORT[k]; };
 /* ---------- Sale Score (HQ weights per position, Nami 30 Dec 2026): sum of % achievement x weight; Net or QTY as chosen on the page, same weights, target to date, each product capped at 200% ---------- */
 const SC_ORDER=['Postpay','Prepay','True Online','True Visions','Device','GIA'];
@@ -653,8 +652,8 @@ function detailStaff(){
       <div class="note">ยอดขายนับตามรหัสพนักงานขาย (SALE_CODE) ในไฟล์ขาย ซึ่งตรงกับ emp_id ใน Indy Target<br>Postpay / TOL / TVS รายคน: จากไฟล์ All Product Rawdata (SALE_ID) · ไม่นับเบอร์ Suspend / Terminate<br>ชี้ที่ช่องเพื่อดู Actual / Target</div></div>
   </div>
   ${saleAnalysis(true)}
-  <div class="card" id="staffCard"><div class="row" style="margin:0"><h3 style="margin:0">รายพนักงาน</h3><div class="spacer"></div><button class="imgbtn" onclick="staffImage(this)">📷 บันทึกรูป</button></div><div class="sub">เลือกสินค้าเพื่อจัดอันดับรายสินค้า · กดหัวคอลัมน์เพื่อเปลี่ยนคอลัมน์ที่ใช้เรียง</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px;align-items:center">${chips}<div class="spacer"></div><span style="font-size:12.5px;color:var(--muted)">เรียงตาม <b style="color:var(--ink)">${staffKeyLab()}</b></span>${staffSeg()}</div>${table}</div>
+  <div class="card" id="staffCard"><div class="row" style="margin:0"><h3 style="margin:0">รายพนักงาน</h3><div class="spacer"></div><button class="imgbtn" onclick="staffImage(this)">📷 บันทึกรูป</button></div><div class="sub">เลือกสินค้าเพื่อจัดอันดับรายสินค้า · กดสามเหลี่ยมที่หัวคอลัมน์เพื่อเรียง กดซ้ำเพื่อสลับมาก / น้อย</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px;align-items:center">${chips}</div>${table}</div>
   ${none.length?`<div class="card" style="margin-top:16px"><h3>มี Indy Target แต่ไม่พบยอดขายใน ${CUR} (${none.length} คน)</h3><div class="sub">อาจลาออก / ย้ายสาขา / ลา หรือรหัสพนักงานขายในระบบไม่ตรงกับ Indy Target — ไม่นำมาจัดอันดับ</div>
   <ul class="fail-list">${none.map(r=>`<li><span>${r.e.name}</span><span style="color:var(--muted);font-size:12px">${r.e.role} · ${nameOf(r.e.shop)} · ${r.id}</span></li>`).join('')}</ul></div>`:''}`;
 }
