@@ -49,6 +49,8 @@ main{max-width:1500px;margin:0 auto;padding:20px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .radar text{font-family:inherit}
 .mini{cursor:pointer}
+.imgbtn{font:inherit;font-size:13px;font-weight:500;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.imgbtn:hover{border-color:var(--cur);color:var(--cur)} .imgbtn:disabled{opacity:.5;cursor:wait}
 .endbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 14px;font-size:12.5px}
 .endbar span{background:#f3f4f6;border-radius:999px;padding:3px 10px}
 .endbar i{font-style:normal;color:var(--muted);font-size:11px}
@@ -168,7 +170,9 @@ function staffAch(M, shopList, p, mode){
   let a=0,t=0; Object.values(M.staff).forEach(e=>{ if(!shopList.includes(e.shop)) return; const r=e.p[p]; a+=r['a'+mode]||0; t+=r['t'+mode]||0; });
   return t? a/(t*frs(M,p))*100 : null;
 }
-const frs = (M,p) => (M.frac_sp && M.frac_sp[p]) || fr(M,p);
+// share of the month passed, as exact days / days in month (the stored value is rounded to 4 digits, too coarse for 2-decimal %)
+const DIM = new Date(+D.cur.slice(0,4), +D.cur.slice(5), 0).getDate();
+const frs = (M,p) => { const f=(M.frac_sp && M.frac_sp[p]) || fr(M,p); return M===D.months[D.cur] ? Math.round(f*DIM)/DIM||f : f; };
 const fr = (M,p) => (M.frac_p && M.frac_p[p]) || M.frac;
 const shopsOf = br => br==='ALL' ? D.shops.map(s=>s.shop) : [br];
 function pillarVals(pid, M, br, mode){
@@ -178,6 +182,7 @@ function pillarVals(pid, M, br, mode){
 const avg = v => { const x=v.filter(z=>z!=null); return x.length? x.reduce((s,z)=>s+Math.min(150,z),0)/x.length : null; };
 const cls = v => v==null?'':v>=100?'good':v>=90?'warn':'bad';
 const fmtP = v => v==null?'–':v.toFixed(0)+'%';
+const fmtP2 = v => v==null?'–':v.toFixed(2)+'%';   // staff table (Nami, 30 Dec 2026)
 const fmtN = v => v==null?'–':Math.round(v).toLocaleString('th-TH');
 const delta = (c,p) => (c==null||p==null)?'<span style="color:var(--muted)">–</span>':`<span class="${c>=p?'up':'down'}">${c>=p?'▲':'▼'} ${Math.abs(c-p).toFixed(1)} pt</span>`;
 const hmColor = v => v==null?'background:#f3f4f6;color:#9ca3af':v>=100?`background:rgba(22,163,74,${Math.min(.55,.15+(v-100)/80)})`:v>=90?'background:#fde68a':`background:rgba(220,38,38,${Math.min(.75,.25+(90-v)/50)});color:${v<75?'#fff':'#1b1f24'}`;
@@ -566,6 +571,49 @@ function detailSale(){
   <div class="scroll"><table class="hm"><thead><tr><th>สาขา</th>${items.map(i=>`<th style="text-align:center">${SHORT[i]}</th>`).join('')}<th style="text-align:center">เฉลี่ย*</th></tr></thead><tbody>${hmRows}</tbody></table></div>
   <div class="note">* เฉลี่ยเฉพาะสินค้าที่มีข้อมูลยอดขายแล้ว</div></div>`;
 }
+/* ---------- staff table -> PNG (Nami, 30 Dec 2026): every row of the table on screen, for the chosen branch / product / Net or QTY ---------- */
+function drawStaffImage(){
+  const tb=document.querySelector('#staffCard table'), sp=state.sp||'ALL', F='"IBM Plex Sans Thai",system-ui,sans-serif', PAD=28, CP=12, S=2;
+  const cv=document.createElement('canvas'), g=cv.getContext('2d'), font=(z,w)=>g.font=`${w||400} ${z}px ${F}`, W_=(t,z,w)=>{font(z,w); return g.measureText(t).width;};
+  const txt=n=>n.textContent.replace(/\s+/g,' ').trim();
+  const cell=td=>{ const c=td.cloneNode(true); c.querySelectorAll('button').forEach(b=>b.remove());
+    const sub=[...c.children].find(x=>x.tagName==='DIV'), pill=c.querySelector('.pill'), o={left:getComputedStyle(td).textAlign!=='center'&&getComputedStyle(td).textAlign!=='right', al:getComputedStyle(td).textAlign};
+    if(sub){ o.sub=txt(sub); sub.remove(); } if(pill){ o.pill=txt(pill); const q=getComputedStyle(td.querySelector('.pill')); o.pb=q.backgroundColor; o.pc=q.color; pill.remove(); }
+    o.t=txt(c); if(td.style.background||td.style.backgroundColor){ const q=getComputedStyle(td); o.bg=q.backgroundColor; o.fg=q.color; } return o; };
+  const head=[...tb.tHead.rows[0].cells].map(th=>({t:txt(th),al:getComputedStyle(th).textAlign})), rows=[...tb.tBodies[0].rows].map(r=>[...r.cells].map(cell));
+  if(rows[0]) head.forEach((h,i)=>h.al=rows[0][i].al);   // headers follow their column
+  const need=(o,z,w)=>Math.max(W_(o.t||'',z,w)+(o.pill?W_(o.pill,13,600)+18+(o.t?6:0):0), o.sub?W_(o.sub,11.5):0);
+  const cw=head.map((h,i)=>Math.ceil(Math.max(W_(h.t,13,600), ...rows.map(r=>need(r[i],14,600)))+CP*2)), hasSub=rows.some(r=>r.some(o=>o.sub)), RH=hasSub?46:36, HH=36;
+  const br=state.branch, title=`รายพนักงาน · ${br==='ALL'?'__AREA__':nameOf(br)}`, sub=`${CUR} · ${sp==='ALL'?'ทุกสินค้า':SHORT[sp]} · % ทำได้เทียบ Indy Target ถึงวันนี้ · ${state.mode==='q'?'QTY':'Net Amount'} · ${rows.length} คน`;
+  const gr=endGroups('staff').map(x=>[sp==='ALL'?x.n:x.n.filter(n=>n===SHORT[sp]),x]).filter(z=>z[0].length).map(([n,x])=>`${n.join(', ')} ${dLbl(x.d)}`), asof='ข้อมูลสิ้นสุด: '+gr.join('  ·  ');
+  const foot=sp==='ALL'?'* เฉลี่ยเฉพาะสินค้าที่มีข้อมูลยอดขายแล้ว (นับสูงสุดสินค้าละ 150%)':'';
+  let tw=cw.reduce((a,b)=>a+b,0); const min=Math.max(W_(title,22,700),W_(sub,13),W_(asof,12.5)); if(tw<min){ const add=(min-tw)/cw.length; cw.forEach((_,i)=>cw[i]+=add); tw=min; }
+  const top=PAD+92, H=top+HH+rows.length*RH+(foot?30:0)+PAD, W=tw+PAD*2;
+  cv.width=Math.ceil(W*S); cv.height=Math.ceil(H*S); g.scale(S,S); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.textBaseline='middle';
+  const T=(t,x,y,z,w,c)=>{ font(z,w); g.fillStyle=c||'#1b1f24'; g.textAlign='left'; g.fillText(t,x,y); };
+  T(title,PAD,PAD+12,22,700); T(sub,PAD,PAD+40,13,400,'#6b7280'); T(asof,PAD,PAD+63,12.5,500,'#1b1f24');
+  const X0=(o,x,w,tw_)=>o.al==='center'?x+(w-tw_)/2:o.al==='right'||o.al==='end'?x+w-CP-tw_:x+CP;
+  g.fillStyle='#f3f4f6'; g.fillRect(PAD,top,tw,HH); let x=PAD; head.forEach((h,i)=>{ T(h.t,X0(h,x,cw[i],W_(h.t,13,600)),top+HH/2,13,600,'#6b7280'); x+=cw[i]; });
+  rows.forEach((r,ri)=>{ const y=top+HH+ri*RH; x=PAD; r.forEach((o,i)=>{ const w=cw[i], my=y+RH/2;
+      if(o.bg){ g.fillStyle=o.bg; g.fillRect(x,y,w,RH); }
+      if(o.sub){ T(o.t,X0(o,x,w,W_(o.t,14,600)),my-9,14,600); T(o.sub,X0(o,x,w,W_(o.sub,11.5)),my+11,11.5,400,'#6b7280'); }
+      else { const pw=o.pill?W_(o.pill,13,600)+18:0, tt=o.t?W_(o.t,14,o.bg?600:400):0, tot=pw+tt+(pw&&tt?6:0); let q=X0(o,x,w,tot);
+        if(pw){ g.fillStyle=o.pb; g.beginPath(); if(g.roundRect) g.roundRect(q,my-11,pw,22,11); else g.rect(q,my-11,pw,22); g.fill(); T(o.pill,q+9,my,13,600,o.pc); q+=pw+6; }
+        if(tt) T(o.t,q,my,14,o.bg?600:400,o.fg); }
+      x+=w; }); g.fillStyle='#e5e7eb'; g.fillRect(PAD,y+RH-.5,tw,1); });
+  if(foot) T(foot,PAD,top+HH+rows.length*RH+20,11.5,400,'#6b7280');
+  return cv; }
+async function staffImage(b){
+  const lab=b.textContent; b.disabled=true; b.textContent='กำลังสร้างรูป...';
+  try{ try{ await Promise.all([400,500,600,700].map(w=>document.fonts.load(w+' 14px "IBM Plex Sans Thai"','กA1'))); }catch(e){}
+    const blob=await new Promise(r=>drawStaffImage().toBlob(r,'image/png')); if(!blob) throw new Error('no image');
+    const name=`Staff_${state.branch==='ALL'?'LowerNorth':nameOf(state.branch)}_${state.sp==null||state.sp==='ALL'?'All':SHORT[state.sp]}_${state.mode==='q'?'QTY':'Net'}_${C.last_day||D.cur}.png`.replace(/[^0-9A-Za-z._-]+/g,'_');
+    const f=new File([blob],name,{type:'image/png'}); let done=false;
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); done=true; }catch(e){ done=e.name==='AbortError'; } }
+    if(!done){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); }
+    b.textContent=lab;
+  }catch(e){ console.error(e); b.textContent='สร้างรูปไม่สำเร็จ ลองอีกครั้ง'; }
+  b.disabled=false; }
 function detailStaff(){
   const br=state.branch, items=D.products, mode=state.mode, list=shopsOf(br), sp=state.sp||'ALL';
   if(!C.has_ind) return `<div class="card pending"><h2>Staff Productivity</h2><p>ยังไม่มี Indy Target ของ ${CUR}</p></div>`;
@@ -574,9 +622,9 @@ function detailStaff(){
     const sold=items.some(p=>(r=>(r.aq||0)+(r.an||0))(e.p[p])>0);
     return {id,e,v,avg:avg(v),sold};}).sort((a,b)=>(a.avg??999)-(b.avg??999));
   const none=st.filter(r=>!r.sold); const act=st.filter(r=>r.sold);
-  const rows=act.map(r=>`<tr><td>${r.e.name}${moreBtn(r.id,'ALL')}<div style="font-size:11px;color:var(--muted)">${r.e.role} · ${nameOf(r.e.shop)}</div></td>${r.v.map((v,k)=>`<td class="c" style="${hmColor(v)}" title="Actual ${fmtN(r.e.p[items[k]]['a'+mode])} / Target ${fmtN(r.e.p[items[k]]['t'+mode])}">${v==null?'–':v.toFixed(0)}</td>`).join('')}<td class="c"><span class="pill p-${cls(r.avg)}">${fmtP(r.avg)}</span></td></tr>`).join('');
+  const rows=act.map(r=>`<tr><td>${r.e.name}${moreBtn(r.id,'ALL')}<div style="font-size:11px;color:var(--muted)">${r.e.role} · ${nameOf(r.e.shop)}</div></td>${r.v.map((v,k)=>`<td class="c" style="${hmColor(v)}" title="Actual ${fmtN(r.e.p[items[k]]['a'+mode])} / Target ${fmtN(r.e.p[items[k]]['t'+mode])}">${fmtP2(v)}</td>`).join('')}<td class="c"><span class="pill p-${cls(r.avg)}">${fmtP2(r.avg)}</span></td></tr>`).join('');
   const chips=['ALL',...items].map(p=>`<button onclick="state.sp='${p}';render()" style="font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid ${p===sp?'var(--ink)':'var(--line)'};background:${p===sp?'var(--ink)':'#fff'};color:${p===sp?'#fff':'var(--ink)'};cursor:pointer">${p==='ALL'?'ทุกสินค้า':SHORT[p]}</button>`).join(' ');
-  const table = sp==='ALL' ? `<div class="scroll"><table class="hm"><thead><tr><th>พนักงาน</th>${items.map(i=>`<th style="text-align:center">${SHORT[i]}</th>`).join('')}<th style="text-align:center">เฉลี่ย*</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note">* เฉลี่ยเฉพาะสินค้าที่มีข้อมูลยอดขายแล้ว · กด "ดูเพิ่มเติม" ท้ายชื่อเพื่อเจาะการขายรายคน</div>` : staffProdTable(act.map(r=>r.id), sp);
+  const table = sp==='ALL' ? `<div class="scroll"><table class="hm"><thead><tr><th>พนักงาน</th>${items.map(i=>`<th style="text-align:center">${SHORT[i]}</th>`).join('')}<th style="text-align:center">เฉลี่ย*</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note">* เฉลี่ยเฉพาะสินค้าที่มีข้อมูลยอดขายแล้ว (นับสูงสุดสินค้าละ 150%) · กด "ดูเพิ่มเติม" ท้ายชื่อเพื่อเจาะการขายรายคน</div>` : staffProdTable(act.map(r=>r.id), sp);
   return `<div class="row"><h2 style="margin:0">Staff Productivity${infoBtn('staff')}</h2><span style="color:var(--muted)">ยอดพนักงานเทียบ Indy Target</span><div class="spacer"></div>${modeSeg()}</div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card"><h3>${br==='ALL'?'__AREA__':nameOf(br)} · ${CUR}</h3><div class="sub">รวมยอดพนักงานที่มี Indy Target ÷ Target ถึงวันนี้</div>${radar(items,seriesFor('staff',br))}${legendFor('staff')}</div>
@@ -584,7 +632,7 @@ function detailStaff(){
       <div class="note">ยอดขายนับตามรหัสพนักงานขาย (SALE_CODE) ในไฟล์ขาย ซึ่งตรงกับ emp_id ใน Indy Target<br>Postpay / TOL / TVS รายคน: จากไฟล์ All Product Rawdata (SALE_ID) · ไม่นับเบอร์ Suspend / Terminate<br>ชี้ที่ช่องเพื่อดู Actual / Target</div></div>
   </div>
   ${saleAnalysis(true)}
-  <div class="card"><h3>รายพนักงาน</h3><div class="sub">เลือกสินค้าเพื่อจัดอันดับรายสินค้า · ${sp==='ALL'?'% Achievement เรียงจากคนที่ต่ำสุด':'เรียงจากยอดสูงสุด'}</div>
+  <div class="card" id="staffCard"><div class="row" style="margin:0"><h3 style="margin:0">รายพนักงาน</h3><div class="spacer"></div><button class="imgbtn" onclick="staffImage(this)">📷 บันทึกรูป</button></div><div class="sub">เลือกสินค้าเพื่อจัดอันดับรายสินค้า · ${sp==='ALL'?'% Achievement เรียงจากคนที่ต่ำสุด':'เรียงจากยอดสูงสุด'}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px">${chips}</div>${table}</div>
   ${none.length?`<div class="card" style="margin-top:16px"><h3>มี Indy Target แต่ไม่พบยอดขายใน ${CUR} (${none.length} คน)</h3><div class="sub">อาจลาออก / ย้ายสาขา / ลา หรือรหัสพนักงานขายในระบบไม่ตรงกับ Indy Target — ไม่นำมาจัดอันดับ</div>
   <ul class="fail-list">${none.map(r=>`<li><span>${r.e.name}</span><span style="color:var(--muted);font-size:12px">${r.e.role} · ${nameOf(r.e.shop)} · ${r.id}</span></li>`).join('')}</ul></div>`:''}`;
@@ -808,14 +856,14 @@ function staffProdTable(ids, p){
   const mode=state.mode, k_=mode==='q'?0:1, hasT=(C.staff_products||C.actual_products).includes(p);
   const rows=ids.map(id=>{ const e=C.staff[id], r=e.p[p], t=(r['t'+mode]||0)*frs(C,p), a=r['a'+mode]||0, n=empNode(p,id);
     let extra='–';
-    if(p==='Postpay'){ const g=mgStaff(id); extra=g? `<span class="pill p-${cls(mgPct(g))}">${fmtP(mgPct(g))}</span> ${fmtN(g.a)} / ${fmtN(g.t)} เบอร์` : '–'; }
+    if(p==='Postpay'){ const g=mgStaff(id); extra=g? `<span class="pill p-${cls(mgPct(g))}">${fmtP2(mgPct(g))}</span> ${fmtN(g.a)} / ${fmtN(g.t)} เบอร์` : '–'; }
     else if(n&&n.dims['สินค้า']){ const top=Object.entries(n.dims['สินค้า']).sort((x,y)=>y[1][k_]-x[1][k_])[0]; if(top){ const it=itemSplit(top[0]); extra=`${it.m} <span style="color:var(--muted)">(${it.b})</span>`; } }
     else if(n&&n.dims.ACTIVITY_GROUP){ const top=Object.entries(n.dims.ACTIVITY_GROUP).sort((x,y)=>y[1][0]-x[1][0])[0]; if(top) extra=top[0]; }
     else if(n&&n.dims.RC_TIER){ const top=Object.entries(n.dims.RC_TIER).sort((x,y)=>y[1][0]-x[1][0])[0]; if(top) extra='RC '+top[0]; }
     return {id,e,a,t,v:t?a/t*100:null,extra}; }).sort((x,y)=>y.a-x.a);
   const head = p==='Postpay'?'เบอร์มงคล (ยอด / Target เดือน)':(p==='Device'||p==='GIA')?'ขายมากสุด (สินค้า · แบรนด์)':p==='True Visions'?'ประเภทหลัก':'ช่วง RC หลัก';
   return `<div class="scroll"><table><thead><tr><th>#</th><th>พนักงาน</th><th>สาขา</th><th>ยอดจริง (${mode==='q'?'QTY':'Net'})</th><th>Indy Target ถึงวันนี้</th><th>%</th><th>${head}</th></tr></thead><tbody>
-  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${r.e.name}${moreBtn(r.id,p)}</td><td style="text-align:left">${nameOf(r.e.shop)}</td><td>${fmtN(r.a)}</td><td>${hasT?fmtN(r.t):'–'}</td><td><span class="pill p-${cls(r.v)}">${fmtP(r.v)}</span></td><td style="text-align:left">${r.extra}</td></tr>`).join('')}</tbody></table></div>
+  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${r.e.name}${moreBtn(r.id,p)}</td><td style="text-align:left">${nameOf(r.e.shop)}</td><td>${fmtN(r.a)}</td><td>${hasT?fmtN(r.t):'–'}</td><td><span class="pill p-${cls(r.v)}">${fmtP2(r.v)}</span></td><td style="text-align:left">${r.extra}</td></tr>`).join('')}</tbody></table></div>
   <div class="note">ยอดจริงและ % ตามสูตร Staff Productivity · คอลัมน์ขวาสุดมาจาก ${DET_SRC(p)} (ถึง ${dLbl(DET_ASOF(p))}) · กด "ดูเพิ่มเติม" เพื่อเจาะการขายรายคน</div>`;
 }
 function staffSection(id, p){
