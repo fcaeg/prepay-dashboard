@@ -184,23 +184,23 @@
 "rank": 8,
 "tpd": 63836.0,
 "target": 510685.0,
-"actual": 52658.0,
-"ach": 0.10300000000000001,
+"actual": 53102.0,
+"ach": 0.10400000000000001,
 "mv": [
 [
 8,
-0.103,
-52658.0
+0.104,
+53102.0
 ]
 ],
 "rm": {
 "1": [
-88,
+89,
 356,
 "ใช้เติมเงิน รู้สึกประหยัดกว่า",
 118,
 "Central Rayong (D)",
-18
+19
 ]
 }
 },
@@ -371,9 +371,9 @@
 "rm": {
 "1": [
 50,
-251,
+263,
 "ลูกค้าเป็น BL True",
-48,
+54,
 "Central Rama 9 4Fl.",
 9
 ]
@@ -1028,11 +1028,11 @@
 "tpd": 21.0,
 "target": null,
 "actual": null,
-"ach": 0.903,
+"ach": 1.046,
 "mv": [
 [
 1,
-0.903,
+1.046,
 14.0
 ]
 ],
@@ -1053,11 +1053,11 @@
 "tpd": 24.0,
 "target": null,
 "actual": null,
-"ach": 0.732,
+"ach": 0.7390000000000001,
 "mv": [
 [
 2,
-0.732,
+0.739,
 27.0
 ]
 ],
@@ -1078,11 +1078,11 @@
 "tpd": 24.0,
 "target": null,
 "actual": null,
-"ach": 0.633,
+"ach": 0.625,
 "mv": [
 [
 3,
-0.633,
+0.625,
 17.0
 ]
 ],
@@ -1128,11 +1128,11 @@
 "tpd": 52.0,
 "target": null,
 "actual": null,
-"ach": 0.552,
+"ach": 0.5710000000000001,
 "mv": [
 [
 5,
-0.552,
+0.571,
 27.0
 ]
 ],
@@ -1148,65 +1148,15 @@
 }
 },
 {
-"area": "UPC - Lower North",
-"rank": 6,
-"tpd": 15.0,
-"target": null,
-"actual": null,
-"ach": 0.47600000000000003,
-"mv": [
-[
-6,
-0.476,
-10.0
-]
-],
-"rm": {
-"1": [
-11,
-41,
-"ประหยัดค่าใช้จ่าย",
-14,
-"Central Phitsanulok",
-5
-]
-}
-},
-{
-"area": "BMA I - North West",
-"rank": 7,
-"tpd": 38.0,
-"target": null,
-"actual": null,
-"ach": 0.475,
-"mv": [
-[
-7,
-0.475,
-23.0
-]
-],
-"rm": {
-"1": [
-25,
-122,
-"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-51,
-"Central Ladprao",
-5
-]
-}
-},
-{
 "area": "UPC - Upper North",
-"rank": 8,
+"rank": 6,
 "tpd": 30.0,
 "target": null,
 "actual": null,
 "ach": 0.46299999999999997,
 "mv": [
 [
-8,
+6,
 0.463,
 23.0
 ]
@@ -1223,16 +1173,66 @@
 }
 },
 {
+"area": "UPC - Lower North",
+"rank": 7,
+"tpd": 15.0,
+"target": null,
+"actual": null,
+"ach": 0.435,
+"mv": [
+[
+7,
+0.435,
+10.0
+]
+],
+"rm": {
+"1": [
+11,
+41,
+"ประหยัดค่าใช้จ่าย",
+14,
+"Central Phitsanulok",
+5
+]
+}
+},
+{
+"area": "BMA I - North West",
+"rank": 8,
+"tpd": 38.0,
+"target": null,
+"actual": null,
+"ach": 0.426,
+"mv": [
+[
+8,
+0.426,
+24.0
+]
+],
+"rm": {
+"1": [
+26,
+122,
+"มีใช้งานแล้ว ค่าย True คนในครอบครัว",
+51,
+"Central Ladprao",
+5
+]
+}
+},
+{
 "area": "UPC - Central Northeast",
 "rank": 9,
 "tpd": 37.0,
 "target": null,
 "actual": null,
-"ach": 0.42100000000000004,
+"ach": 0.40399999999999997,
 "mv": [
 [
 9,
-0.421,
+0.404,
 20.0
 ]
 ],
@@ -1303,11 +1303,11 @@
 "tpd": 23.0,
 "target": null,
 "actual": null,
-"ach": 0.146,
+"ach": 0.154,
 "mv": [
 [
 12,
-0.146,
+0.154,
 18.0
 ]
 ],
@@ -1339,9 +1339,9 @@
 "rm": {
 "1": [
 8,
-259,
+264,
 "ประหยัดค่าใช้จ่าย",
-79,
+80,
 "Central World 4Fl.",
 3
 ]
@@ -2009,12 +2009,32 @@
 "UPC - Lower South": 14,
 "UPC - Central": 15
 }
+],
+[
+"21:31",
+{
+"UPC - East": 1,
+"BMA IV - South East": 2,
+"UPC - Upper South": 3,
+"BMA II - South West": 4,
+"UPC - Lower Northeast": 5,
+"UPC - Upper North": 6,
+"UPC - Lower North": 7,
+"BMA I - North West": 8,
+"UPC - Central Northeast": 9,
+"UPC - Upper Northeast": 10,
+"UPC - West": 11,
+"BMA III - North East": 12,
+"BMA V - Central": 13,
+"UPC - Lower South": 14,
+"UPC - Central": 15
+}
 ]
 ],
 "v": 2
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2027-01-01 21:01",
+"asof": "2027-01-01 21:31",
 "month": "2027-01"
 }
