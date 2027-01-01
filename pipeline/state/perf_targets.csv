@@ -164,3 +164,58 @@ month,shop,name,type,product,q,n
 2026-12,80101704,True Shop Central Plaza Phitsanulok (D),HALL,Device,315.77,7185187.0
 2026-12,80101704,True Shop Central Plaza Phitsanulok (D),HALL,GIA,265.56,412741.0
 2026-12,80101704,True Shop Central Plaza Phitsanulok (D),HALL,True Visions,186.13,12901.0
+2027-01,80101198,True Shop Central Phitsanulok,matching,Postpay,491.62,272612.0
+2027-01,80101198,True Shop Central Phitsanulok,matching,True Online,96.19,53221.0
+2027-01,80101198,True Shop Central Phitsanulok,matching,Device,443.0,9238819.0
+2027-01,80101198,True Shop Central Phitsanulok,matching,GIA,357.65,610367.0
+2027-01,80101198,True Shop Central Phitsanulok,matching,True Visions,214.14,19272.0
+2027-01,80100854,True Shop Mini Lomsak Phetchabun,non_matching,Postpay,184.07,84137.0
+2027-01,80100854,True Shop Mini Lomsak Phetchabun,non_matching,True Online,33.89,18524.0
+2027-01,80100854,True Shop Mini Lomsak Phetchabun,non_matching,Device,70.0,898657.0
+2027-01,80100854,True Shop Mini Lomsak Phetchabun,non_matching,GIA,173.02,104059.0
+2027-01,80100854,True Shop Mini Lomsak Phetchabun,non_matching,True Visions,84.97,5452.0
+2027-01,80101306,True Shop Robinson Mae Sot,non_matching,Postpay,169.02,104337.0
+2027-01,80101306,True Shop Robinson Mae Sot,non_matching,True Online,46.3,29684.0
+2027-01,80101306,True Shop Robinson Mae Sot,non_matching,Device,101.0,2264445.0
+2027-01,80101306,True Shop Robinson Mae Sot,non_matching,GIA,121.88,126708.0
+2027-01,80101306,True Shop Robinson Mae Sot,non_matching,True Visions,155.05,9948.0
+2027-01,80101308,True Shop Robinson Khamphaengphet,non_matching,Postpay,41.14,21233.0
+2027-01,80101308,True Shop Robinson Khamphaengphet,non_matching,True Online,9.91,5491.0
+2027-01,80101308,True Shop Robinson Khamphaengphet,non_matching,Device,87.0,2106737.0
+2027-01,80101308,True Shop Robinson Khamphaengphet,non_matching,GIA,118.31,96183.0
+2027-01,80101308,True Shop Robinson Khamphaengphet,non_matching,True Visions,77.14,5775.0
+2027-01,80100782,True Shop Lotus's Thaluang Phichit,non_matching,Postpay,163.41,96464.0
+2027-01,80100782,True Shop Lotus's Thaluang Phichit,non_matching,True Online,46.61,23198.0
+2027-01,80100782,True Shop Lotus's Thaluang Phichit,non_matching,Device,160.0,2456980.0
+2027-01,80100782,True Shop Lotus's Thaluang Phichit,non_matching,GIA,239.5,136671.0
+2027-01,80100782,True Shop Lotus's Thaluang Phichit,non_matching,True Visions,211.9,13595.0
+2027-01,80100865,True Shop Taphan Hin Phichit,non_matching,Postpay,39.23,16223.0
+2027-01,80100865,True Shop Taphan Hin Phichit,non_matching,True Online,9.91,4995.0
+2027-01,80100865,True Shop Taphan Hin Phichit,non_matching,Device,54.0,558194.0
+2027-01,80100865,True Shop Taphan Hin Phichit,non_matching,GIA,36.36,29437.0
+2027-01,80100865,True Shop Taphan Hin Phichit,non_matching,True Visions,71.73,4602.0
+2027-01,80101656,True Shop Lotus's Pitsanulok (D),COCO,Postpay,67.39,26084.0
+2027-01,80101656,True Shop Lotus's Pitsanulok (D),COCO,True Online,14.64,7075.0
+2027-01,80101656,True Shop Lotus's Pitsanulok (D),COCO,Device,64.0,783822.0
+2027-01,80101656,True Shop Lotus's Pitsanulok (D),COCO,GIA,53.08,28934.0
+2027-01,80101656,True Shop Lotus's Pitsanulok (D),COCO,True Visions,17.13,1218.0
+2027-01,80101658,True Shop Lotus's Lomsak (D),COCO,Postpay,50.52,24891.0
+2027-01,80101658,True Shop Lotus's Lomsak (D),COCO,True Online,15.15,9452.0
+2027-01,80101658,True Shop Lotus's Lomsak (D),COCO,Device,73.0,1059510.0
+2027-01,80101658,True Shop Lotus's Lomsak (D),COCO,GIA,46.77,34126.0
+2027-01,80101658,True Shop Lotus's Lomsak (D),COCO,True Visions,17.45,1241.0
+2027-01,80101659,True Shop Robinson Mae Sot (D),COCO,Postpay,64.43,24812.0
+2027-01,80101659,True Shop Robinson Mae Sot (D),COCO,True Online,14.85,8824.0
+2027-01,80101659,True Shop Robinson Mae Sot (D),COCO,Device,60.0,754381.0
+2027-01,80101659,True Shop Robinson Mae Sot (D),COCO,GIA,38.71,25734.0
+2027-01,80101659,True Shop Robinson Mae Sot (D),COCO,True Visions,16.82,1196.0
+2027-01,80101665,True Shop Salokbat Kamphaengphet (D),COCO,Postpay,46.36,17734.0
+2027-01,80101665,True Shop Salokbat Kamphaengphet (D),COCO,True Online,9.71,4712.0
+2027-01,80101665,True Shop Salokbat Kamphaengphet (D),COCO,Device,65.0,645103.0
+2027-01,80101665,True Shop Salokbat Kamphaengphet (D),COCO,GIA,38.66,24034.0
+2027-01,80101665,True Shop Salokbat Kamphaengphet (D),COCO,True Visions,8.67,617.0
+2027-01,80101704,True Shop Central Plaza Phitsanulok (D),HALL,Postpay,213.02,106723.0
+2027-01,80101704,True Shop Central Plaza Phitsanulok (D),HALL,True Online,41.06,20708.0
+2027-01,80101704,True Shop Central Plaza Phitsanulok (D),HALL,Device,345.0,7505311.0
+2027-01,80101704,True Shop Central Plaza Phitsanulok (D),HALL,GIA,183.91,263588.0
+2027-01,80101704,True Shop Central Plaza Phitsanulok (D),HALL,True Visions,176.65,12279.0

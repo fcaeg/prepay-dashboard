@@ -2860,5 +2860,47 @@
   "kind": "sales",
   "at": "2026-12-31 20:16",
   "ok": true
+ },
+ "1XOVGu696iOP1gN6pf4HwMnJm9GGSA5iO": {
+  "name": "01 Retail WW Target Extended Service of Jan 27_20261231 V.1.zip",
+  "kind": "xtarget",
+  "at": "2027-01-01 08:11",
+  "ok": true
+ },
+ "10vKf8k7n0cYesPIG92otXppP6jj9aL9o": {
+  "name": "01 Retail WW Retention Churn Cap of Jan 27_20261231 V.1.zip",
+  "kind": "xtarget",
+  "at": "2027-01-01 08:11",
+  "ok": true
+ },
+ "1pmYgQB3yhHwfBtTGzqvDatGkl6sMCDY5": {
+  "name": "01 Retail WW Target Mobile Care of Jan 27_20261231 V.1.zip",
+  "kind": "xtarget",
+  "at": "2027-01-01 08:11",
+  "ok": true
+ },
+ "1Z9L9QUL7Oqsa3S-e3ZKFNZgQ_cgUUAr0": {
+  "name": "01 Retail WW Target of Jan 27_20261231 V.1.zip",
+  "kind": "target",
+  "at": "2027-01-01 08:11",
+  "ok": true
+ },
+ "1PYi8GggizhbqJkb27tx3YCgV81urGMaf": {
+  "name": "202701_Target by Brand Jan'27 V.1.zip",
+  "kind": "mixtarget",
+  "at": "2027-01-01 08:11",
+  "ok": true
+ },
+ "1aybYSvMHF48HTP5UZHC7dDgtXVuN0ibW": {
+  "name": "01 Retail WW Individual Target of Jan 27_20261231 V.1.zip",
+  "kind": "indtarget",
+  "at": "2027-01-01 08:11",
+  "ok": true
+ },
+ "1KGH06SJ8AayG3AImG6rZd1n2vvzgx30i": {
+  "name": "202701_Target GIA by CATEGORY Jan'27 V.1.zip",
+  "kind": "mixtarget",
+  "at": "2027-01-01 08:11",
+  "ok": true
  }
 }

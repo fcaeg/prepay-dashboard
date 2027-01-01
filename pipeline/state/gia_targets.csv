@@ -55,3 +55,31 @@ month,area,section,sec_no,row,shop,name,target_rev,target_qty,src
 2026-12,LN,Matching Shop,4,14,80101658,True Shop Lotus's Lomsak (D),49857.454821231535,50.90270467294807,retail
 2026-12,LN,Matching Shop,4,15,80101665,True Shop Salokbat Kamphaengphet (D),18842.177423484907,33.21789183526357,retail
 2026-12,LN,Matching Shop,4,16,80101656,True Shop Lotus's Pitsanulok (D),30572.419230516898,39.033944128401,retail
+2027-01,UN,Matching Shop,1,3,80101067,True Shop Central Airport Plaza Chiangmai,772172.3898766134,489.22154896700874,retail
+2027-01,UN,Matching Shop,1,4,80100621,True Shop Central Chiangrai,541855.5341429436,348.00099619738506,retail
+2027-01,UN,Matching Shop,1,5,80101117,True Shop Central Lampang,326202.1198122343,318.0476396678997,retail
+2027-01,UN,Matching Shop,1,6,80100486,True Shop Central Festival Chiangmai,918184.9818758494,699.5660619488315,retail
+2027-01,UN,Non Matching Shop,2,8,80101263,True Shop Maya Chiangmai,204296.34598730682,172.57123434369652,retail
+2027-01,UN,Non Matching Shop,2,9,80101281,True Shop Big C Chiangmai,134861.2155041668,192.10585233766457,retail
+2027-01,UN,Non Matching Shop,2,10,80100750,True Shop Lotus's Fang Chiangmai,151874.6494913536,90.68654833033617,retail
+2027-01,UN,Non Matching Shop,2,11,80101655,True Shop Lotus's Fang Chiangmai (D),23795.04583419393,32.086398555917306,retail
+2027-01,UN,Non Matching Shop,2,12,80100858,True Shop Mini Mae Sai ChiangRai,118755.72991176753,185.06866530869655,retail
+2027-01,UN,Non Matching Shop,2,13,80100754,True Shop Lotus's Ruamchok Chiangmai,103689.78060006509,87.98778993288057,retail
+2027-01,UN,Non Matching Shop,2,14,80101670,True Shop Lotus's Ruam Choke (D),45140.060093783184,49.774153983514374,retail
+2027-01,UN,FRM Tananharuch,3,16,80100804,True Shop Lotus's Jomthong Chiangmai,61031.04044318481,60.517265273380374,retail
+2027-01,UN,FRM Tananharuch,3,17,80101013,True Shop Mini Mueang Maehongson,43154.380543082385,60.82005715353811,retail
+2027-01,UN,FRM Tananharuch,3,18,80101661,True Shop Lotus's Chom Thong (D),30719.61011619677,51.919479060751144,retail
+2027-01,UN,FRM Pramote,4,20,80100849,True Shop Mini Mueang Phayao,29567.02949404366,52.547631056226095,retail
+2027-01,UN,FRM Pramote,4,21,80100792,True Shop Lotus's Phayao,42581.629861834685,95.32416316723285,retail
+2027-01,UN,FRM Pramote,4,22,80100798,True Shop Lotus's Chiangkham Phayao,71158.03524342405,158.41356641010552,retail
+2027-01,LN,Matching Shop,1,3,80101198,True Shop Central Phitsanulok,610367.4277994096,357.645077583524,retail
+2027-01,LN,Non Matching Shop,2,5,80101306,True Shop Robinson Mae Sot,126707.92453648776,121.87541509057799,retail
+2027-01,LN,Non Matching Shop,2,6,80101308,True Shop Robinson Khamphaengphet,96182.77673905728,118.31187024861434,retail
+2027-01,LN,Non Matching Shop,2,7,80100782,True Shop Lotus's Thaluang Phichit,136671.1887964919,239.4977850202752,retail
+2027-01,LN,Non Matching Shop,2,8,80100854,True Shop Mini Lomsak Phetchabun,104059.49624964406,173.01980438372735,retail
+2027-01,LN,Non Matching Shop,2,9,80101659,True Shop Robinson Mae Sot (D),25733.778803230238,38.71201610494447,retail
+2027-01,LN,DTAC Hall,3,11,80101704,True Shop Central Plaza Phitsanulok (D),263588.1236700022,183.9086651037111,retail
+2027-01,LN,Matching Shop,4,13,80100865,True Shop Taphan Hin Phichit,29437.32975069113,36.363114579526275,retail
+2027-01,LN,Matching Shop,4,14,80101658,True Shop Lotus's Lomsak (D),34125.603172969924,46.77183471733153,retail
+2027-01,LN,Matching Shop,4,15,80101665,True Shop Salokbat Kamphaengphet (D),24033.96880437024,38.65546188795187,retail
+2027-01,LN,Matching Shop,4,16,80101656,True Shop Lotus's Pitsanulok (D),28933.602679127252,53.08473195900646,retail
