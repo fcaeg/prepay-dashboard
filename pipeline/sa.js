@@ -994,7 +994,8 @@ const MQ8 = () => { const m = mq8Sel(), en = PC.rows('enriched'), sh = PC.rows('
   const all = S.map((s) => { const k = String(s.shop), l = last.get(k) || ''; return { shop: k, name: String(s.name).replace(/^True (Shop|shop|Move Shop) /, ''), area: s.area, stype: s.stype, stock: st.get(k) || 0, last: l, idle: l ? SA.diff(l, to) : null, u8: u8.get(k) || 0 }; });
   const none = all.filter((x) => !x.u8); return { m, to, from, all, none }; };
 const mq8List = () => { const mt = PC.rows('matcodes'), en = PC.rows('enriched'); if (!mt || !en) return null; const st = new Map(); for (const x of PC.rows('stock_by_shop') || []) st.set(String(x.matcode), (st.get(String(x.matcode)) || 0) + (+x.qty || 0));
-  const sold = new Map(); for (const x of en) if (x.units > 0) sold.set(String(x.matcode), (sold.get(String(x.matcode)) || 0) + x.units);
+  const yr = en.reduce((a, x) => (x.date > a ? x.date : a), '').slice(0, 4);
+  const sold = new Map(); for (const x of en) if (x.units > 0 && x.date.slice(0, 4) === yr) sold.set(String(x.matcode), (sold.get(String(x.matcode)) || 0) + x.units);
   return mt.filter((m) => !m.esim && /^SIM/i.test(String(m.group || '')) && (st.get(String(m.matcode)) || sold.get(String(m.matcode)))).map((m) => ({ ...m, stk: st.get(String(m.matcode)) || 0, ytdU: sold.get(String(m.matcode)) || 0 }))
     .sort((a, b) => String(a.group).localeCompare(String(b.group)) || (b.stk - a.stk) || String(a.name).localeCompare(String(b.name))); };
 const mq8Sel = () => { const L = mq8List(); if (!L || !L.length) return null; const v = String(dash.params().mq8 || ''); let m = L.find((x) => String(x.matcode) === v);

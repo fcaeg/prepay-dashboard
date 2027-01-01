@@ -1180,6 +1180,7 @@ dash.calc('kpi', PCdef('kpi', {
     const PCzone = (a) => { a = String(a || ''); if (/^BMA\b/.test(a)) return 'BMA'; if (/^UPC\b/.test(a)) return /North/i.test(a) ? 'UPC I' : 'UPC II'; return null; }; const PCz = (a) => { const z = PCzone(a); return z ? [z] : []; }; const PCin = (a, sel) => sel === 'ALL' || a === sel || PCzone(a) === sel;
     const lastMonth = enriched.reduce((a, r) => (r.month > a ? r.month : a), '');
     const today = enriched.reduce((a, r) => (r.date > a ? r.date : a), '');
+    const y0 = lastMonth.slice(0, 4) + '-01';  // rows before this (last year) count for the previous month only, not YTD
     const mDays = new Set(enriched.filter((r) => r.month === lastMonth).map((r) => r.date)).size;
     const prevMonth = [...new Set(enriched.map((r) => r.month))].sort().filter((m) => m < lastMonth).pop();
     const pDays = new Set(enriched.filter((r) => r.month === prevMonth).map((r) => r.date)).size;
@@ -1189,24 +1190,23 @@ dash.calc('kpi', PCdef('kpi', {
     const acc = new Map();
     const get = (c, t, g) => { const k = c + '|' + t + '|' + g; if (!acc.has(k)) acc.set(k, { area: c, stype: t, group: g, units: 0, net: 0, mtd_units: 0, mtd_net: 0, prev_units: 0, ord: t === 'ALL' ? 100 : 9, tq: 0, ta: 0, td: 0, tn: 0, tsh: new Set(), tst: new Set(), sh: new Set(), st: new Set(), days: new Map(), tsu: 0, ysu: 0, tsn: 0, ysn: 0 }); return acc.get(k); };
     for (const r of enriched) for (const [c, t, g] of [r.area, ...PCz(r.area), 'ALL'].flatMap((c) => [r.stype, 'ALL'].flatMap((t) => [[c, t, r.group], [c, t, 'ALL']]))) {
-      const a = get(c, t, g); a.units += r.units; a.net += r.net; if (tk.has(r.month + '|' + r.shop)) { a.ysu += r.units; a.ysn += r.net; }
+      const a = get(c, t, g); if (r.month === prevMonth) a.prev_units += r.units; if (r.month < y0) continue; a.units += r.units; a.net += r.net; if (tk.has(r.month + '|' + r.shop)) { a.ysu += r.units; a.ysn += r.net; }
       if (r.units > 0) { a.sh.add(r.shop); a.st.add(r.emp); }
       const d = a.days.get(r.date) || { u: 0, n: 0 }; d.u += r.units; d.n += r.net; a.days.set(r.date, d);
       if (t !== 'ALL') a.ord = r.stype_order;
       if (r.date === today) { a.tq += r.units; a.ta += r.amount; a.td += r.disc; a.tn += r.net; if (r.units > 0) { a.tsh.add(r.shop); a.tst.add(r.emp); } }
-      if (r.month === prevMonth) a.prev_units += r.units;
       if (r.month === lastMonth) { a.mtd_units += r.units; a.mtd_net += r.net; if (tgt.has(r.shop)) { a.tsu += r.units; a.tsn += r.net; } }
     }
     return [...acc.values()].map((a) => {
-      const last = [...a.days.keys()].sort().pop();
+      const last = [...a.days.keys()].sort().pop(), ld = a.days.get(last) || { u: 0, n: 0 };
       const tl = [...tgt.values()].filter((s) => PCin(s.area, a.area) && (a.stype === 'ALL' || s.stype === a.stype));
       const target = a.group === 'ALL' && tl.length ? Math.round(tl.reduce((x, s) => x + +s.target_units, 0)) : null;
       const targetN = a.group === 'ALL' && tl.length ? Math.round(tl.reduce((x, s) => x + (+s.target_net || 0), 0)) : null;
-      const yt = targets.filter((s) => PCin(area.get(s.shop), a.area) && (a.stype === 'ALL' || sty.get(s.shop) === a.stype));
+      const yt = targets.filter((s) => s.month >= y0 && s.month <= lastMonth && PCin(area.get(s.shop), a.area) && (a.stype === 'ALL' || sty.get(s.shop) === a.stype));
       const ytdT = a.group === 'ALL' && yt.length ? Math.round(yt.reduce((x, s) => x + +s.target_units, 0)) : null;
       const ytdTN = a.group === 'ALL' && yt.length ? Math.round(yt.reduce((x, s) => x + (+s.target_net || 0), 0)) : null;
       return { area: a.area, stype: a.stype, group: a.group, units: a.units, net: Math.round(a.net), month: lastMonth, ord: a.ord, today, today_units: a.tq, today_amount: Math.round(a.ta), today_disc: Math.round(a.td), today_net: Math.round(a.tn), today_shops: a.tsh.size, today_staff: a.tst.size, mtd_units: a.mtd_units, mtd_net: Math.round(a.mtd_net),
-        avg_units: Math.round(a.mtd_units / mDays), prev_avg_units: pDays ? Math.round(a.prev_units / pDays) : null, shops: a.sh.size, staff: a.st.size, last_date: last, last_units: a.days.get(last).u, last_net: Math.round(a.days.get(last).n),
+        avg_units: Math.round(a.mtd_units / mDays), prev_avg_units: pDays ? Math.round(a.prev_units / pDays) : null, shops: a.sh.size, staff: a.st.size, last_date: last, last_units: ld.u, last_net: Math.round(ld.n),
         target_units: target, tgt_shop_units: target ? a.tsu : null, ach: target ? Math.round((a.tsu / target) * 1000) / 1000 : null,
         ytd_target: ytdT, ytd_tgt_units: ytdT ? a.ysu : null, ytd_ach: ytdT ? Math.round((a.ysu / ytdT) * 1000) / 1000 : null,
         target_net: targetN || null, tgt_shop_net: targetN ? Math.round(a.tsn) : null, ach_net: targetN ? Math.round((a.tsn / targetN) * 1000) / 1000 : null,
@@ -1224,7 +1224,7 @@ dash.calc('breakdown', PCdef('breakdown', {
     const today = enriched.reduce((a, r) => (r.date > a ? r.date : a), ''), lastMonth = today.slice(0, 7);
     const bands = ['≤ 49', '50–299', '300–599', '600–999', '1,000–1,999', '2,000+', 'ไม่ทราบราคา'];
     const base = new Map();
-    for (const r of enriched) { const ps = ['ytd']; if (r.month === lastMonth) ps.push('mtd'); if (r.date === today) ps.push('today');
+    for (const r of enriched) { const ps = r.date.slice(0, 4) === today.slice(0, 4) ? ['ytd'] : []; if (r.month === lastMonth) ps.push('mtd'); if (r.date === today) ps.push('today');
       for (const pd of ps) { const k = [pd, r.area, r.stype, r.group, r.simtype, r.band].join('|'); const b = base.get(k) || { pd, area: r.area, stype: r.stype, group: r.group, simtype: r.simtype, band: r.band, q: 0, n: 0 };
         b.q += r.units; b.n += r.net; base.set(k, b); } }
     const acc = new Map(), tot = new Map();
@@ -1248,7 +1248,8 @@ dash.calc('target_monthly', PCdef('target_monthly', {
     const acc = new Map();
     const get = (c, t, m) => { const k = c + '|' + t + '|' + m; if (!acc.has(k)) acc.set(k, { area: c, stype: t, month: m, target: 0, actual: 0, target_net: 0, actual_net: 0 }); return acc.get(k); };
     const dims = (c0, t0) => [c0, ...PCz(c0), 'ALL'].flatMap((c) => [[c, t0], [c, 'ALL']]);
-    for (const r of targets) { const s = sh.get(r.shop) || {}; for (const [c, t] of dims(s.area || '-', s.stype || 'ไม่ระบุ')) { const a = get(c, t, r.month); a.target += +r.target_units; a.target_net += +r.target_net || 0; } }
+    const y0 = enriched.reduce((a, r) => (r.month > a ? r.month : a), '').slice(0, 4) + '-01', sm = new Set(enriched.map((r) => r.month));
+    for (const r of targets) { if (r.month < y0 && !sm.has(r.month)) continue; const s = sh.get(r.shop) || {}; for (const [c, t] of dims(s.area || '-', s.stype || 'ไม่ระบุ')) { const a = get(c, t, r.month); a.target += +r.target_units; a.target_net += +r.target_net || 0; } }
     for (const r of enriched) if (tk.has(r.month + '|' + r.shop)) for (const [c, t] of dims(r.area, r.stype)) { const a = get(c, t, r.month); a.actual += r.units; a.actual_net += r.net; }
     return [...acc.values()].filter((a) => a.target > 0).map((a) => ({ ...a, target: Math.round(a.target), target_net: Math.round(a.target_net), actual_net: Math.round(a.actual_net), ach: Math.round((a.actual / a.target) * 1000) / 1000, ach_net: a.target_net ? Math.round((a.actual_net / a.target_net) * 1000) / 1000 : null }));
   },
@@ -1318,7 +1319,7 @@ dash.calc('shop_sales', PCdef('shop_sales', {
     const sh = new Map(shops.map((r) => [String(r.shop), r]));
     const acc = new Map();
     for (const r of enriched) {
-      const ps = ['ytd']; if (r.month === m) ps.push('mtd'); if (r.date === today) ps.push('today');
+      const ps = r.date.slice(0, 4) === today.slice(0, 4) ? ['ytd'] : []; if (r.month === m) ps.push('mtd'); if (r.date === today) ps.push('today');
       const s = sh.get(String(r.shop)) || {};
       for (const pd of ps) for (const [c, t, g] of [r.area, ...PCz(r.area), 'ALL'].flatMap((c) => [r.stype, 'ALL'].flatMap((t) => [[c, t, r.group], [c, t, 'ALL']]))) {
         const k = pd + '|' + c + '|' + t + '|' + g + '|' + r.shop;
@@ -1415,6 +1416,7 @@ dash.calc('bands', PCdef('bands', {
   inputs: ['enriched'],
   fn: (enriched) => {
     const PCzone = (a) => { a = String(a || ''); if (/^BMA\b/.test(a)) return 'BMA'; if (/^UPC\b/.test(a)) return /North/i.test(a) ? 'UPC I' : 'UPC II'; return null; }; const PCz = (a) => { const z = PCzone(a); return z ? [z] : []; }; const PCin = (a, sel) => sel === 'ALL' || a === sel || PCzone(a) === sel;
+    const yr = enriched.reduce((a, r) => (r.date > a ? r.date : a), '').slice(0, 4); enriched = enriched.filter((r) => r.date.slice(0, 4) === yr);  // YTD: this year only
     const acc = new Map(), tot = new Map();
     for (const r of enriched) for (const [c, t, g] of [r.area, ...PCz(r.area), 'ALL'].flatMap((c) => [r.stype, 'ALL'].flatMap((t) => [[c, t, r.group], [c, t, 'ALL']]))) {
       const k = c + '|' + t + '|' + g + '|' + r.band; const a = acc.get(k) || { area: c, stype: t, group: g, band: r.band, units: 0, net: 0 };
@@ -1432,6 +1434,7 @@ dash.calc('mat', PCdef('mat', {
   inputs: ['enriched', 'matcodes', 'stock_by_shop', 'shops'],
   fn: (enriched, matcodes, stock_by_shop, shops) => {
     const PCzone = (a) => { a = String(a || ''); if (/^BMA\b/.test(a)) return 'BMA'; if (/^UPC\b/.test(a)) return /North/i.test(a) ? 'UPC I' : 'UPC II'; return null; }; const PCz = (a) => { const z = PCzone(a); return z ? [z] : []; }; const PCin = (a, sel) => sel === 'ALL' || a === sel || PCzone(a) === sel;
+    const yr = enriched.reduce((a, r) => (r.date > a ? r.date : a), '').slice(0, 4); enriched = enriched.filter((r) => r.date.slice(0, 4) === yr);  // YTD: this year only
     const lastMonth = enriched.reduce((a, r) => (r.month > a ? r.month : a), '');
     const mDays = new Set(enriched.filter((r) => r.month === lastMonth).map((r) => r.date)).size;
     const m = new Map(matcodes.map((r) => [r.matcode, r])), co = new Map(shops.map((r) => [r.shop, r.area])), ty = new Map(shops.map((r) => [r.shop, r.stype]));
@@ -1456,16 +1459,17 @@ dash.calc('shop_perf', PCdef('shop_perf', {
   fn: (enriched, shops, stock_by_shop, matcodes, targets) => {
     const PCzone = (a) => { a = String(a || ''); if (/^BMA\b/.test(a)) return 'BMA'; if (/^UPC\b/.test(a)) return /North/i.test(a) ? 'UPC I' : 'UPC II'; return null; }; const PCz = (a) => { const z = PCzone(a); return z ? [z] : []; }; const PCin = (a, sel) => sel === 'ALL' || a === sel || PCzone(a) === sel;
     const lastMonth = enriched.reduce((a, r) => (r.month > a ? r.month : a), '');
+    const y0 = lastMonth.slice(0, 4) + '-01', inY = (r) => r.month >= y0 && r.month <= lastMonth;  // YTD: this year only
     const tm = new Map(targets.map((r) => [r.month + '|' + r.shop, +r.target_units])), yT = new Map();
-    for (const r of targets) yT.set(r.shop, (yT.get(r.shop) || 0) + +r.target_units);
+    for (const r of targets) if (inY(r)) yT.set(r.shop, (yT.get(r.shop) || 0) + +r.target_units);
     const momWin = (enriched) => { const today = enriched.reduce((a, r) => (r.date > a ? r.date : a), ''); const y = +today.slice(0, 4), mo = +today.slice(5, 7), d = +today.slice(8, 10); const pm = mo === 1 ? (y - 1) + '-12' : y + '-' + String(mo - 1).padStart(2, '0'); const pdays = new Date(Date.UTC(+pm.slice(0, 4), +pm.slice(5, 7), 0)).getUTCDate(); return { cur: today.slice(0, 7), pm, pto: pm + '-' + String(Math.min(d, pdays)).padStart(2, '0') }; }; const W = momWin(enriched); const momR = (c, p) => (p > 0 ? Math.round((c / p - 1) * 1000) / 1000 : null);
     const tmN = new Map(targets.map((r) => [r.month + '|' + r.shop, +r.target_net || 0])), yTN = new Map();
-    for (const r of targets) yTN.set(r.shop, (yTN.get(r.shop) || 0) + (+r.target_net || 0));
+    for (const r of targets) if (inY(r)) yTN.set(r.shop, (yTN.get(r.shop) || 0) + (+r.target_net || 0));
     const sh = new Map(shops.map((r) => [r.shop, r])), mg = new Map(matcodes.map((r) => [r.matcode, r.group]));
     const acc = new Map();
     const get = (c, t, g, s) => { const k = c + '|' + t + '|' + g + '|' + s; if (!acc.has(k)) { const x = sh.get(s) || {}; acc.set(k, { area: c, stype: t, group: g, shop: s, name: x.name || s, region: x.region || '-', type: x.stype || 'ไม่ระบุ', target: g === 'ALL' ? tm.get(lastMonth + '|' + s) ?? null : null, ytdT: g === 'ALL' ? yT.get(s) ?? null : null, targetN: g === 'ALL' ? tmN.get(lastMonth + '|' + s) ?? null : null, ytdTN: g === 'ALL' ? yTN.get(s) ?? null : null, ytdN: 0, mtdN: 0, pmU: 0, pmN: 0, ytdU: 0, units: 0, net: 0, mtd: 0, st: new Set(), stock: 0, aged: 0 }); } return acc.get(k); };
     for (const r of enriched) for (const [c, t, g] of [r.area, ...PCz(r.area), 'ALL'].flatMap((c) => [r.stype, 'ALL'].flatMap((t) => [[c, t, r.group], [c, t, 'ALL']]))) {
-      const a = get(c, t, g, r.shop); a.units += r.units; a.net += r.net; if (r.month === lastMonth) { a.mtd += r.units; a.mtdN += r.net; } if (r.month === W.pm && r.date <= W.pto) { a.pmU += r.units; a.pmN += r.net; } if (tm.has(r.month + '|' + r.shop)) { a.ytdU += r.units; a.ytdN += r.net; } if (r.units > 0) a.st.add(r.emp);
+      const a = get(c, t, g, r.shop); if (r.month === W.pm && r.date <= W.pto) { a.pmU += r.units; a.pmN += r.net; } if (r.month < y0) continue; a.units += r.units; a.net += r.net; if (r.month === lastMonth) { a.mtd += r.units; a.mtdN += r.net; } if (tm.has(r.month + '|' + r.shop)) { a.ytdU += r.units; a.ytdN += r.net; } if (r.units > 0) a.st.add(r.emp);
     }
     for (const s of stock_by_shop) { const c0 = (sh.get(s.shop) || {}).area || '-', t0 = (sh.get(s.shop) || {}).stype || 'ไม่ระบุ', g0 = mg.get(s.matcode) || 'อื่น ๆ';
       for (const [c, t, g] of [c0, ...PCz(c0), 'ALL'].flatMap((c) => [t0, 'ALL'].flatMap((t) => [[c, t, g0], [c, t, 'ALL']]))) { const a = get(c, t, g, s.shop); a.stock += s.qty; a.aged += s.a271_365 + s.a365p; } }
@@ -1504,6 +1508,7 @@ dash.calc('staff_perf', PCdef('staff_perf', {
   inputs: ['enriched', 'staff', 'shops'],
   fn: (enriched, staff, shops) => {
     const PCzone = (a) => { a = String(a || ''); if (/^BMA\b/.test(a)) return 'BMA'; if (/^UPC\b/.test(a)) return /North/i.test(a) ? 'UPC I' : 'UPC II'; return null; }; const PCz = (a) => { const z = PCzone(a); return z ? [z] : []; }; const PCin = (a, sel) => sel === 'ALL' || a === sel || PCzone(a) === sel;
+    const yr = enriched.reduce((a, r) => (r.date > a ? r.date : a), '').slice(0, 4); enriched = enriched.filter((r) => r.date.slice(0, 4) === yr);  // YTD: this year only
     const st = new Map(staff.map((r) => [r.emp, r])), sh = new Map(shops.map((r) => [r.shop, r.name]));
     const acc = new Map();
     for (const r of enriched) for (const [c, t, g] of [r.area, ...PCz(r.area), 'ALL'].flatMap((c) => [r.stype, 'ALL'].flatMap((t) => [[c, t, r.group], [c, t, 'ALL']]))) {

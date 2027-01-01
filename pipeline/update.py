@@ -255,7 +255,10 @@ def build():
     hourly['units'] = hourly.units.astype(int); hourly['net'] = hourly.net.round(0).astype(int); hourly['shop'] = hourly.shop.astype(str); hourly['matcode'] = hourly.matcode.astype(str)
     k = load('stock.csv.gz'); allt = load('targets_all.csv')
     f['units'] = f.units.astype(int)
-    f = f[f.date.str[:4] == f.date.max()[:4]]  # current year only
+    # current year + last year's December (January MoM, Nami 1 Jan 2027) and the whole months of the last 60 days (Same Day LW, WoW, 28-day stock cover, 8-week lists);
+    # the page's YTD figures count the current year only
+    _mx = f.date.max(); f = f[f.date >= min(f'{int(_mx[:4]) - 1}-12-01', (pd.Timestamp(_mx) - pd.Timedelta(days=60)).strftime('%Y-%m-01'))]
+    _mo = f.date.str[:7]; f = f[(_mo.str[:4] == _mx[:4]) | (_mo.map(_mo.value_counts()) >= 500)]  # a few stray bills (Dec 2025) are not a month
     k['aging'] = k.FIRST_AGING.astype(int)
     k['first'] = pd.to_datetime(k.FIRST_UPDATE_DATE, format='%m/%d/%Y %I:%M:%S %p', errors='coerce').dt.strftime('%Y-%m-%d')
     # targets: map old shop codes (before 801/1005 codes) by shop name to the newest code
@@ -398,7 +401,7 @@ def build():
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'))
     tot = f[f.date.str[:7] == f.date.max()[:7]]
     print(f"built: sales to {f.date.max()} ({meta.get('sales_asof')}), stock as of {meta.get('stock_asof')}, targets to {lastm}")
-    print(f"  YTD QTY {f.units.sum():,} Net {f.net.sum():,.0f} | month {f.date.max()[:7]} QTY {tot.units.sum():,} | latest day QTY {f[f.date == f.date.max()].units.sum():,} Net {f[f.date == f.date.max()].net.sum():,.0f}")
+    yt = f[f.date.str[:4] == f.date.max()[:4]]; print(f"  YTD QTY {yt.units.sum():,} Net {yt.net.sum():,.0f} | month {f.date.max()[:7]} QTY {tot.units.sum():,} | latest day QTY {f[f.date == f.date.max()].units.sum():,} Net {f[f.date == f.date.max()].net.sum():,.0f}")
     print(f"  shops {len(shops)} matcodes {len(m)} staff {len(e)} stock {int(ss.qty.sum()):,} aged>=180 {len(ex)}")
     if lastm < f.date.max()[:7]: print(f'  WARNING: no target file for {f.date.max()[:7]} yet (latest target month {lastm}); attach Target_of_<Mon>_26 to update % target')
 
