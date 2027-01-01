@@ -96,24 +96,49 @@
 "rm": {
 "1": [
 57,
-189,
+192,
 "ใช้เติมเงิน รู้สึกประหยัดกว่า",
-65,
+66,
 "Central Festival Pattaya Beach",
 13
 ]
 }
 },
 {
-"area": "UPC - Central Northeast",
+"area": "BMA IV - South East",
 "rank": 5,
+"tpd": 59819.0,
+"target": 478550.0,
+"actual": 32061.0,
+"ach": 0.067,
+"mv": [
+[
+5,
+0.067,
+32061.0
+]
+],
+"rm": {
+"1": [
+49,
+240,
+"ใช้เติมเงิน รู้สึกประหยัดกว่า",
+71,
+"The Mall Bangkapi",
+18
+]
+}
+},
+{
+"area": "UPC - Central Northeast",
+"rank": 6,
 "tpd": 54541.0,
 "target": 436330.0,
 "actual": 29149.0,
 "ach": 0.067,
 "mv": [
 [
-5,
+6,
 0.067,
 29149.0
 ]
@@ -126,31 +151,6 @@
 1,
 "Central Ubonratchathani",
 6
-]
-}
-},
-{
-"area": "BMA IV - South East",
-"rank": 6,
-"tpd": 59819.0,
-"target": 478550.0,
-"actual": 31562.0,
-"ach": 0.066,
-"mv": [
-[
-6,
-0.066,
-31562.0
-]
-],
-"rm": {
-"1": [
-48,
-240,
-"ใช้เติมเงิน รู้สึกประหยัดกว่า",
-71,
-"The Mall Bangkapi",
-17
 ]
 }
 },
@@ -196,7 +196,7 @@
 "rm": {
 "1": [
 40,
-110,
+112,
 "ลูกค้าเป็น BL True",
 31,
 "Phuket (D)",
@@ -209,19 +209,19 @@
 "rank": 9,
 "tpd": 61046.0,
 "target": 488372.0,
-"actual": 28215.0,
-"ach": 0.057999999999999996,
+"actual": 29514.0,
+"ach": 0.06,
 "mv": [
 [
 9,
-0.058,
-28215.0
+0.06,
+29514.0
 ]
 ],
 "rm": {
 "1": [
-45,
-75,
+46,
+76,
 "ใช้เติมเงิน รู้สึกประหยัดกว่า",
 26,
 "Fashion Island (D)",
@@ -811,6 +811,26 @@
 "BMA V - Central": 14,
 "UPC - Upper North": 15
 }
+],
+[
+"17:01",
+{
+"UPC - Lower Northeast": 1,
+"UPC - Lower South": 2,
+"UPC - West": 3,
+"UPC - East": 4,
+"BMA IV - South East": 5,
+"UPC - Central Northeast": 6,
+"UPC - Upper Northeast": 7,
+"UPC - Upper South": 8,
+"BMA III - North East": 9,
+"UPC - Central": 10,
+"BMA II - South West": 11,
+"BMA I - North West": 12,
+"UPC - Lower North": 13,
+"BMA V - Central": 14,
+"UPC - Upper North": 15
+}
 ]
 ],
 "v": 2
@@ -878,11 +898,11 @@
 "tpd": 40.0,
 "target": null,
 "actual": null,
-"ach": 0.34299999999999997,
+"ach": 0.34700000000000003,
 "mv": [
 [
 3,
-0.343,
+0.347,
 16.0
 ]
 ],
@@ -903,18 +923,18 @@
 "tpd": 21.0,
 "target": null,
 "actual": null,
-"ach": 0.311,
+"ach": 0.315,
 "mv": [
 [
 4,
-0.311,
+0.315,
 9.0
 ]
 ],
 "rm": {
 "1": [
 9,
-148,
+151,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
 71,
 "True shop Central Plaza Si Racha",
@@ -978,11 +998,11 @@
 "tpd": 52.0,
 "target": null,
 "actual": null,
-"ach": 0.16899999999999998,
+"ach": 0.17800000000000002,
 "mv": [
 [
 7,
-0.169,
+0.178,
 15.0
 ]
 ],
@@ -1014,9 +1034,9 @@
 "rm": {
 "1": [
 7,
-166,
+171,
 "มีใช้งานแล้ว ค่าย True คนในครอบครัว",
-56,
+61,
 "Central Nakhonpathom",
 3
 ]
@@ -1103,11 +1123,11 @@
 "tpd": 23.0,
 "target": null,
 "actual": null,
-"ach": 0.062,
+"ach": 0.065,
 "mv": [
 [
 12,
-0.062,
+0.065,
 10.0
 ]
 ],
@@ -1189,7 +1209,7 @@
 "rm": {
 "1": [
 4,
-151,
+152,
 "ประหยัดค่าใช้จ่าย",
 40,
 "Central World 4Fl.",
@@ -1635,6 +1655,6 @@
 },
 "name": "Register True Online By Shop (การตอบกลับ)"
 },
-"asof": "2027-01-01 16:59",
+"asof": "2027-01-01 17:01",
 "month": "2027-01"
 }
