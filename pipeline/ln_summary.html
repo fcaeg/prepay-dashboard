@@ -507,7 +507,26 @@ const HEADS = {}; ALLSTAFF.forEach(s => { HEADS[s.sh] = (HEADS[s.sh] || 0) + 1; 
 // ---------- targets: monthly -> daily weights (8779 split or flat)
 let END = LAST;  // Nami 8 Dec 2026: cut every view at a chosen end date (the day HQ asks feedback for)
 const S = { tab: 'ov', mode: 'm', per: null, met: 'n', split: 'w', stShop: '', stNs: false, shop: '', dbr: '', dmd: '' };
-function splitFor(m) { const ks = Object.keys(DATA.split || {}).filter(x => x <= m).sort(); return ks.length ? DATA.split[ks[ks.length - 1]] : null; }
+const splitSrc = m => { const ks = Object.keys(DATA.split || {}).filter(x => x <= m).sort(); return ks[ks.length - 1] || null; };
+// A month without its own Phasing file borrows the latest one (1 Jan 2027): daily weights are re-laid on this month's calendar, so each
+// 8-7-7-9 period keeps its share and Sat–Sun / Mon–Fri keep that file's Weekend / Weekday weights (also right for 28 / 30-day months).
+const SPC = new Map();
+function relay(sp, s, m) {
+  const key = s + '>' + m; if (SPC.has(key)) return SPC.get(key);
+  const per = d => d <= 8 ? 0 : d <= 15 ? 1 : d <= 22 ? 2 : 3, we = (mm, d) => { const [y, mo] = mm.split('-').map(Number); return [0, 6].includes(new Date(Date.UTC(y, mo - 1, d)).getUTCDay()) ? 1 : 0; };
+  const out = {};
+  for (const [p, a] of Object.entries(sp)) {
+    if (a.length <= 4) { out[p] = a; continue; }
+    const sum = [0, 0, 0, 0], v = [0, 1, 2, 3].map(() => [[], []]);
+    a.forEach((x, i) => { const b = per(i + 1); sum[b] += x; v[b][we(s, i + 1)].push(x); });
+    const avg = v.map(t => t.map(l => l.length ? l.reduce((x, y) => x + y, 0) / l.length : null));
+    const raw = Array.from({ length: dim(m) }, (_, i) => { const t = avg[per(i + 1)], w = we(m, i + 1); return t[w] == null ? t[1 - w] : t[w]; });
+    const rs = [0, 0, 0, 0]; raw.forEach((x, i) => { rs[per(i + 1)] += x; });
+    out[p] = raw.map((x, i) => rs[per(i + 1)] ? x / rs[per(i + 1)] * sum[per(i + 1)] : 0);
+  }
+  SPC.set(key, out); return out;
+}
+function splitFor(m) { const s = splitSrc(m); return s ? (s === m ? DATA.split[s] : relay(DATA.split[s], s, m)) : null; }
 const BUCKETS = d => [8, 7, 7, d - 22];
 const WC = new Map();
 function weights(m, p) {

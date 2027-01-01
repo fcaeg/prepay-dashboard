@@ -26,6 +26,7 @@ Every run (new files or not) also re-reads the Lower North schedule Google Sheet
   ServiceLevel_Shops_ / OnTime_by_Shop_ / iCSAT_by_Shop_<date>.csv (or a zip of them) -> Shop Performance: Service Level / On Time / iCsat
   True_Mobile_Care_ / Extended_W_ / Trade_In_Shops_<date>, Downsell_SharePlan*.csv -> Shop Performance: Sale Longevity
   <yyyymm>_Target by Brand / Target GIA by CATEGORY (.xlsx or a zip of them) -> Shop Performance: Device by Brand / GIA targets
+  <yyyymm>_Target WW*                  -> HQ summary of the target files above: not loaded, only moved to Done
   *Performance Report*                 -> Shop Performance: EBIT & Revenue (P&L per shop, .xlsb)
   *All Product*Raw*                    -> Shop Performance: all products with SALE_ID (latest 2 months)
   *Postpaid*Raw* / *TrueOnline*Raw* / *TrueVision*Raw*  -> Shop Performance: Postpay / TOL / TVS actuals (Self Refresh Rawdata, sheet Rawdata)
@@ -97,6 +98,7 @@ def kind(name):
     if re.search(r'war[ _-]?room', n) and n.endswith(('.xlsx', '.csv')): return 'lnwar'
     if 'ตารางงาน' in n and (n.endswith(('.xlsx', '.xlsm', '.xls', '.zip')) or not re.search(r'\.[a-z0-9]{2,4}$', n)): return 'lnsched'  # no extension = Google Sheet (exported as .xlsx)
     if re.match(r'^20\d{4}_target (by brand|gia by category)', n): return 'mixtarget'
+    if re.match(r'^20\d{4}_target ww\b', n): return 'wwsummary'  # HQ summary of the other target files: nothing to load
     if n.startswith('mongkol'): return 'mongkol'
     if 'all product' in n and 'raw' in n: return 'allprod'
     if re.search(r'\bdevice\b', n) and 'raw' in n: return 'srdev'
@@ -185,6 +187,7 @@ def main():
     keep_stock = stocks[-1][0]['id'] if stocks else None
     for f, k in sorted(todo, key=lambda x: x[0]['createdTime']):
         if k == 'stock' and f['id'] != keep_stock: used.append((f, k, 'older stock file - skipped')); continue
+        if k == 'wwsummary': used.append((f, k, 'summary of the other target files - moved to Done')); log('  ', f['name'], '= summary of the other target files, nothing to load'); continue
         try: fp = unpack(download(s, f, os.path.join(tmp, f['id'])), k)
         except Exception as e:  # one bad file never stops the others: it goes to Error
             log('  could not open', f['name'], '-', repr(e)[:300]); bad.append((f, k)); continue
