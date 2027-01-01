@@ -2902,5 +2902,11 @@
   "kind": "mixtarget",
   "at": "2027-01-01 08:11",
   "ok": true
+ },
+ "1-bplH0gRIbeLgoLt0fVF43YlyzTNvDsl": {
+  "name": "202701_Target WW Jan'27 V.1.zip",
+  "kind": "wwsummary",
+  "at": "2027-01-01 09:12",
+  "ok": true
  }
 }
