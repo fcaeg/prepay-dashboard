@@ -386,6 +386,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.
   <!-- ===== Tracking Staff (Nami 5 Dec 2026): first section = Tracking เครื่องโหล (HQ December campaign) ===== -->
   <div id="pTs" hidden>
     <p class="sub" id="tsSub" style="margin-top:-4px"></p>
+    <div id="ns3Box"></div>
     <div id="ldtBox"></div>
     <div id="dtkBox"></div>
     <div class="tssec"><span class="tstag">TODAY</span><b id="tsDayH"></b>
@@ -2172,17 +2173,90 @@ function attText() {
   const low = M.rows.flatMap(x => x.staff.filter(p => p.dq >= 2 && p.r < ATT.t).map(p => `${p.name.split(' ')[0]} ${pct(p.r)}`)); if (low.length) L.push(`📉 Attach MTD ต่ำกว่า 50%: ${low.join(', ')}`);
   return L.join('\n');
 }
+// ---------- Staff No Sale (Nami 2 Jan 2027: Postpay, Device, GIA) at the top of the Tracking Staff tab. Only people working on the selected day in the
+// schedule Google Sheet count (DATA.dayoff.work: shift type ทำงาน / Visit); หยุด / ลา / ชดทั้งวัน and people with no shift typed are listed apart.
+// A person belongs to the shop of the schedule. No Sale = 0 units of the product on the day; MTD = worked at least one day this month, still 0.
+const NS3 = ['P', 'D', 'G'];
+const ns3Wait = (p, k) => p !== 'P' && k > TSM_LAST;  // Device / GIA of a day whose TSM file is not in yet: not a No Sale
+const ns3Hide = e => MP[e] ? mpHidden(e) : /^(RM|FRM|RESCUE|ASS(IS)?T.*|RET(ENTION)?[ _]?MASTER)$/i.test(((DOFF.info || {})[e] || [])[0] || '');
+const ns3Name = e => DATA.names[e] || ((DOFF.info || {})[e] || [])[1] || e;
+function ns3Model() {
+  const k = S.k, k1 = k - kDay(k) + 1, m = kMonth(k), W = DOFF.work || {}, shops = SHOPS.filter(s => selShops().some(x => x.c === s.c)), sch = (DOFF.staff || {})[m] || {}, by = {};
+  const put = (e, c) => { if (!ns3Hide(e) && !/^dummy/i.test(DATA.names[e] || '')) (by[c] || (by[c] = [])).push(e); };
+  for (const [e, c] of Object.entries(sch)) put(e, c);
+  for (const [e, o] of Object.entries(MP)) if (o[2] && !sch[e]) put(e, o[0]);
+  const person = e => { const x = { e, name: ns3Name(e), role: (MP[e] && MP[e][1]) || ((DOFF.info || {})[e] || [])[0] || '', off: offCode(e, k), code: '', d: {}, m: {}, wd: 0 };
+    if (!x.off) x.code = (W[k] || {})[e] || '';
+    for (let j = k1; j <= k; j++) if ((W[j] || {})[e] && !offCode(e, j)) x.wd++;
+    x.st = x.off ? 'off' : x.code ? 'work' : 'none';
+    for (const p of NS3) { const a = (AS[e] || {})[p]; x.d[p] = act(a, k, 0); x.m[p] = 0; for (let j = k1; j <= k; j++) x.m[p] += act(a, j, 0); }
+    x.z = x.st === 'work' ? NS3.filter(p => !ns3Wait(p, k) && !(x.d[p] > 0)).length : 0; return x; };
+  const live = NS3.filter(p => !ns3Wait(p, k));
+  const agg = st => { const w = st.filter(x => x.st === 'work'), mt = st.filter(x => x.wd > 0), o = { staff: st, work: w.length, off: st.filter(x => x.st === 'off').length, none: st.filter(x => x.st === 'none').length, mt: mt.length, q: {}, ns: {}, nm: {} };
+    for (const p of NS3) { o.q[p] = st.reduce((a, x) => a + x.d[p], 0); o.ns[p] = w.filter(x => !(x.d[p] > 0)).length; o.nm[p] = mt.filter(x => !(x.m[p] > 0)).length; }
+    o.all = w.filter(x => x.z === live.length).length; o.r = w.length && live.length ? live.reduce((a, p) => a + o.ns[p], 0) / w.length / live.length : -1; return o; };
+  const ord = { work: 0, off: 1, none: 2 };
+  const rows = shops.map(s => ({ c: s.c, name: shopName(s.c), type: s.type, ...agg((by[s.c] || []).map(person).sort((a, b) => ord[a.st] - ord[b.st] || b.z - a.z || a.name.localeCompare(b.name, 'th'))) })).sort((a, b) => b.r - a.r);
+  rows.forEach((x, i) => x.rank = i + 1);
+  // sales of the day keyed under an ID that is on neither the schedule nor the HR roster (e.g. a mistyped ID in the form): the real seller would look like a No Sale
+  const codes = new Set(shops.map(s => s.c)), odd = new Map();
+  for (const r of DATA.ss) if (r[3] === k && NS3.includes(r[0]) && codes.has(r[1]) && r[4] > 0 && !sch[r[2]] && !MP[r[2]]) { const key = r[1] + '|' + r[2], o = odd.get(key) || { e: r[2], c: r[1], t: [] }; o.t.push(`${PR[r[0]].name} ${fmt(r[4])}`); odd.set(key, o); }
+  const blank = rows.filter(x => !x.work && x.none);  // nobody has a shift typed for the day: the shop can't be judged
+  return { k, k1, m, live, rows, blank, odd: [...odd.values()], tot: { ...agg(rows.flatMap(x => x.staff)), name: S.shop ? 'รวม ' + shopName(S.shop) : S.type ? `รวม ${S.type}` : 'รวม Lower North' } };
+}
+const ns3Day = k => `${DOW[kDate(k).getUTCDay()]} ${kLab(k)}`;
+const ns3Note = k => `ตารางงาน Google Sheet อัปเดต ${DOFF.asof ? kLab(dateK(...DOFF.asof.slice(0, 10).split('-').map(Number))) + ' ' + DOFF.asof.slice(11) + ' น.' : '—'} · ยอด Device / GIA จาก TSM ถึง ${kLab(TSM_LAST)}${k === TSM_LAST ? ' ' + ((DATA.asof || '').split(' ')[1] || '').slice(0, 5) + ' น.' : ''} · Postpay จากฟอร์ม`;
+function ns3Card() {
+  const M = ns3Model(), T = M.tot, open = DTKX.ns3 || (DTKX.ns3 = new Set()), mu = t => `<span style="color:var(--muted)">${t}</span>`;
+  const days = range(Math.max(LAST - 60, FIRST), LAST).reverse().map(k => `<option value="${k}"${k === M.k ? ' selected' : ''}>${ns3Day(k)}${k === LAST ? ' (ล่าสุด)' : ''}</option>`).join('');
+  const cells = x => `<td>${x.work || mu('0')}</td><td>${mu(x.off || '–')}</td>` + NS3.map(p => `<td class="tdy sep">${ns3Wait(p, M.k) ? mu('รอ TSM') : !x.work ? mu('–') : x.ns[p] ? `<b class="down">${x.ns[p]}</b>${mu(' / ' + x.work)}` : '<span class="up">✓ ครบ</span>'}</td><td>${ns3Wait(p, M.k) ? mu('–') : fmt(x.q[p])}</td><td>${!x.mt ? mu('–') : x.nm[p] ? `<span class="down">${x.nm[p]}</span>${mu(' / ' + x.mt)}` : '<span class="up">✓</span>'}</td>`).join('') + `<td class="sep">${!x.work ? mu('–') : x.all ? `<b class="down">${x.all}</b>` : '<span class="up">0</span>'}</td>`;
+  const stLab = x => x.st === 'work' ? `กะ ${esc(x.code)}` : x.st === 'off' ? `🏖️ ${esc(offLab(x.off))}` : 'ไม่ได้ลงกะ';
+  const staffTr = (x, c) => `<tr class="dtkst" data-c="${c}"${open.has(c) ? '' : ' hidden'}><td></td><td class="l" style="padding-left:30px">${esc(x.name)}${mpTag(x.e)} <span style="color:var(--muted);font-size:11.5px">${esc(x.role)}</span></td><td colspan="2" style="font-size:12px;color:var(--muted)">${stLab(x)}</td>` +
+    NS3.map(p => `<td class="tdy sep">${x.d[p] > 0 ? '<span class="up">✓ ขายแล้ว</span>' : x.st !== 'work' ? mu('–') : ns3Wait(p, M.k) ? mu('รอ TSM') : '<span class="pill bad">✕ No Sale</span>'}</td><td>${x.d[p] > 0 ? `<b>${fmt(x.d[p])}</b>` : mu('0')}</td><td class="${x.m[p] > 0 || !x.wd ? '' : 'down'}">${fmt(x.m[p])}</td>`).join('') + `<td class="sep">${x.st === 'work' && M.live.length && x.z === M.live.length ? '<b class="down">✕</b>' : ''}</td></tr>`;
+  const body = M.rows.map(x => `<tr class="dtksh" data-c="${x.c}" style="cursor:pointer"><td>${x.rank}</td><td class="l"><b><span class="dtkar">${open.has(x.c) ? '▾' : '▸'}</span> ${esc(x.name)}</b> <span style="color:var(--muted);font-size:11.5px">${esc(x.type || '')}${x.none ? ` · ไม่ได้ลงกะ ${x.none}` : ''}</span></td>${cells(x)}</tr>` + x.staff.map(p => staffTr(p, x.c)).join('')).join('') + `<tr class="tot"><td></td><td class="l">${esc(T.name)}</td>${cells(T)}</tr>`;
+  return `<section class="card" id="dtk-ns3"><h2>⛔ Staff No Sale · Postpay / Device / GIA <span style="font-weight:400;color:var(--muted);font-size:13px">เฉพาะคนที่มาทำงานตามตารางงาน · คลิกชื่อสาขาเพื่อดูรายพนักงาน</span></h2><div class="bgrid"><div class="wcard" style="min-width:0">
+    <h3 style="flex-wrap:wrap"><select id="ns3Day" aria-label="วันที่">${days}</select><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn png" data-dtkall="ns3">${M.rows.length && M.rows.every(x => open.has(x.c)) ? '▴ ย่อทั้งหมด' : '▾ ขยายรายพนักงาน'}</button><button class="btn png" data-dtkpng="ns3|shop">⬇ PNG รายสาขา</button><button class="btn png" data-dtkpng="ns3|staff">⬇ PNG รายพนักงาน</button><button class="btn png" data-dtkmsg="ns3">💬 ข้อความส่งยอด</button></span></h3>
+    <div class="bhead" style="margin-top:8px"><span>มาทำงาน <b style="color:var(--fg)">${T.work}</b> คน · หยุด / ลา ${T.off}${T.none ? ` · ไม่ได้ลงกะ ${T.none}` : ''}</span>${NS3.map(p => `<span>No Sale ${PR[p].name} ${ns3Wait(p, M.k) ? 'รอไฟล์ TSM' : `<b class="${T.ns[p] ? 'down' : 'up'}">${T.ns[p]}</b> คน (${pct(T.work ? T.ns[p] / T.work : null)})`}</span>`).join('')}<span>ไม่มียอดเลยทั้ง ${M.live.length} สินค้า <b class="${T.all ? 'down' : 'up'}">${T.all}</b> คน</span></div>
+    <div class="tblwrap"><table class="btbl"><thead><tr class="grp"><th colspan="4"></th>${NS3.map(p => `<th colspan="3" class="sep">${PR[p].name}</th>`).join('')}<th class="sep"></th></tr><tr><th>#</th><th class="l">สาขา / พนักงาน</th><th>ทำงาน</th><th>หยุด / ลา</th>${NS3.map(p => `<th class="tdy sep">No Sale</th><th>ขาย (${PR[p].uq})</th><th>MTD</th>`).join('')}<th class="sep">ไม่มียอด<br>ทั้ง ${M.live.length} สินค้า</th></tr></thead><tbody>${body}</tbody></table></div>
+    ${M.blank.length ? `<div class="wnote" style="border-color:var(--warn)">⚠️ ยังไม่มีใครลงกะทำงานวันที่ ${kLab(M.k)} ใน Google Sheet จึงเช็ก No Sale ไม่ได้: ${M.blank.map(x => esc(x.name)).join(' · ')}</div>` : ''}
+    ${M.odd.length ? `<div class="wnote" style="border-color:var(--warn)">⚠️ มียอดที่รหัสพนักงานไม่อยู่ในตารางงานและรายชื่อ HR (อาจกรอกรหัสผิด ทำให้เจ้าของยอดขึ้น No Sale): ${M.odd.map(o => `${esc(o.e)} ${esc(shopName(o.c))} (${o.t.join(', ')})`).join(' · ')}</div>` : ''}
+    <div class="wnote">No Sale = คนที่มีกะทำงานวันที่ ${kLab(M.k)} แต่ยอดสินค้านั้นเป็น 0 · ไม่นับคนหยุด / ลา / ชดทั้งวัน และคนที่ไม่ได้ลงกะ · MTD รายสาขา = คนที่มาทำงานแล้วอย่างน้อย 1 วันตั้งแต่ ${kLab(M.k1)} แต่ยังไม่มียอด (รายคน = จำนวนที่ขายสะสม) · สาขาเรียงจาก No Sale มากไปน้อย และยึดตามตารางงาน · ไม่แสดง ${MP_HIDE_LAB} · ${ns3Note(M.k)}</div></div></div></section>`;
+}
+function ns3Png(mode) {
+  const M = ns3Model(), T = M.tot, staff = mode === 'staff', c0 = 3;
+  const cols = [['#', 44, 'c'], [staff ? 'สาขา / พนักงาน' : 'สาขา', staff ? 380 : 330, 'l'], [staff ? 'ทำงาน / กะ' : 'ทำงาน', 100, 'r'], ...NS3.flatMap(p => [[`No Sale ${PR[p].name}`, 160, 'r'], [`MTD ${PR[p].name}`, 130, 'r']]), [`ไม่มียอดทั้ง ${M.live.length}`, 140, 'r']];
+  const rowOf = (x, rank, nm, bg) => { const c = {}, mu = {}; NS3.forEach((p, i) => { if (ns3Wait(p, M.k) || !x.work) mu[c0 + 2 * i] = 1; else c[c0 + 2 * i] = x.ns[p] ? 'bad' : 'ok'; });
+    return { v: [rank, nm, x.work, ...NS3.flatMap(p => [ns3Wait(p, M.k) ? 'รอ TSM' : !x.work ? '–' : x.ns[p] ? `${x.ns[p]} / ${x.work} คน` : '✓ ครบ', !x.mt ? '–' : x.nm[p] ? `${x.nm[p]} / ${x.mt}` : '✓']), x.work ? x.all : '–'], c, mu, bg, bb: { 1: 1 } }; };
+  const rows = [];
+  for (const x of M.rows) { rows.push(rowOf(x, x.rank, x.name + (M.blank.includes(x) ? ' (ยังไม่ลงกะ)' : ''), staff ? 'soft' : ''));
+    if (staff) for (const q of x.staff.filter(q => q.st === 'work')) { const c = {}, mu = {}; NS3.forEach((p, i) => { if (q.d[p] > 0) c[c0 + 2 * i] = 'ok'; else if (ns3Wait(p, M.k)) mu[c0 + 2 * i] = 1; else c[c0 + 2 * i] = 'bad'; });
+      rows.push({ v: ['', '      ' + q.name, q.code, ...NS3.flatMap(p => [q.d[p] > 0 ? `✓ ${fmt(q.d[p])}` : ns3Wait(p, M.k) ? 'รอ TSM' : 'No Sale', fmt(q.m[p])]), M.live.length && q.z === M.live.length ? '✕' : ''], c, mu }); } }
+  rows.push({ ...rowOf(T, '', T.name, 'me'), b: 1 });
+  return gpTablePng(`⛔ Staff No Sale · Postpay / Device / GIA${staff ? ' · รายพนักงาน' : ' · รายสาขา'}`, `Lower North · ${ns3Day(M.k)} · มาทำงาน ${T.work} คน (หยุด / ลา ${T.off}) · No Sale ${NS3.map(p => `${PR[p].name} ${ns3Wait(p, M.k) ? 'รอ TSM' : T.ns[p]}`).join(' · ')}`, cols, rows,
+    `นับเฉพาะคนที่มีกะทำงาน · MTD = ${staff ? 'คนที่ยังไม่มียอดเดือนนี้ / ยอดสะสมรายคน' : 'คนที่ยังไม่มียอดเดือนนี้'} · ${ns3Note(M.k)}`, `LN_NoSale_${staff ? 'staff' : 'shop'}_${kDate(M.k).toISOString().slice(0, 10)}.png`);
+}
+function ns3Text() {
+  const M = ns3Model(), T = M.tot, L = [`⛔ Staff No Sale · ${ns3Day(M.k)}`, `มาทำงาน ${T.work} คน · หยุด / ลา ${T.off} คน (ไม่นับ)`];
+  for (const p of NS3) {
+    L.push(''); if (ns3Wait(p, M.k)) { L.push(`▪️ ${PR[p].name}: รอไฟล์ TSM ของวันนี้`); continue; }
+    L.push(`▪️ ${PR[p].name} No Sale ${T.ns[p]}/${T.work} คน (${pct(T.work ? T.ns[p] / T.work : null)})`);
+    for (const x of M.rows) { const z = x.staff.filter(q => q.st === 'work' && !(q.d[p] > 0)); if (z.length) L.push(`- ${x.name} ${z.length}/${x.work}: ${z.map(q => q.name.split(' ')[0]).join(', ')}`); }
+  }
+  if (M.blank.length) L.push('', `⚠️ ยังไม่ลงกะวันนี้ใน Google Sheet: ${M.blank.map(x => x.name).join(', ')}`);
+  return L.join('\n');
+}
 const dtkBoards = () => DTK.filter(g => TSM_LAST >= isoK(g.from) - 3).map(dtkCard).join('') + attCard();
 function dtkOpenMsg(title, t) {
   $('lineH').textContent = title; $('lineSub').textContent = 'สาขาตามตัวกรองด้านบน · แก้ข้อความได้ก่อนส่ง';
   $('lineTxt').value = t; $('lineSend').href = 'https://line.me/R/share?text=' + encodeURIComponent(t); $('lineBox').hidden = false;
 }
 function dtkWire() {
-  const w = $('dtkBox'), redraw = key => { const sec = $('dtk-' + key); if (sec) { sec.outerHTML = key === 'att' ? attCard() : dtkCard(DTK.find(g => g.key === key)); } };
-  w.onclick = e => {
+  const redraw = key => { const sec = $('dtk-' + key); if (sec) { sec.outerHTML = key === 'ns3' ? ns3Card() : key === 'att' ? attCard() : dtkCard(DTK.find(g => g.key === key)); } };
+  $('ns3Box').onchange = e => { if (e.target.id === 'ns3Day') { S.k = +e.target.value; $('fDay').value = S.k; render(); } };
+  $('dtkBox').onclick = $('ns3Box').onclick = e => {
     const b = e.target.closest('button');
-    if (b && b.dataset.dtkpng) { const [k, md] = b.dataset.dtkpng.split('|'); (k === 'att' ? attPng(md) : dtkPng(k, md)).catch(er => console.error(er)); return; }
-    if (b && b.dataset.dtkmsg) { const k = b.dataset.dtkmsg, g = DTK.find(x => x.key === k); dtkOpenMsg(k === 'att' ? 'ข้อความส่งยอด · GIA Attach' : 'ข้อความส่งยอด · ' + g.title, k === 'att' ? attText() : dtkText(g)); return; }
+    if (b && b.dataset.dtkpng) { const [k, md] = b.dataset.dtkpng.split('|'); (k === 'ns3' ? ns3Png(md) : k === 'att' ? attPng(md) : dtkPng(k, md)).catch(er => console.error(er)); return; }
+    if (b && b.dataset.dtkmsg) { const k = b.dataset.dtkmsg; if (k === 'ns3') { dtkOpenMsg('ข้อความส่งยอด · Staff No Sale', ns3Text()); return; } const g = DTK.find(x => x.key === k); dtkOpenMsg(k === 'att' ? 'ข้อความส่งยอด · GIA Attach' : 'ข้อความส่งยอด · ' + g.title, k === 'att' ? attText() : dtkText(g)); return; }
     if (b && b.dataset.dtkall) { const k = b.dataset.dtkall, o = DTKX[k] || (DTKX[k] = new Set()), cs = selShops().map(s => s.c), all = cs.every(c => o.has(c)); cs.forEach(c => all ? o.delete(c) : o.add(c)); redraw(k); return; }
     const tr = e.target.closest('tr.dtksh'); if (!tr) return; const sec = tr.closest('section'), k = sec.id.slice(4), c = tr.dataset.c, o = DTKX[k] || (DTKX[k] = new Set());
     const show = !o.has(c); show ? o.add(c) : o.delete(c); sec.querySelectorAll(`tr.dtkst[data-c="${c}"]`).forEach(r => r.hidden = !show); tr.querySelector('.dtkar').textContent = show ? '▾' : '▸';
@@ -2342,6 +2416,7 @@ const TS_ET = 9;
 const tsKey = l => (l || '').toUpperCase().replace(/[^0-9A-Z/]/g, '');
 const tsIdx = l => { const k = tsKey(l); if (TS_FOCUS.re.test(k)) return -1; for (let j = 0; j < TS_ENTRY.length; j++) if (TS_ENTRY[j][1].test(k)) return j; return null; };
 function tsTab() {
+  $('ns3Box').innerHTML = ns3Card();  // Staff No Sale Postpay / Device / GIA (Nami 2 Jan 2027)
   $('ldtBox').innerHTML = ldtBoards(); ldtWire();
   $('dtkBox').innerHTML = dtkBoards(); dtkWire();  // Wearable / Power Bank / GIA Attach daily boards (Nami 16 Dec 2026)  // Tracking เครื่อง Mid to High (Nami 10 Dec 2026: on this tab, follows ประเภทสาขา / สาขา)
   const m = kMonth(S.k), k1 = S.k - kDay(S.k) + 1, k2 = Math.min(S.k, LAST), shops = selShops(), codes = new Set(shops.map(s => s.c));
