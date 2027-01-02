@@ -18,7 +18,8 @@ layout: branch header rows, staff rows, grey count rows), or several tabs. Code 
 else the sheet's codes, else DEFAULT. Only Lower North staff are kept (HR roster area, or on the Google Sheet).
 Per month and person the newest schedule wins: a dropped file beats the Google Sheet row until that row is edited again
 (state keeps the raw schedules: "sheet" = {month: {emp: [shop, first seen, {day: code}]}}, "files" = {month: {emp: [shop, at, {day: code}, file]}},
-"ftypes" = {file: {code: type}}; "rows" / "staff" / "types" = the merged result the page reads)."""
+"ftypes" = {file: {code: type}}; "rows" / "staff" / "types" / "work" = the merged result the page reads; "work" = {month: {emp: {day: code}}} of the working days and
+"info" = {emp: [role, name]} as typed in the sheet, both for the Staff No Sale board, Nami 2 Jan 2027)."""
 import csv, datetime, io, json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__)); FP = os.path.join(HERE, 'state', 'ln_dayoff.json')
@@ -74,7 +75,7 @@ def merge(st):
     types = dict(st.get('stypes', {}))
     for ft in st.get('ftypes', {}).values():
         for c, t in ft.items(): types.setdefault(c, t)
-    rows, staff = {}, {}
+    rows, staff, work = {}, {}, {}
     for month in sorted(set(st.get('sheet', {})) | set(st.get('files', {}))):
         y, m = map(int, month.split('-')); best = {}
         for emp, (shop, at, codes) in st.get('sheet', {}).get(month, {}).items():
@@ -88,9 +89,11 @@ def merge(st):
             for d, code in codes.items():
                 try: datetime.date(y, m, int(d))
                 except ValueError: continue
-                if code and type_of(code, tm, tm2) not in WORK: out.append([int(d), staff[month].get(emp, shop), emp, code])
+                if not code: continue
+                if type_of(code, tm, tm2) in WORK: work.setdefault(month, {}).setdefault(emp, {})[d] = code
+                else: out.append([int(d), staff[month].get(emp, shop), emp, code])
         rows[month] = sorted(out)
-    st['rows'], st['staff'], st['types'] = rows, staff, types
+    st['rows'], st['staff'], st['types'], st['work'] = rows, staff, types, work
     return st
 
 
@@ -99,7 +102,7 @@ def save(st):
 
 
 def view(st):
-    return {k: st.get(k) for k in ('types', 'rows', 'staff')}
+    return {k: st.get(k) for k in ('types', 'rows', 'staff', 'work', 'info')}
 
 
 def update(s):
@@ -107,7 +110,8 @@ def update(s):
     st = load(); before = view(st); st0_codes = st.get('lncodes')
     r = s.get(f"https://docs.google.com/spreadsheets/d/{st.get('sheet_id') or SHEET}/export", params={'format': 'csv', 'gid': st.get('gid', GID)}, timeout=120)
     r.raise_for_status()
-    types, off, staff, sched = parse(list(csv.reader(io.StringIO(r.content.decode('utf-8-sig')))), full=True)
+    sheet_rows = list(csv.reader(io.StringIO(r.content.decode('utf-8-sig'))))
+    types, off, staff, sched = parse(sheet_rows, full=True)
     old = st.get('sheet') if isinstance(st.get('sheet'), dict) else None; t = now(); new = dict(old or {})
     for month, emps in sched.items():
         new[month] = {}
@@ -115,6 +119,7 @@ def update(s):
             prev = (old or {}).get(month, {}).get(emp)
             new[month][emp] = [shop, prev[1] if prev and prev[0] == shop and prev[2] == codes else ('' if old is None else t), codes]
     st.update(sheet_id=SHEET, sheet=new, stypes=types)
+    st['info'] = {**st.get('info', {}), **{x[1].strip(): [x[2].strip(), x[3].strip()] for x in sheet_rows[1:] if len(x) > 3 and x[1].strip() and x[3].strip()}}
     try:
         ln = {}
         for g in CODE_GIDS:
@@ -394,14 +399,19 @@ def merge_file(fp):
 
 
 def for_page(y0):
-    """{'asof', 'types', 'off': {day key: {emp: code}}, 'staff': {month: [emps]}} for ln.py (day key = day number in year y0)"""
-    st = load(); off = {}
+    """{'asof', 'types', 'off': {day key: {emp: code}}, 'work': {day key: {emp: code}}, 'staff': {month: {emp: shop}}, 'info': {emp: [role, name]}}
+    for ln.py (day key = day number in year y0)"""
+    st = load(); off, work = {}, {}
+    if isinstance(st.get('sheet'), dict): merge(st)  # a state saved before "work" existed
+    key = lambda y, m, d: (datetime.date(y, m, int(d)) - datetime.date(y0, 1, 1)).days + 1
     for month, rows in st.get('rows', {}).items():
         y, m = map(int, month.split('-'))
-        for d, shop, emp, code in rows:
-            k = (datetime.date(y, m, d) - datetime.date(y0, 1, 1)).days + 1
-            off.setdefault(k, {})[emp] = code
-    return {'asof': st.get('asof', ''), 'types': st.get('types', {}), 'off': off, 'staff': {m: sorted(v) for m, v in st.get('staff', {}).items()}}
+        for d, shop, emp, code in rows: off.setdefault(key(y, m, d), {})[emp] = code
+    for month, emps in st.get('work', {}).items():
+        y, m = map(int, month.split('-'))
+        for emp, days in emps.items():
+            for d, code in days.items(): work.setdefault(key(y, m, d), {})[emp] = code
+    return {'asof': st.get('asof', ''), 'types': st.get('types', {}), 'off': off, 'work': work, 'staff': st.get('staff', {}), 'info': st.get('info', {})}
 
 
 if __name__ == '__main__':
