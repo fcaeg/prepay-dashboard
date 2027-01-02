@@ -2920,5 +2920,11 @@
   "kind": "sales",
   "at": "2027-01-01 20:25",
   "ok": true
+ },
+ "1iXOXKViMknlyTB9RW9-n7pabidpfZadi": {
+  "name": "daily_sales (29).zip",
+  "kind": "sales",
+  "at": "2027-01-02 13:48",
+  "ok": true
  }
 }
